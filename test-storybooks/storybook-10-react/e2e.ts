@@ -561,6 +561,7 @@ const readinessLines: [storyId: string, says: string][] = [
     'play function left unhandled errors: Error: visual-check: unhandled during play',
   ],
   ['readiness--never-ready', 'Storybook never sent storyFinished'],
+  ['readiness--never-ready', "within readyTimeout (8000 ms, from the story's parameters.visualCheck)"],
   ['readiness--font-never-loads', "fonts hadn't loaded"],
   ['readiness--font-never-loads', 'Still loading: Never Loads'],
 ]
@@ -637,8 +638,8 @@ const brokenEntries: BrokenEntry[] = [
     storyId: 'readiness--never-ready',
     reason: 'timeout',
     pageImage: true,
-    holds: 'details.timeoutMs',
-    has: (entry) => (entry.details?.timeoutMs ?? 0) > 0,
+    holds: "the story's own readyTimeout in details.timeoutMs and details.timeoutSetIn",
+    has: (entry) => entry.details?.timeoutMs === 8_000 && entry.details.timeoutSetIn === 'story',
   },
   {
     storyId: 'readiness--font-never-loads',

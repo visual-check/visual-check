@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { type ReactNode, useState } from 'react'
 import { userEvent, within } from 'storybook/test'
+import { visualCheck } from '../.storybook/visual-check.ts'
 import lazySquare from './lazy-square.svg'
 
 /**
@@ -242,9 +243,11 @@ export const PlayLeavesUnhandledError: Story = {
 
 /**
  * `play` waits on a promise that never settles, so Storybook never reports the story finished. The story is broken,
- * `timeout`, once `readyTimeout` runs out. Its committed baseline is the story without its `play`.
+ * `timeout`, once its own `readyTimeout` of 8 s runs out, shorter than the config's 10 s, so its message and details
+ * name the story's. Its committed baseline is the story without its `play`.
  */
 export const NeverReady: Story = {
+  parameters: { ...visualCheck({ readyTimeout: 8_000 }) },
   render: () => <Note>play never finishes</Note>,
   play: async () => {
     await new Promise<never>(() => undefined)
