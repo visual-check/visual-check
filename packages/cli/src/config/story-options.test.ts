@@ -11,7 +11,7 @@ const newerHint = ' If a newer @visual-check/storybook wrote it, install @visual
  * The known keys an unknown-key issue lists at the top level.
  */
 const topKeys =
-  'modes, defaultCapture, viewport, element, growViewport, allowOverflow, masks, tolerance, disable, pageErrors, expectedPageErrors, realRequests, wait'
+  'modes, defaultCapture, viewport, element, growViewport, allowOverflow, masks, tolerance, disable, pageErrors, expectedPageErrors, realRequests, readyTimeout, wait'
 
 /**
  * The issue of a story that sets `defaultCapture: false` and lists no mode.
@@ -448,6 +448,18 @@ describe('checkStoryOptions', () => {
     })
   })
 
+  describe('readyTimeout', () => {
+    it.each([1, 15_000, 2_147_483_647])('takes %d', (readyTimeout) => {
+      expect(optionsOf({ readyTimeout })).toStrictEqual({ readyTimeout })
+    })
+
+    it.each([null, 0, -1, 1.5, 2_147_483_648, '15000', Number.POSITIVE_INFINITY])('rejects %j', (readyTimeout) => {
+      expect(issuesOf({ readyTimeout })).toStrictEqual([
+        expect.stringMatching(/^visualCheck\.readyTimeout: must be a whole number from 1 to 2147483647\. Got /),
+      ])
+    })
+  })
+
   describe('expectedPageErrors', () => {
     it('takes strings and regular expressions, keeping each as it is, and an empty array', () => {
       const pattern = /\/api\/orders/i
@@ -535,6 +547,7 @@ describe('checkStoryOptions', () => {
         pageErrors: 'warn',
         expectedPageErrors: ['Failed to fetch', /timeout/],
         realRequests: 'off',
+        readyTimeout: 15_000,
         wait: () => undefined,
         retired: undefined,
       }
@@ -552,6 +565,7 @@ describe('checkStoryOptions', () => {
         pageErrors: 'warn',
         expectedPageErrors: ['Failed to fetch', /timeout/],
         realRequests: 'off',
+        readyTimeout: 15_000,
       })
     })
 

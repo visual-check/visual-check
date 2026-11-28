@@ -299,6 +299,10 @@ export interface FakeBrowserRecord {
    */
   grown: string[]
   /**
+   * The time limit each story's page was given to load, in ms, by the story's ID, in order.
+   */
+  loadLimits: { id: string; timeoutMs: number }[]
+  /**
    * The setup of every page opened.
    */
   setups: PageSetup[]
@@ -342,6 +346,7 @@ export function newRecord(): FakeBrowserRecord {
     reads: [],
     preparations: [],
     grown: [],
+    loadLimits: [],
     setups: [],
     viewports: [],
     pageCloses: 0,
@@ -480,7 +485,7 @@ export function fakeDriverOf({
 
           return false
         },
-        goto: async (url) => {
+        goto: async (url, timeoutMs) => {
           failIfGone()
           pageUrl = url
           capturesOnLoad = 0
@@ -491,6 +496,7 @@ export function fakeDriverOf({
 
           id = searchParams.get('id') ?? ''
           story = stories[id] ?? {}
+          record.loadLimits.push({ id, timeoutMs })
 
           if (globals !== null) {
             story = { ...story, ...story.byGlobals?.[globals] }

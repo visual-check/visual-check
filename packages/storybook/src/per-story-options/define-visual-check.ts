@@ -192,6 +192,12 @@ export interface VisualCheckOptions<ModeName extends string> {
    */
   realRequests?: 'fail' | 'warn' | 'off' | undefined
   /**
+   * The limit, in ms, for everything up to these stories' capture: loading, `play`, the `wait` hook and the waits for
+   * images, fonts and the end state. It replaces the config's `readyTimeout` for these stories, such as a story whose
+   * hook waits on slow data. A whole number from 1 to 2147483647.
+   */
+  readyTimeout?: number | undefined
+  /**
    * A hook to wait for before the capture. `null` turns an inherited hook off.
    */
   wait?: WaitHook | null | undefined
@@ -254,6 +260,10 @@ export interface VisualCheckParameter {
    */
   realRequests?: 'fail' | 'warn' | 'off'
   /**
+   * The limit, in ms, for everything up to the capture, in place of the config's `readyTimeout`.
+   */
+  readyTimeout?: number
+  /**
    * A hook to wait for before the capture, or `null` for none.
    */
   wait?: WaitHook | null
@@ -282,8 +292,8 @@ export type VisualCheck<ModeName extends string> = (options: VisualCheckOptions<
  * - `modes`: the most specific list.
  * - `viewport` and `tolerance`: merged key by key.
  * - `masks`: merged by name. A name set to `null` drops one mask, and `masks: null` drops all of them.
- * - `defaultCapture`, `wait`, `element`, `growViewport`, `allowOverflow`, `disable`, `pageErrors` and `realRequests`: the
- *   most specific value.
+ * - `defaultCapture`, `wait`, `element`, `growViewport`, `allowOverflow`, `disable`, `pageErrors`, `realRequests` and
+ *   `readyTimeout`: the most specific value.
  * - `expectedPageErrors`: the most specific list, since Storybook replaces arrays: a story's list replaces its meta's or
  *   `preview`'s. The config's list is then added to it, so put the entries every story needs in the config.
  *

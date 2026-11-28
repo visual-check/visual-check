@@ -53,7 +53,7 @@ Rules:
 - Readiness never waits for the network. Late content is the `wait` hook's job.
 - `test` has no loop that captures until two images match. What noise is left is tolerance's job.
 - One known case: a rounded `position: fixed` element over a translucent fixed layer, such as a modal dialog with rounded corners over its backdrop, can rasterize its antialiased corners one level differently between captures. Tolerance absorbs it.
-- `readyTimeout` (10 s by default) is one limit for everything up to the capture, the end-state step included. Running out makes a broken story, and the message says which step it was in.
+- `readyTimeout` (10 s by default) is one limit for everything up to the capture, the end-state step included. A story can set its own in `parameters.visualCheck.readyTimeout`, which replaces the config's for that story once its options are read ([Per-story options](07-per-story-options.md)). Running out makes a broken story. The message says which step it was in and names the limit that ran out and where it was set, the config or the story's `parameters.visualCheck`, and the details carry both as `timeoutMs` and `timeoutSetIn`.
 
 ## The `wait` hook
 
@@ -115,10 +115,10 @@ A broken story counts toward exit 1, and the run goes on. Errors and timeouts ar
 
 | Reason code             | When                                                                                                                                |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `load-failed`           | Its stories file failed to load, or didn't load within `readyTimeout`. Every story of that file is broken                           |
+| `load-failed`           | Its stories file failed to load, or didn't load within the config's `readyTimeout`. Every story of that file is broken              |
 | `error`                 | Storybook shows its error display, or `storyFinished` reports an error                                                              |
 | `play-threw`            | `play` threw or left unhandled errors                                                                                               |
-| `timeout`               | Not ready within `readyTimeout`                                                                                                     |
+| `timeout`               | Not ready within `readyTimeout`, the story's own or the config's                                                                    |
 | `fonts-not-loaded`      | A font face was still loading when `readyTimeout` ran out. The details name those faces                                             |
 | `wait-threw`            | The `wait` hook threw                                                                                                               |
 | `navigated-away`        | The story left its document, after 2 retries. The details carry the URL, and the message says to await the new page before clicking |

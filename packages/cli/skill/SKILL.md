@@ -61,6 +61,7 @@ While you troubleshoot a broken story, read its entry's console messages (`conso
 2. **A broken story,** by its `reason`:
    - any reason, with a `failed-loads` hint: the server that serves Storybook dropped its files, not the story. Serve it with a server that takes many connections, or lower `--workers`; never a `wait` hook for it;
    - `changed-after-capture`, `unstable` or `timeout`: a `wait` hook on the story, or in `preview` when many stories share the cause;
+   - a `timeout` whose story is only slow, such as a `wait` hook that waits on slow data: `readyTimeout` (in ms) on that story, which replaces the config's for it. `details.timeoutMs` is the limit that ran out and `details.timeoutSetIn` where it was set, `config` or `story`;
    - `navigated-away`, `play-threw` or `load-failed`: the project's code to fix. For a story that navigates away, await the new page before clicking, or render `MemoryRouter` with `useTransitions={false}`;
    - `too-tall`: `element`, or a smaller viewport;
    - a full-page snapshot whose `100vh` sections stretch to the page's height: `growViewport: false`, which keeps the viewport's height and paints fixed elements where they sit in it;

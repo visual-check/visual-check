@@ -16,6 +16,7 @@ import {
   optional,
   pageErrorsRequirement,
   type Requirement,
+  readyTimeoutRequirement,
   realRequestsRequirement,
   toleranceExample,
   toleranceRequirements,
@@ -32,11 +33,6 @@ import { findStorybookUrlProblem, serveStorybookFix } from './find-storybook-url
  * The URL the examples in issues use.
  */
 const exampleUrl = 'http://127.0.0.1:6006'
-
-/**
- * The longest timeout Node's `setTimeout` takes, in milliseconds. A longer one fires at once.
- */
-const maxTimeout = 2_147_483_647
 
 /**
  * What a key that doesn't take a `{ local, ci }` pair reports when it holds one.
@@ -193,7 +189,7 @@ const configKeys = {
     text: `'auto' or ${wholeNumber(1).text}`,
     accepts: (value) => value === 'auto' || wholeNumber(1).accepts(value),
   }),
-  readyTimeout: pairOf(wholeNumber(1, maxTimeout)),
+  readyTimeout: pairOf(readyTimeoutRequirement),
   retries: oneValue(wholeNumber(0)),
   silenceHosts: arrayOf(
     {

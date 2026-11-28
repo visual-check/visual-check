@@ -301,7 +301,7 @@ describe('planSnapshots', () => {
     ]
     const broken: BrokenStory = {
       reason: 'load-failed',
-      message: "Its stories file ./b.stories.tsx didn't load within readyTimeout (5000 ms).",
+      message: "Its stories file ./b.stories.tsx didn't load within readyTimeout (5000 ms, from the config).",
       loadError: undefined,
       readyTimeoutMs: 5000,
     }
@@ -359,7 +359,7 @@ describe('planSnapshots', () => {
     )
     const broken: BrokenStory = {
       reason: 'load-failed',
-      message: "Its stories file ./button.stories.tsx didn't load within readyTimeout (7500 ms).",
+      message: "Its stories file ./button.stories.tsx didn't load within readyTimeout (7500 ms, from the config).",
       loadError: undefined,
       readyTimeoutMs: 7500,
     }
@@ -889,7 +889,7 @@ describe('planSnapshots modes', () => {
       snapshots: [
         brokenOf(web, storyOf('a'), {
           reason: 'load-failed',
-          message: "Its stories file ./button.stories.tsx didn't load within readyTimeout (5000 ms).",
+          message: "Its stories file ./button.stories.tsx didn't load within readyTimeout (5000 ms, from the config).",
           loadError: undefined,
           readyTimeoutMs: 5000,
         }),

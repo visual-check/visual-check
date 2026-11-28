@@ -239,6 +239,16 @@ export function wholeNumber(minimum: number, maximum = Number.MAX_SAFE_INTEGER):
 }
 
 /**
+ * The longest timeout Node's `setTimeout` takes, in milliseconds. A longer one fires at once.
+ */
+const maxTimeout = 2_147_483_647
+
+/**
+ * What a readyTimeout must be, in the config and in a story's options: a whole number of ms that `setTimeout` takes.
+ */
+export const readyTimeoutRequirement: Requirement = wholeNumber(1, maxTimeout)
+
+/**
  * A string with at least one character.
  */
 export const nonEmptyString: Requirement = {
