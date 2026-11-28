@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { waitForRequests } from '@visual-check/storybook'
 import { type ReactNode, useEffect, useState } from 'react'
 import { visualCheck } from '../.storybook/visual-check.ts'
 
@@ -74,6 +75,65 @@ function LateContent() {
 }
 
 /**
+ * How many requests `RequestChain` makes, one after the other.
+ */
+const chainLength = 6
+
+/**
+ * How long `RequestChain` waits between one request's end and the next one's start, in milliseconds: well under
+ * `waitForRequests`'s default quiet period of 500 ms, so the chain never looks quiet, while the whole chain takes far
+ * longer than that period.
+ */
+const chainGap = 200
+
+/**
+ * Requests the Storybook's own `index.json`, by `fetch` for an even step and by XHR for an odd one, so both kinds count.
+ * It's on the story's own origin, so it's never a real network request.
+ */
+function requestIndex(step: number): Promise<void> {
+  if (step % 2 === 0) {
+    return fetch('index.json').then((response) => response.text().then(() => undefined))
+  }
+
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest()
+
+    request.addEventListener('load', () => resolve())
+    request.addEventListener('error', () => reject(new Error('visual-check: the XHR for index.json failed')))
+    request.open('GET', 'index.json')
+    request.send()
+  })
+}
+
+/**
+ * A note that makes 6 requests one after the other, 200 ms apart, and counts them done: `Loading: 2 of 6 requests
+ * done`, then `All 6 requests done`.
+ */
+function RequestChain() {
+  const [done, setDone] = useState(0)
+
+  useEffect(() => {
+    const request = (step: number): void => {
+      void requestIndex(step).then(() => {
+        setDone(step + 1)
+
+        if (step + 1 < chainLength) {
+          setTimeout(() => request(step + 1), chainGap)
+        }
+      })
+    }
+
+    request(0)
+  }, [])
+
+  return (
+    <Note>
+      {done === chainLength ? `All ${chainLength} requests done` : `Loading: ${done} of ${chainLength} requests done`}
+    </Note>
+  )
+}
+
+/**
  * Sets the text of the story's `[data-wait-target]` element, when it has one.
  */
 function writeWaitTarget(canvasElement: HTMLElement, text: string): void {
@@ -135,6 +195,16 @@ export const AwaitsLateContent: Story = {
     }),
   },
   render: () => <LateContent />,
+}
+
+/**
+ * The note makes 6 requests, `fetch` and XHR in turn, 200 ms apart, long after Storybook reports the story finished.
+ * Its `wait` is `waitForRequests` with its defaults, which counts them from the preview's `watchRequests` on and waits
+ * until none has been open for 500 ms, so the snapshot shows `All 6 requests done`.
+ */
+export const AwaitsRequests: Story = {
+  parameters: { ...visualCheck({ wait: () => waitForRequests() }) },
+  render: () => <RequestChain />,
 }
 
 /**
