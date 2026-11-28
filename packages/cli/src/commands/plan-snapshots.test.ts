@@ -400,6 +400,17 @@ describe('planSnapshots', () => {
     ])
   })
 
+  it('gives a mode a story lists but the Storybook does not declare as an invalid option, naming the story and the mode', async () => {
+    const reader = readerOf({ a: { modes: { dark: { globals: { theme: 'dark' } }, drak: 'undeclared' } } })
+
+    expect(await planSnapshots([allSelected(web, [storyOf('a'), storyOf('b')])], reader.read, config)).toEqual({
+      problem:
+        'Storybook web has invalid per-story options:\n' +
+        "  - a: visualCheck.modes.drak: the story lists drak, which <configDir>/visual-check.ts doesn't declare, so it would have no snapshot in it. Declare drak there, or fix the name where the story, its meta or the preview lists it.\n" +
+        fixLine,
+    })
+  })
+
   it('shows the first 20 issues of a Storybook and counts the rest', async () => {
     const stories = Array.from({ length: 23 }, (_, index) => storyOf(`s${index + 1}`))
     const reader = readerOf(Object.fromEntries(stories.map(({ id }) => [id, { disable: 1 }])))

@@ -20,6 +20,13 @@ const noSnapshotIssue =
   'visualCheck.defaultCapture: false leaves the story with no snapshot, since it lists no mode. List a mode in its modes, or set disable: true to leave it out.'
 
 /**
+ * The issue of a mode the story lists but `<configDir>/visual-check.ts` doesn't declare.
+ */
+function undeclaredModeIssue(name: string): string {
+  return `visualCheck.modes.${name}: the story lists ${name}, which <configDir>/visual-check.ts doesn't declare, so it would have no snapshot in it. Declare ${name} there, or fix the name where the story, its meta or the preview lists it.`
+}
+
+/**
  * Checks a value that must be valid and returns its options.
  */
 function optionsOf(value: unknown): unknown {
@@ -155,6 +162,17 @@ describe('checkStoryOptions', () => {
     ])('rejects %j as a mode entry', (entry, shown) => {
       expect(issuesOf({ modes: { dark: entry } })).toStrictEqual([
         `visualCheck.modes.dark: must be a mode definition such as { globals: { theme: 'dark' } }, or null. Got ${shown}.`,
+      ])
+    })
+
+    it('reports a mode the story lists but the Storybook does not declare, naming it', () => {
+      expect(issuesOf({ modes: { dark: null, drak: 'undeclared' } })).toStrictEqual([undeclaredModeIssue('drak')])
+    })
+
+    it('reports every undeclared mode, even one with a bad name', () => {
+      expect(issuesOf({ modes: { Drak: 'undeclared', tablet: 'undeclared' } })).toStrictEqual([
+        undeclaredModeIssue('Drak'),
+        undeclaredModeIssue('tablet'),
       ])
     })
 

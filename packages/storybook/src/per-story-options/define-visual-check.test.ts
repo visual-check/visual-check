@@ -85,11 +85,18 @@ describe('defineVisualCheck', () => {
     expect('modes' in visualCheck({ modes: undefined }).visualCheck).toBe(false)
   })
 
-  it('ignores a mode name the declaration lacks at run time', () => {
+  it('keeps a mode name the declaration lacks as undeclared, after the declared modes, for the CLI to reject', () => {
     // @ts-expect-error 'tablet' is not a declared mode.
     const result = visualCheck({ modes: ['tablet', 'wide'] })
 
-    expect(result.visualCheck.modes).toEqual({ narrow: null, wide: modes.wide, dark: null })
+    expect(result.visualCheck.modes).toStrictEqual({ narrow: null, wide: modes.wide, dark: null, tablet: 'undeclared' })
+  })
+
+  it('keeps an undeclared name that looks like an object key of every object', () => {
+    // @ts-expect-error 'constructor' is not a declared mode.
+    const result = visualCheck({ modes: ['constructor'] })
+
+    expect(result.visualCheck.modes).toStrictEqual({ narrow: null, wide: null, dark: null, constructor: 'undeclared' })
   })
 
   it('passes bad plain-JS masks through with their keys, for the CLI to reject', () => {
@@ -218,6 +225,19 @@ describe('merging through Storybook', () => {
       narrow: modes.narrow,
       wide: null,
       dark: null,
+    })
+  })
+
+  it('keeps an undeclared mode a less specific level lists, so the CLI still sees it', () => {
+    // @ts-expect-error 'drak' is not a declared mode.
+    const preview = visualCheck({ modes: ['drak'] })
+    const story = visualCheck({ modes: ['dark'] })
+
+    expect(merge(preview, story).modes).toStrictEqual({
+      narrow: null,
+      wide: null,
+      dark: modes.dark,
+      drak: 'undeclared',
     })
   })
 

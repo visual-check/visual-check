@@ -51,7 +51,8 @@ type StoryMask = { selector: string } | { host: string }
  */
 export interface StoryOptions {
   /**
-   * One entry per declared mode: its definition when the story captures it, `null` when it doesn't.
+   * One entry per declared mode: its definition when the story captures it, `null` when it doesn't. An undeclared mode
+   * the story lists, which the helper writes as `'undeclared'`, is an issue, so validated options never hold one.
    */
   modes?: Record<string, ModeDefinition | null>
   /**
@@ -169,11 +170,18 @@ const checkGlobals: Check = optional((value, path) => {
 const modeKeys = { globals: checkGlobals, viewport: checkViewport } satisfies Record<keyof ModeDefinition, Check>
 
 /**
- * Checks one mode's definition, or `null` for a mode the level leaves out.
+ * Checks one mode's definition, or `null` for a mode the level leaves out. `'undeclared'`, which the helper writes for a
+ * listed name the declaration lacks, is an issue naming the mode.
  */
-function checkModeEntry(value: unknown, path: string): string[] {
+function checkModeEntry(value: unknown, path: string, name: string): string[] {
   if (value === null) {
     return []
+  }
+
+  if (value === 'undeclared') {
+    return [
+      `${path}: the story lists ${name}, which <configDir>/visual-check.ts doesn't declare, so it would have no snapshot in it. Declare ${name} there, or fix the name where the story, its meta or the preview lists it.`,
+    ]
   }
 
   if (!isPlainObject(value)) {
@@ -192,7 +200,7 @@ const checkModes: Check = optional((value, path) => {
     return [mustBe(path, 'an object with one entry per declared mode, as visualCheck({ modes: [...] }) writes', value)]
   }
 
-  return setEntries(value).flatMap(([name, entry]) => checkModeEntry(entry, join(path, name)))
+  return setEntries(value).flatMap(([name, entry]) => checkModeEntry(entry, join(path, name), name))
 })
 
 /**
