@@ -94,6 +94,23 @@ import { plainVersionOf, type RunCliOptions, runCli } from './run-cli.js'
 const oneWorker = 'workers: 1'
 
 /**
+ * A Git LFS pointer file, as a checkout without the LFS objects holds in place of a baseline.
+ */
+const lfsPointer = new TextEncoder().encode(
+  'version https://git-lfs.github.com/spec/v1\n' +
+    'oid sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393\n' +
+    'size 12345\n',
+)
+
+/**
+ * What `test` and `update` print on stderr when the baseline of `a` is a Git LFS pointer.
+ */
+const lfsPointerStop =
+  "visual-check couldn't decode the baseline .visual-check/baselines/a.png: it's a Git LFS pointer, not a PNG file. " +
+  "Fetch the LFS objects with git lfs pull, or only the baselines by adding --include and their folder's path from " +
+  'the repository root, then run visual-check again.\n'
+
+/**
  * The command that adds visual-check's packages to the `init` project, under pnpm.
  */
 const pnpmAddLine = [pnpmAdd.command, ...pnpmAdd.args].join(' ')
@@ -921,6 +938,18 @@ describe('runCli visual diff', () => {
       stderr:
         "visual-check couldn't decode the baseline .visual-check/baselines/a.png: Input buffer contains unsupported " +
         'image format. Delete it or restore it from git, then run visual-check again.\n',
+      reportLine: reportOnStderr,
+    })
+  })
+
+  it('stops with exit 2, saying to fetch the LFS objects, when a baseline is a Git LFS pointer', async () => {
+    const { project } = await createRun(['a'], { a: lfsPointer })
+    const result = await runCli(['test', '--all'], {}, project, fakeBrowser().options)
+
+    expect(result).toEqual({
+      exitCode: 2,
+      stdout: printed(headerOf('test', 1)),
+      stderr: lfsPointerStop,
       reportLine: reportOnStderr,
     })
   })
@@ -1837,6 +1866,16 @@ describe('runCli update', () => {
       reportLine: reportOnStderr,
     })
     expect(new Uint8Array(readFileSync(join(folder, 'a.png')))).toEqual(notPng)
+  })
+
+  it('stops with exit 2 before any capture, saying to fetch the LFS objects, when a baseline is a Git LFS pointer', async () => {
+    const { project, folder } = await createRun(['a'], { a: lfsPointer })
+    const { options, record } = fakeBrowser()
+    const result = await runCli(['update', '--all'], {}, project, options)
+
+    expect(storyIdsOf(record.urls)).toEqual([])
+    expect(result).toEqual({ exitCode: 2, stdout: '', stderr: lfsPointerStop, reportLine: reportOnStderr })
+    expect(new Uint8Array(readFileSync(join(folder, 'a.png')))).toEqual(lfsPointer)
   })
 
   it('writes nothing for a broken story, keeps its old baseline, and exits 1', async () => {

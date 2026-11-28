@@ -111,7 +111,7 @@ Each message names what failed and the fix.
 
 **Baselines**
 
-- A `.png` in a baselines directory that can't be decoded.
+- A `.png` in a baselines directory that can't be decoded. One that is a Git LFS pointer says so and to fetch the LFS objects.
 
 **Browser and Docker**
 

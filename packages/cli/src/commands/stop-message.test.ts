@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BaselineError } from '../baselines/baseline-error.js'
+import { BaselineError, baselineDecodeErrorOf } from '../baselines/baseline-error.js'
 import { BrowserMismatchError } from '../browser/browser-version.js'
 import type { BrowserPackage } from '../browser/read-browser-package.js'
 import { BrowserDownloadError } from '../browser-download/browser-download-error.js'
@@ -49,6 +49,17 @@ describe('stopMessageOf', () => {
     expect(stopMessageOf(error, contextOf(), false)).toBe(
       "visual-check couldn't decode the baseline .visual-check/baselines/a.png: bad png. " +
         'Delete it or restore it from git, then run visual-check again.\n',
+    )
+  })
+
+  it('says a baseline that fails to decode is a Git LFS pointer, and to fetch the LFS objects', () => {
+    const pointer = new TextEncoder().encode('version https://git-lfs.github.com/spec/v1\nsize 1\n')
+    const error = baselineDecodeErrorOf('/project/.visual-check/baselines/a.png', pointer, new Error('bad png'))
+
+    expect(stopMessageOf(error, contextOf(), false)).toBe(
+      "visual-check couldn't decode the baseline .visual-check/baselines/a.png: it's a Git LFS pointer, not a PNG " +
+        'file. Fetch the LFS objects with git lfs pull, or only the baselines by adding --include and their ' +
+        "folder's path from the repository root, then run visual-check again.\n",
     )
   })
 

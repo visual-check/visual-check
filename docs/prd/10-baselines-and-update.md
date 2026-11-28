@@ -10,7 +10,7 @@ Baselines are PNG files in one folder per Storybook. Only `update`, run locally 
 - visual-check owns that folder:
   - every `.png` in it is a baseline or an orphan;
   - other files are ignored;
-  - a `.png` that can't be decoded exits 2;
+  - a `.png` that can't be decoded exits 2, and one that is a Git LFS pointer says so and to fetch the LFS objects;
   - snapshots and visual diffs are never stored there.
 - A baseline is stored exactly as the browser returned it.
 - Left to the project: how the folder is stored (git, LFS or anything else), who runs `update` and when, how baseline changes are reviewed, and how merge conflicts are resolved.
