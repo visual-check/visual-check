@@ -1,7 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { NextSteps } from './closing-message.js'
-import { listProjectFiles } from './find-storybooks.js'
+import { listProjectFiles, mainFileIn } from './find-storybooks.js'
 import { defaultsPrompter } from './prompter.js'
 import type { RunCommand } from './run-command.js'
 import type { InitTools } from './run-init.js'
@@ -238,6 +238,42 @@ function install(args: readonly string[], cwd: string): void {
 }
 
 /**
+ * The line the fake `storybook add` appends to a config's `main.*` file to list the addon.
+ *
+ * @public
+ */
+export const storybookAddLine = "\nexport const addedAddon = '@visual-check/storybook-addon'\n"
+
+/**
+ * Gives the hint a successful `storybook add` gives for the main file at `path`, relative to where `init` runs.
+ *
+ * @public
+ */
+export function mainFileHintOf(path: string): string {
+  return `hint: storybook add edited ${path}; check its formatting.`
+}
+
+/**
+ * Lists the addon in the config's `main.*` file the way a successful `storybook add` would, when the command is one: in
+ * the config folder `-c` names, relative to `cwd`, else `.storybook`. A config folder with no `main.*` file is left as
+ * it is.
+ *
+ * @public
+ */
+export function addAddonToMainFile(args: readonly string[], cwd: string): void {
+  if (!args.includes('storybook') || !args.includes('add')) {
+    return
+  }
+
+  const configFlag = args.indexOf('-c')
+  const mainFile = mainFileIn(join(cwd, configFlag === -1 ? '.storybook' : (args[configFlag + 1] ?? '')))
+
+  if (mainFile !== undefined) {
+    appendFileSync(mainFile, storybookAddLine)
+  }
+}
+
+/**
  * Makes a `SetupProgress` that records each call, with the calls it recorded in order.
  */
 export function recordingProgress(): { progress: SetupProgress; calls: ProgressCall[] } {
@@ -262,7 +298,8 @@ export function recordingProgress(): { progress: SetupProgress; calls: ProgressC
 
 /**
  * Builds the tools of a run: `--yes`, no terminal, Node 22 on Linux, the real git file list, the defaults prompter, and
- * fakes for Docker, the commands and Fallow, behaving as `behaviour` says. `overrides` replaces any of them. Gives the
+ * fakes for Docker, the commands and Fallow, behaving as `behaviour` says. A `storybook add` that succeeds lists the
+ * addon in the config's `main.*` file. `overrides` replaces any of them. Gives the
  * tools with what the fakes see.
  *
  * @public
@@ -278,6 +315,9 @@ export function toolsOf(
 
     record.commands.push({ command, args, cwd })
 
+    if (exitCode === 0) {
+      addAddonToMainFile(args, cwd)
+    }
     if (exitCode === 0 && behaviour.installs === true) {
       install(args, cwd)
     }

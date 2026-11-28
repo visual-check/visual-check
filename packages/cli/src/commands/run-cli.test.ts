@@ -16,7 +16,14 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { BrowserDownloadError } from '../browser-download/browser-download-error.js'
 import { BrowserExitedError, BrowserLaunchError } from '../capture/driver/driver.js'
 import { ContainerError } from '../container/container-error.js'
-import { browserRange, pnpmAdd, pnpmClosingMessage, pnpmNextSteps } from '../init/init-tools.fixture.js'
+import {
+  addAddonToMainFile,
+  browserRange,
+  mainFileHintOf,
+  pnpmAdd,
+  pnpmClosingMessage,
+  pnpmNextSteps,
+} from '../init/init-tools.fixture.js'
 import { scriptedPrompter } from '../init/prompter.fixture.js'
 import type { InitResult } from '../init/run-init.js'
 import type { StoriesFile } from '../storybook/options-read.js'
@@ -150,7 +157,8 @@ function createInitProject(): string {
 
 /**
  * The fakes `init` reaches outside the process with: Node 22 on Linux, a running Docker, no git files, commands that
- * succeed, a Fallow that finds nothing and a git that ignores nothing.
+ * succeed, a `storybook add` that lists the addon in `main.*`, a Fallow that finds nothing and a git that ignores
+ * nothing.
  */
 function initFakes(): RunCliOptions {
   return {
@@ -158,7 +166,11 @@ function initFakes(): RunCliOptions {
     nodeVersion: '22.23.1',
     probeDocker: hostOptions.probeDocker,
     listFiles: async () => [],
-    runCommand: async () => 0,
+    runCommand: async (_command, args, cwd) => {
+      addAddonToMainFile(args, cwd)
+
+      return 0
+    },
     findUnlistedDependencies: async () => [],
     findIgnoredPaths: async () => [],
   }
@@ -253,15 +265,20 @@ Other options:
       ...initFakes(),
       interactive: false,
       progress: (text) => written.push(text),
-      runCommand: async (command, args) => {
+      runCommand: async (command, args, cwd) => {
         commands.push([command, ...args].join(' '))
+        addAddonToMainFile(args, cwd)
 
         return 0
       },
     })
     const addonLine = `pnpm exec storybook add @visual-check/storybook-addon@${version} --yes --skip-install`
 
-    expect(result).toEqual({ exitCode: 0, stdout: pnpmClosingMessage, stderr: '' })
+    expect(result).toEqual({
+      exitCode: 0,
+      stdout: pnpmClosingMessage,
+      stderr: `${mainFileHintOf('.storybook/main.ts')}\n`,
+    })
     expect(written).toEqual([`Running ${pnpmAddLine}\n`, `Running ${pnpmAddBrowserLine}\n`, `Running ${addonLine}\n`])
     expect(commands).toEqual([pnpmAddLine, pnpmAddBrowserLine, addonLine])
     expect(initViewModule.startInitView).not.toHaveBeenCalled()
@@ -303,8 +320,8 @@ Other options:
     expect(view.finish).toHaveBeenCalledExactlyOnceWith({
       exitCode: 0,
       stdout: pnpmClosingMessage,
-      stderr: '',
-      messages: [],
+      stderr: `${mainFileHintOf('.storybook/main.ts')}\n`,
+      messages: [mainFileHintOf('.storybook/main.ts')],
       summary: { nextSteps: pnpmNextSteps },
     })
   })

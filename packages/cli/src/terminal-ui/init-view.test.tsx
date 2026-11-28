@@ -1,7 +1,7 @@
 import { basename } from 'node:path'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { pnpmAdd, toolsOf } from '../init/init-tools.fixture.js'
+import { addAddonToMainFile, pnpmAdd, toolsOf } from '../init/init-tools.fixture.js'
 import { pnpmProject, removeProjects } from '../init/project.fixture.js'
 import { InputEndedError, type Prompter } from '../init/prompter.js'
 import { type InitResult, type InitTools, runInit } from '../init/run-init.js'
@@ -566,8 +566,10 @@ describe('startInitView', () => {
       note: (text) => view.note(text),
       questionProgress: (answered, total) => view.questionProgress(answered, total),
     }
-    const runCommand: InitTools['runCommand'] = (_command, args) => {
+    const runCommand: InitTools['runCommand'] = (_command, args, cwd) => {
       if (!args.some((arg) => arg.startsWith('@visual-check/cli@'))) {
+        addAddonToMainFile(args, cwd)
+
         return Promise.resolve(0)
       }
 
@@ -652,6 +654,7 @@ describe('startInitView', () => {
     expect(frame()).toBe(`${header}${answers}${steps}
 
 ✓ visual-check is set up
+· storybook add edited .storybook/main.ts; check its formatting.
 
 Next
   1  pnpm run storybook       Start Storybook, and keep it running

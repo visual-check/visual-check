@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type AddonAnswer, addonPackage } from './addon-question.js'
-import { relativePathOf, workspaceFolderOf } from './find-storybooks.js'
+import { mainFileIn, relativePathOf, workspaceFolderOf } from './find-storybooks.js'
 import {
   addDevDependenciesCommandOf,
   type CommandLine,
@@ -318,14 +319,18 @@ export async function installDependencies(input: InstallDependenciesInput): Prom
 }
 
 /**
- * The `storybook add` command for one Storybook: the Storybook's name, the command and the folder it runs in, and the
- * `package.json` whose addon spec it changes.
+ * The `storybook add` command for one Storybook: the Storybook's name, the command and the folder it runs in, the
+ * config folder whose `main.*` it edits, and the `package.json` whose addon spec it changes.
  */
 export interface AddonStep extends PlannedCommand {
   /**
    * The name of the Storybook.
    */
   name: string
+  /**
+   * The absolute config folder of the Storybook.
+   */
+  configDir: string
   /**
    * The absolute folder of the `package.json` the addon is in.
    */
@@ -379,7 +384,7 @@ export function addonStepsOf(input: AddonStepsInput): AddonStep[] {
       yarnBerry,
     )
 
-    return { name, dir: packageDir, commandLine, manifestDir, version: cliVersion }
+    return { name, dir: packageDir, commandLine, configDir: join(root, configDir), manifestDir, version: cliVersion }
   })
 }
 
@@ -406,56 +411,115 @@ interface AddAddonsInput {
 }
 
 /**
+ * What one `storybook add` left to say: the warnings, which make its step `warned`, and the hint.
+ */
+interface AddonNotes {
+  /**
+   * The warnings, in the order they arose.
+   */
+  warnings: string[]
+  /**
+   * The hint that names the `main.*` file `storybook add` edited, or `undefined` when it failed or there's none to read.
+   */
+  hint: string | undefined
+}
+
+/**
+ * Reads a text file, or gives `undefined` when it can't be read.
+ */
+function textOrUndefinedOf(path: string): string | undefined {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Reads back the `main.*` file of the config folder after a successful `storybook add`. Gives a hint naming it, relative
+ * to `cwd`, since `storybook add` can leave its formatting untidy, and a warning when its text doesn't name the addon.
+ * Gives nothing when the folder holds no `main.*` file or it can't be read.
+ */
+function mainFileNotesOf(configDir: string, cwd: string): AddonNotes {
+  const mainFile = mainFileIn(configDir)
+  const text = mainFile === undefined ? undefined : textOrUndefinedOf(mainFile)
+
+  if (mainFile === undefined || text === undefined) {
+    return { warnings: [], hint: undefined }
+  }
+
+  const shown = relativePathOf(cwd, mainFile)
+  const hint = `hint: storybook add edited ${shown}; check its formatting.`
+
+  if (text.includes(addonPackage)) {
+    return { warnings: [], hint }
+  }
+
+  return {
+    warnings: [`Warning: storybook add ran, but ${shown} doesn't list ${addonPackage}. Add it to addons yourself.`],
+    hint,
+  }
+}
+
+/**
  * Runs one `storybook add`, then sets the addon's spec back to its exact version, since `storybook add` saves a `^`
  * range even with `--skip-install`. The lockfile still holds the exact version the add command installed, so they
- * agree again. Gives the warning when the command fails or throws, or the spec can't be set back, else `undefined`.
- * Each says where to run the command and which `package.json` to fix, relative to `cwd`.
+ * agree again. Then reads back the config's `main.*` file, as `mainFileNotesOf` does. Warns when the command fails or
+ * throws, which skips the rest, or the spec can't be set back. Each warning says where to run the command and which
+ * `package.json` to fix, relative to `cwd`.
  */
-async function addAddon(step: AddonStep, cwd: string, runCommand: RunCommand): Promise<string | undefined> {
-  const { name, dir, commandLine, manifestDir, version } = step
+async function addAddon(step: AddonStep, cwd: string, runCommand: RunCommand): Promise<AddonNotes> {
+  const { name, dir, commandLine, configDir, manifestDir, version } = step
   const shown = commandLineOf(commandLine)
   const manifestPath = join(manifestDir, 'package.json')
   const pinText = `set ${addonPackage} back to "${version}" in ${relativePathOf(cwd, manifestPath)}`
   const exitCode = await runCommand(commandLine.command, commandLine.args, dir).catch(() => -1)
 
   if (exitCode !== 0) {
-    return (
-      `Warning: ${shown} failed, so ${name} has no addon. ` +
-      `Run it yourself${inFolderTextOf(cwd, dir)} to add it, then ${pinText}.`
-    )
-  }
-
-  try {
-    pinDependency(manifestPath, addonPackage, version)
-
-    return undefined
-  } catch {
-    return `Warning: storybook add saved ${addonPackage} at a range, and init couldn't ${pinText}. Set it yourself.`
-  }
-}
-
-/**
- * Adds the addon to each Storybook with `storybook add`, and keeps its spec exact. A step that fails gives a warning,
- * and the next Storybook still runs. Returns the warnings.
- */
-export async function addAddons(input: AddAddonsInput): Promise<string[]> {
-  const { steps, cwd, runCommand, progress } = input
-  const warnings: string[] = []
-
-  for (const step of steps) {
-    const warning = await runStep(
-      progress,
-      { title: addonTitleOf(step.name), command: commandLineOf(step.commandLine) },
-      () => addAddon(step, cwd, runCommand),
-      (found) => (found === undefined ? 'done' : 'warned'),
-    )
-
-    if (warning !== undefined) {
-      warnings.push(warning)
+    return {
+      warnings: [
+        `Warning: ${shown} failed, so ${name} has no addon. ` +
+          `Run it yourself${inFolderTextOf(cwd, dir)} to add it, then ${pinText}.`,
+      ],
+      hint: undefined,
     }
   }
 
-  return warnings
+  const pinWarnings: string[] = []
+
+  try {
+    pinDependency(manifestPath, addonPackage, version)
+  } catch {
+    pinWarnings.push(
+      `Warning: storybook add saved ${addonPackage} at a range, and init couldn't ${pinText}. Set it yourself.`,
+    )
+  }
+
+  const mainFileNotes = mainFileNotesOf(configDir, cwd)
+
+  return { warnings: [...pinWarnings, ...mainFileNotes.warnings], hint: mainFileNotes.hint }
+}
+
+/**
+ * Adds the addon to each Storybook with `storybook add`, and keeps its spec exact. A step that warns ends `warned`, and
+ * the next Storybook still runs. Returns each step's warnings, then its hint.
+ */
+export async function addAddons(input: AddAddonsInput): Promise<string[]> {
+  const { steps, cwd, runCommand, progress } = input
+  const notes: string[] = []
+
+  for (const step of steps) {
+    const { warnings, hint } = await runStep(
+      progress,
+      { title: addonTitleOf(step.name), command: commandLineOf(step.commandLine) },
+      () => addAddon(step, cwd, runCommand),
+      (found) => (found.warnings.length > 0 ? 'warned' : 'done'),
+    )
+
+    notes.push(...warnings, ...(hint === undefined ? [] : [hint]))
+  }
+
+  return notes
 }
 
 /**

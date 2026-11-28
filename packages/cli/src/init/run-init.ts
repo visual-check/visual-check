@@ -445,7 +445,7 @@ async function applySetup(cwd: string, project: DetectedProject, setup: Setup, t
     }
   }
 
-  const addonWarnings = await addAddons({ steps: addonSteps, cwd, runCommand, progress })
+  const addonNotes = await addAddons({ steps: addonSteps, cwd, runCommand, progress })
 
   const fallowWarnings = await runStep(
     progress,
@@ -473,7 +473,7 @@ async function applySetup(cwd: string, project: DetectedProject, setup: Setup, t
     .join('\n\n')
 
   return {
-    ...resultOf(0, stdout, [...setup.notes, ...ignoredWarnings, ...addonWarnings, ...fallowWarnings]),
+    ...resultOf(0, stdout, [...setup.notes, ...ignoredWarnings, ...addonNotes, ...fallowWarnings]),
     summary: { ...replacedSummary, ...(manualInstall === undefined ? {} : { manualInstall }), nextSteps },
   }
 }

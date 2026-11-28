@@ -482,6 +482,7 @@ describe('addonStepsOf', () => {
           command: 'pnpm',
           args: ['exec', 'storybook', 'add', '@visual-check/storybook-addon@0.0.0', '--yes', '--skip-install'],
         },
+        configDir: '/p/packages/ui/.storybook',
         manifestDir: '/p/packages/ui',
         version: '0.0.0',
       },
@@ -530,13 +531,14 @@ describe('addonStepsOf', () => {
 
 describe('addAddons', () => {
   /**
-   * The `storybook add` step of the Storybook `name` in `dir`, whose addon is in the `package.json` in `manifestDir`,
-   * with `extraArgs` after `--skip-install`.
+   * The `storybook add` step of the Storybook `name` in `dir`, whose config is in `dir/.storybook` and whose addon is in
+   * the `package.json` in `manifestDir`, with `extraArgs` after `--skip-install`.
    */
   function stepOf(name: string, dir: string, manifestDir = dir, extraArgs: string[] = []) {
     return {
       name,
       dir,
+      configDir: join(dir, '.storybook'),
       manifestDir,
       version: '0.0.0',
       commandLine: {
@@ -698,6 +700,71 @@ describe('addAddons', () => {
         '"0.0.0" in packages/app/package.json.',
     ])
     expect(progressCalls.at(-1)).toEqual(['end', 'warned'])
+  })
+
+  /**
+   * The `main.ts` `storybook add` leaves when it lists the addon.
+   */
+  const mainWithAddon = "export default { addons: ['@visual-check/storybook-addon'] }\n"
+
+  it('names the main file storybook add edited, relative to where init runs, when it lists the addon', async () => {
+    const root = makeProject({ manifest: rangedManifest, files: { 'packages/app/.storybook/main.ts': mainWithAddon } })
+    const { progress, calls: progressCalls } = recordingProgress()
+    const notes = await addAddons({
+      steps: [stepOf('app', join(root, 'packages/app'), root)],
+      cwd: root,
+      ...fakeRunCommand(),
+      progress,
+    })
+
+    expect(notes).toEqual(['hint: storybook add edited packages/app/.storybook/main.ts; check its formatting.'])
+    expect(progressCalls.at(-1)).toEqual(['end', 'done'])
+  })
+
+  it("warns when the main file doesn't list the addon, and still names it", async () => {
+    const root = makeProject({
+      manifest: rangedManifest,
+      files: { '.storybook/main.mjs': 'export default createConfig({ addons: [] })\n' },
+    })
+    const { progress, calls: progressCalls } = recordingProgress()
+    const notes = await addAddons({ steps: [stepOf('app', root)], cwd: root, ...fakeRunCommand(), progress })
+
+    expect(notes).toEqual([
+      "Warning: storybook add ran, but .storybook/main.mjs doesn't list @visual-check/storybook-addon. " +
+        'Add it to addons yourself.',
+      'hint: storybook add edited .storybook/main.mjs; check its formatting.',
+    ])
+    expect(progressCalls.at(-1)).toEqual(['end', 'warned'])
+  })
+
+  it('reads no main file after a failed storybook add', async () => {
+    const root = makeProject({
+      manifest: rangedManifest,
+      files: { '.storybook/main.ts': 'export default { addons: [] }\n' },
+    })
+    const notes = await addAddons({
+      steps: [stepOf('app', root)],
+      cwd: root,
+      ...fakeRunCommand([1]),
+      progress: recordingProgress().progress,
+    })
+
+    expect(notes).toEqual([
+      'Warning: pnpm exec storybook add @visual-check/storybook-addon@0.0.0 --yes --skip-install failed, so app has ' +
+        'no addon. Run it yourself to add it, then set @visual-check/storybook-addon back to "0.0.0" in package.json.',
+    ])
+  })
+
+  it.each<[string, Record<string, string>]>([
+    ['no main file', {}],
+    ['a main file that is a folder', { '.storybook/main.ts/index.ts': mainWithAddon }],
+  ])('says nothing more when the config folder holds %s', async (_case, files) => {
+    const root = makeProject({ manifest: rangedManifest, files })
+    const { progress, calls: progressCalls } = recordingProgress()
+    const notes = await addAddons({ steps: [stepOf('app', root)], cwd: root, ...fakeRunCommand(), progress })
+
+    expect(notes).toEqual([])
+    expect(progressCalls.at(-1)).toEqual(['end', 'done'])
   })
 })
 
