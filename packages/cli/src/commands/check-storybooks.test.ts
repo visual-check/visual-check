@@ -46,6 +46,26 @@ describe('checkStorybooks', () => {
     expect(checks).toMatchObject({ problems: [expect.any(String)], unreachable: [] })
   })
 
+  it('names a Storybook whose story page redirects, after reading its index', async () => {
+    const project = createProject({})
+    const url = await listen(
+      createServer((request, response) => {
+        if (request.url?.startsWith('/iframe.html') === true) {
+          response.statusCode = 301
+          response.setHeader('location', '/iframe')
+        }
+
+        response.end(JSON.stringify({ v: 5, entries: {} }))
+      }),
+    )
+    const checks = await checkStorybooks([{ name: 'web', dir: project, url }], project)
+
+    expect(checks).toMatchObject({
+      problems: [expect.stringContaining(`Storybook web's story page at ${url}/iframe.html?viewMode=story redirects`)],
+      unreachable: [],
+    })
+  })
+
   it('names no unreachable Storybook for one whose version is too old', async () => {
     const project = createProject({})
 

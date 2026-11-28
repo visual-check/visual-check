@@ -84,6 +84,7 @@ Each message names what failed and the fix.
 - `index.json` fails, or the preview fails to load. On a dev server, a stories file that doesn't parse breaks `index.json`.
 - `index.json` lists a stories file that isn't on disk.
 - A Storybook is below 9.1.
+- A Storybook's story page, `iframe.html?viewMode=story`, redirects. Each run requests it once, without following the redirect, before capturing. A static server's clean URLs, such as `serve`'s default `cleanUrls`, redirect `iframe.html?id=…` to `/iframe` and drop the query, so every story would wait out its `readyTimeout`. The message names the redirect's target and says the server must serve `iframe.html` with its query.
 - A Storybook asks for a login: `index.json` answers 401, or redirects to a page that isn't a Storybook index. visual-check sends no login. The fix is to serve Storybook where visual-check runs, with `storybook dev` or its static build served in the same CI job.
 
 **Config and options**

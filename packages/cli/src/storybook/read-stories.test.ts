@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { parseIndex, previewUrlOf, readStories, storyUrlOf } from './read-stories.js'
+import { checkStoryPage, parseIndex, previewUrlOf, readStories, storyUrlOf } from './read-stories.js'
 import { StorybookError, StorybookUnreachableError } from './storybook-error.js'
 
 /**
@@ -389,6 +389,92 @@ describe('readStories', () => {
     expect(error).toBeInstanceOf(StorybookUnreachableError)
     expect((error as Error).message).toBe(
       `Storybook web didn't answer at ${url}/index.json within 0.1 s. ` +
+        "Check what's listening there, or restart Storybook.",
+    )
+  })
+})
+
+describe('checkStoryPage', () => {
+  /**
+   * Starts a server on a free port that redirects every request with the given status to the given location, and
+   * records the URL of each request. Returns its address and the record.
+   */
+  async function startRedirectingServer(status: number, location: string): Promise<{ url: string; paths: string[] }> {
+    const paths: string[] = []
+    const url = await listen(
+      createServer((request, response) => {
+        paths.push(request.url ?? '')
+        response.statusCode = status
+        response.setHeader('location', location)
+        response.end()
+      }),
+    )
+
+    return { url, paths }
+  }
+
+  it("requests the preview's page once, under the Storybook's path", async () => {
+    const { url, paths } = await startServer(200, '<html></html>')
+
+    await checkStoryPage({ name: 'web', url: `${url}/storybook?x=1` })
+
+    expect(paths).toEqual(['/storybook/iframe.html?viewMode=story'])
+  })
+
+  it('leaves a page that answers with an error to the capture', async () => {
+    const { url } = await startServer(404, 'Not found')
+
+    await expect(checkStoryPage({ name: 'web', url })).resolves.toBeUndefined()
+  })
+
+  it("names the redirect serve's clean URLs make, and the fix, without following it", async () => {
+    const { url, paths } = await startRedirectingServer(301, '/iframe')
+
+    const error = await checkStoryPage({ name: 'web', url }).catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(StorybookError)
+    expect(error).not.toBeInstanceOf(StorybookUnreachableError)
+    expect((error as Error).message).toBe(
+      `Storybook web's story page at ${url}/iframe.html?viewMode=story redirects (HTTP 301) to ${url}/iframe. ` +
+        'visual-check opens each story at iframe.html with the story in the query, so the server must serve ' +
+        'iframe.html itself, query and all. For example, serve redirects iframe.html to /iframe and drops the ' +
+        'query unless its config (serve.json) sets "cleanUrls": false.',
+    )
+    expect(paths).toEqual(['/iframe.html?viewMode=story'])
+  })
+
+  it('names a redirect elsewhere without its query and credentials', async () => {
+    const { url } = await startRedirectingServer(302, 'https://user:secret@sso.example.com/login?token=hunter2#top')
+
+    const error = await checkStoryPage({ name: 'web', url }).catch((caught: unknown) => caught)
+
+    expect((error as Error).message).toContain(
+      `story page at ${url}/iframe.html?viewMode=story redirects (HTTP 302) to https://sso.example.com/login. `,
+    )
+    expect((error as Error).message).not.toContain('hunter2')
+    expect((error as Error).message).not.toContain('secret')
+  })
+
+  it('throws StorybookUnreachableError naming the page when nothing answers', async () => {
+    const url = await takeUnusedUrl()
+
+    const error = await checkStoryPage({ name: 'web', url }).catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(StorybookUnreachableError)
+    expect((error as Error).message).toBe(
+      `Storybook web doesn't answer at ${url}/iframe.html?viewMode=story (ECONNREFUSED). ` +
+        'Start it, or set its URL in the config or with --url.',
+    )
+  })
+
+  it('throws StorybookUnreachableError when the server accepts the request and never answers', async () => {
+    const url = await listen(createServer(() => undefined))
+
+    const error = await checkStoryPage({ name: 'web', url }, 100).catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(StorybookUnreachableError)
+    expect((error as Error).message).toBe(
+      `Storybook web didn't answer at ${url}/iframe.html?viewMode=story within 0.1 s. ` +
         "Check what's listening there, or restart Storybook.",
     )
   })
