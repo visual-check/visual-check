@@ -59,6 +59,13 @@ const baselineFixes: Record<BaselineError['action'], string> = {
 }
 
 /**
+ * What a baseline that is a Git LFS pointer asks the person to do, after its reason.
+ */
+const lfsPointerFix =
+  "Fetch the LFS objects with git lfs pull, or only the baselines by adding --include and their folder's path from " +
+  'the repository root, then run visual-check again.'
+
+/**
  * What each failed report call asks the person to check, after its reason.
  */
 const reportFixes: Record<ReportError['action'], string> = {
@@ -234,7 +241,7 @@ export function stopMessageOf(error: unknown, context: StopContext, capturedAny:
   if (error instanceof BaselineError) {
     return (
       `visual-check couldn't ${error.action} ${error.subject} ${displayPathOf(context.cwd, error.path)}: ${error.reason}. ` +
-      `${baselineFixes[error.action]}\n`
+      `${error.lfsPointer ? lfsPointerFix : baselineFixes[error.action]}\n`
     )
   }
 

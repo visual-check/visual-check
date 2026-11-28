@@ -1,4 +1,4 @@
-import { BaselineError } from '../baselines/baseline-error.js'
+import { BaselineError, baselineDecodeErrorOf } from '../baselines/baseline-error.js'
 import { deleteOrphans, readBaseline } from '../baselines/baseline-files.js'
 import { runWorkerPool } from '../capture/worker-pool.js'
 import type { ResolvedStorybook } from '../config/resolve-config.js'
@@ -85,7 +85,8 @@ async function checkBaselinesDecode(
       const bytes = await readBaseline(path)
       const reason = bytes === undefined ? undefined : await visualDiff.undecodableReasonOf(bytes)
 
-      problems[index] = reason === undefined ? undefined : new BaselineError('decode', path, new Error(reason))
+      problems[index] =
+        bytes === undefined || reason === undefined ? undefined : baselineDecodeErrorOf(path, bytes, new Error(reason))
     } catch (error) {
       if (!(error instanceof BaselineError)) {
         throw error

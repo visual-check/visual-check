@@ -1,4 +1,4 @@
-import { BaselineError } from '../baselines/baseline-error.js'
+import { baselineDecodeErrorOf } from '../baselines/baseline-error.js'
 import type { BrokenStory, StoryCapture, StoryHosts, StoryToCapture } from '../capture/capture-session.js'
 import { type ConsoleMessage, eachPageErrorOnce, type PageError } from '../capture/driver/driver.js'
 import type { StoryMask } from '../capture/prepare-capture.js'
@@ -370,7 +370,8 @@ export async function compareCaptures(
  * size difference counting as a difference. With `regions`, a failure by pixels says whether every differing pixel
  * lies inside one of them.
  *
- * @throws {BaselineError} When the files differ and the baseline can't be decoded, with the decoder's reason.
+ * @throws {BaselineError} When the files differ and the baseline can't be decoded, with the decoder's reason, or saying
+ * it's a Git LFS pointer.
  * @throws {SnapshotDecodeError} When the files differ and the snapshot can't be decoded.
  * @throws {VisualDiffError} When sharp can't be loaded, or a visual diff thread stops mid-comparison.
  */
@@ -389,6 +390,6 @@ export async function compareWithBaseline(
     snapshot,
     regions,
     // The bare decoder reason, since the printed line already names the baseline.
-    (error) => new BaselineError('decode', path, new Error(error.reason, { cause: error })),
+    (error) => baselineDecodeErrorOf(path, baseline, new Error(error.reason, { cause: error })),
   )
 }
