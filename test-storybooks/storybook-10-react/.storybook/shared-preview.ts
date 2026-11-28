@@ -1,6 +1,11 @@
 import type { Decorator } from '@storybook/react-vite'
+import { watchRequests } from '@visual-check/storybook'
 import { createElement } from 'react'
 import { visualCheck } from './visual-check.ts'
+
+// Counts the page's open fetch and XHR calls from the preview's load on, for the `wait` hook of `wait--awaits-requests`.
+// It changes no story's behaviour or snapshot.
+watchRequests()
 
 /**
  * The parameters every React test Storybook's preview adds, through `previewAnnotations` in `testStorybookConfig`, so
