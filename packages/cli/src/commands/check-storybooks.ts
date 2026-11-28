@@ -1,4 +1,4 @@
-import { readStories, type Story } from '../storybook/read-stories.js'
+import { checkStoryPage, readStories, type Story } from '../storybook/read-stories.js'
 import { StorybookError, StorybookUnreachableError } from '../storybook/storybook-error.js'
 import { checkStorybookVersion } from '../storybook/storybook-version.js'
 
@@ -70,8 +70,8 @@ type StorybookOutcome<T extends StorybookInRun> = { warning: string | undefined 
 )
 
 /**
- * Checks one Storybook's version, then reads its stories. A version that is too old is the Storybook's problem, and
- * its `index.json` isn't read. A Storybook's own error becomes a problem; any other error is thrown.
+ * Checks one Storybook's version, then reads its stories, then checks that its story page doesn't redirect. A version
+ * that is too old is the Storybook's problem, and its `index.json` isn't read. A Storybook's own error becomes a problem; any other error is thrown.
  */
 async function checkOneStorybook<T extends StorybookInRun>(storybook: T, cwd: string): Promise<StorybookOutcome<T>> {
   let warning: string | undefined
@@ -81,7 +81,11 @@ async function checkOneStorybook<T extends StorybookInRun>(storybook: T, cwd: st
 
     warning = check.warning
 
-    return { storybook, version: check.version, stories: await readStories(storybook, cwd), warning }
+    const stories = await readStories(storybook, cwd)
+
+    await checkStoryPage(storybook)
+
+    return { storybook, version: check.version, stories, warning }
   } catch (error) {
     if (error instanceof StorybookError) {
       return { storybook, problem: error.message, unreachable: error instanceof StorybookUnreachableError, warning }
@@ -92,10 +96,11 @@ async function checkOneStorybook<T extends StorybookInRun>(storybook: T, cwd: st
 }
 
 /**
- * Checks every Storybook in the run: the version of its installed `storybook`, then its stories from `index.json`.
- * Each Storybook that passes comes back with both. Every Storybook is checked, and every problem is reported, in
- * config order, with the Storybooks where nothing answers, by name and URL. With several Storybooks in the run and one
- * of them unreachable, the problems end with a line that suggests `--storybook`.
+ * Checks every Storybook in the run: the version of its installed `storybook`, then its stories from `index.json`, then
+ * that its story page doesn't redirect. Each Storybook that passes comes back with its version and stories. Every
+ * Storybook is checked, and every problem is reported, in config order, with the Storybooks where nothing answers, by
+ * name and URL. With several Storybooks in the run and one of them unreachable, the problems end with a line that
+ * suggests `--storybook`.
  *
  * @throws {Error} When a check fails in a way that isn't a Storybook's problem.
  */

@@ -23,6 +23,12 @@ const loginFix =
 const indexTimeoutMilliseconds = 60_000
 
 /**
+ * How long the story page request may take, in milliseconds, headers only. It follows the index read, so the server
+ * is up; the limit only stops a server that never answers from hanging the run.
+ */
+const storyPageTimeoutMilliseconds = 60_000
+
+/**
  * One story a Storybook's index lists.
  *
  * @public
@@ -264,13 +270,40 @@ export function previewUrlOf(storybookUrl: string): string {
 }
 
 /**
- * Builds the error for an index request that took longer than its timeout.
+ * Builds the error for a request to a Storybook that took longer than its timeout.
  */
-function timeoutErrorOf(name: string, indexUrl: string, timeoutMilliseconds: number): StorybookUnreachableError {
+function timeoutErrorOf(name: string, url: string, timeoutMilliseconds: number): StorybookUnreachableError {
   return new StorybookUnreachableError(
-    `Storybook ${name} didn't answer at ${indexUrl} within ${timeoutMilliseconds / 1000} s. ` +
+    `Storybook ${name} didn't answer at ${url} within ${timeoutMilliseconds / 1000} s. ` +
       "Check what's listening there, or restart Storybook.",
   )
+}
+
+/**
+ * Requests a Storybook's URL and returns the response, its body not yet read. `redirect` says whether a redirect is
+ * followed or returned.
+ *
+ * @throws {StorybookUnreachableError} When nothing answers at the URL, or the signal times out first.
+ */
+async function requestOf(
+  name: string,
+  url: string,
+  redirect: 'follow' | 'manual',
+  signal: AbortSignal,
+  timeoutMilliseconds: number,
+): Promise<Response> {
+  try {
+    return await fetch(url, { redirect, signal })
+  } catch (error) {
+    if (signal.aborted) {
+      throw timeoutErrorOf(name, url, timeoutMilliseconds)
+    }
+
+    throw new StorybookUnreachableError(
+      `Storybook ${name} doesn't answer at ${url} (${causeOf(error)}). ` +
+        'Start it, or set its URL in the config or with --url.',
+    )
+  }
 }
 
 /**
@@ -384,20 +417,7 @@ export async function readStories(
 ): Promise<Story[]> {
   const indexUrl = indexUrlOf(storybook.url).href
   const signal = AbortSignal.timeout(timeoutMilliseconds)
-  let response: Response
-
-  try {
-    response = await fetch(indexUrl, { signal })
-  } catch (error) {
-    if (signal.aborted) {
-      throw timeoutErrorOf(storybook.name, indexUrl, timeoutMilliseconds)
-    }
-
-    throw new StorybookUnreachableError(
-      `Storybook ${storybook.name} doesn't answer at ${indexUrl} (${causeOf(error)}). ` +
-        'Start it, or set its URL in the config or with --url.',
-    )
-  }
+  const response = await requestOf(storybook.name, indexUrl, 'follow', signal, timeoutMilliseconds)
 
   let body: string
 
@@ -436,4 +456,47 @@ export async function readStories(
   checkStoriesFiles(storybook, stories, cwd)
 
   return stories
+}
+
+/**
+ * Builds the error for a story page that redirects. Most often a static server's clean URLs, such as `serve`'s, which
+ * redirect `iframe.html?id=…` to `/iframe` and drop the query, so every story would wait out its `readyTimeout`. The
+ * target shows without its query, hash and credentials, since a login redirect carries tokens.
+ */
+function redirectingStoryPageErrorOf(name: string, pageUrl: string, status: number, location: string): StorybookError {
+  const target = new URL(location, pageUrl)
+
+  return new StorybookError(
+    `Storybook ${name}'s story page at ${pageUrl} redirects (HTTP ${status}) to ${target.origin}${target.pathname}. ` +
+      'visual-check opens each story at iframe.html with the story in the query, so the server must serve ' +
+      'iframe.html itself, query and all. For example, serve redirects iframe.html to /iframe and drops the query ' +
+      'unless its config (serve.json) sets "cleanUrls": false.',
+  )
+}
+
+/**
+ * Requests a Storybook's story page, `iframe.html?viewMode=story`, once without following redirects, and throws when
+ * the server redirects it. Any other answer is left to the capture, which reports a page that fails to load.
+ *
+ * `timeoutMilliseconds` limits the request. It defaults to 60 s; a test passes a shorter one.
+ *
+ * @throws {StorybookError} Naming the redirect's target and the fix when the page redirects.
+ * @throws {StorybookUnreachableError} When nothing answers at the URL, or the request takes longer than the timeout.
+ *
+ * @public
+ */
+export async function checkStoryPage(
+  storybook: { name: string; url: string },
+  timeoutMilliseconds: number = storyPageTimeoutMilliseconds,
+): Promise<void> {
+  const pageUrl = previewUrlOf(storybook.url)
+  const signal = AbortSignal.timeout(timeoutMilliseconds)
+  const response = await requestOf(storybook.name, pageUrl, 'manual', signal, timeoutMilliseconds)
+  const location = response.headers.get('location')
+
+  await response.body?.cancel()
+
+  if (response.status >= 300 && response.status < 400 && location !== null) {
+    throw redirectingStoryPageErrorOf(storybook.name, pageUrl, response.status, location)
+  }
 }
