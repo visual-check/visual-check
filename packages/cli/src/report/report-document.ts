@@ -169,6 +169,11 @@ export interface ReportBrokenDetails {
    */
   timeoutMs?: number
   /**
+   * Where the timeout that passed was set: `config` for the config's `readyTimeout`, `story` for the story's own, from
+   * its `parameters.visualCheck`. Present with `timeoutMs`.
+   */
+  timeoutSetIn?: 'config' | 'story'
+  /**
    * The size of a page that was too tall, as `[width, height]` in device pixels.
    */
   size?: [number, number]

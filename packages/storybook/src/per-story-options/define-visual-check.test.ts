@@ -32,6 +32,7 @@ describe('defineVisualCheck', () => {
       pageErrors: 'warn',
       expectedPageErrors: ['Failed to fetch', /\/api\/orders/],
       realRequests: 'fail',
+      readyTimeout: 25_000,
       wait,
     })
 
@@ -52,6 +53,7 @@ describe('defineVisualCheck', () => {
         pageErrors: 'warn',
         expectedPageErrors: ['Failed to fetch', /\/api\/orders/],
         realRequests: 'fail',
+        readyTimeout: 25_000,
         wait,
       },
     })

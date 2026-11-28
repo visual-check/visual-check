@@ -12,6 +12,7 @@ import {
   optional,
   pageErrorsRequirement,
   type Requirement,
+  readyTimeoutRequirement,
   realRequestsRequirement,
   toleranceExample,
   toleranceRequirements,
@@ -101,6 +102,10 @@ export interface StoryOptions {
    * `test`, in place of the config's.
    */
   realRequests?: RealRequestCheck
+  /**
+   * The story's limit, in ms, for the steps up to its capture, in place of the config's `readyTimeout`.
+   */
+  readyTimeout?: number
 }
 
 /**
@@ -269,6 +274,7 @@ const storyKeys = {
   pageErrors: optionalKey(pageErrorsRequirement),
   expectedPageErrors: optional(checkExpectedPageErrors),
   realRequests: optionalKey(realRequestsRequirement),
+  readyTimeout: optionalKey(readyTimeoutRequirement),
   wait: orNull({
     text: "a function that takes the story's context, or null to turn an inherited one off",
     accepts: (value) => typeof value === 'function',

@@ -125,7 +125,7 @@ Capture and browser
 
 Readiness and stories
 
-- `readyTimeout` covers everything up to the capture.
+- `readyTimeout` covers everything up to the capture. A story can set its own.
 - A failing snapshot is retried a set number of times, the same for every story. The config key is `retries`, `1` by default. A snapshot that passes on a retry is flaky: it's listed everywhere and never fails a run.
 - Reason codes for every broken-story cause.
 - The test-path warning comes once per Storybook, at the end of a run, when the median gap is 50 ms or more.

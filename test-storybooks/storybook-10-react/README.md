@@ -68,7 +68,7 @@ The server never answers `/visual-check-e2e/never-loads.woff2`, the font file `F
 - `RenderThrows` throws as it renders. It's broken, `error`.
 - `PlayThrows` throws in `play`. Storybook still reports it finished, but sends `playFunctionThrewException` first, so it's broken, `play-threw`.
 - `PlayLeavesUnhandledError` throws from a timer while `play` waits. Storybook sends `unhandledErrorsWhilePlaying`, so it's broken, `play-threw`.
-- `NeverReady` waits forever in `play`, so Storybook never sends `storyFinished`. It's broken, `timeout`, once `readyTimeout` runs out.
+- `NeverReady` waits forever in `play`, so Storybook never sends `storyFinished`. It sets its own `readyTimeout` of 8 s, shorter than the config's 10 s, and it's broken, `timeout`, once that runs out. Its line names that limit and the story's `parameters.visualCheck`, and its report entry carries `details.timeoutMs` 8000 and `details.timeoutSetIn` `story`.
 - `FontNeverLoads` asks for a font face, `Never Loads`, whose file the end-to-end check's server never answers. It's broken, `fonts-not-loaded`, once `readyTimeout` runs out, naming the face. Its loader waits for the window's `load` event first, so the font's request can't hold up the `load` that visual-check's `goto` waits for. Under `storybook dev` the file 404s and the story passes.
 
 The CLI's line for a broken story doesn't print its reason, so the committed-baselines case checks what each line says. The five broken stories have committed baselines too, each the story as it renders without its failure: `RenderThrows` without the throw, `PlayThrows`, `PlayLeavesUnhandledError` and `NeverReady` without their `play`, and `FontNeverLoads` with its font file 404ing, in the fallback font.

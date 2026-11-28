@@ -517,6 +517,124 @@ describe('a capture', () => {
   })
 })
 
+describe("a story's own readyTimeout", () => {
+  /**
+   * The primary story with a readyTimeout of its own, longer than the settings'.
+   */
+  const patient = { ...primary, readyTimeoutMs: 25_000 }
+
+  it("gives each step the story's limit in place of the settings'", async () => {
+    const driver = new FakeDriver()
+
+    await openCaptureSession(driver, settings).capture(patient)
+    expect(driver.calls.slice(1, 4)).toEqual([
+      { page: 1, method: 'goto', args: [primary.url, 25_000] },
+      { page: 1, method: 'evaluate', args: [storyWaitExpression('button--primary', 25_000), 26_000] },
+      { page: 1, method: 'evaluate', args: [assetsReadyExpression(25_000), 26_000] },
+    ])
+  })
+
+  it("holds a story to a limit shorter than the settings'", async () => {
+    const driver = new FakeDriver({
+      pages: [
+        {
+          storyWait: async (timeoutMs) => {
+            pass(timeoutMs)
+
+            return timedOutAnswer('story')
+          },
+        },
+      ],
+    })
+
+    expect(await openCaptureSession(driver, settings).capture({ ...primary, readyTimeoutMs: 2_000 })).toEqual({
+      broken: {
+        reason: 'timeout',
+        message:
+          "The story wasn't ready within readyTimeout (2000 ms, from the story's parameters.visualCheck): Storybook never sent storyFinished for it.",
+        readyTimeoutMs: 2000,
+        readyTimeoutSetIn: 'story',
+      },
+      console: [],
+      pageErrors: [],
+    })
+    expect(driver.calls[2]).toEqual({
+      page: 1,
+      method: 'evaluate',
+      args: [storyWaitExpression('button--primary', 2_000), 3_000],
+    })
+  })
+
+  it('is named, with where it was set, by a story whose page does not load in time', async () => {
+    const driver = new FakeDriver({
+      pages: [
+        {
+          goto: async (url, timeoutMs) => {
+            pass(timeoutMs)
+
+            throw new PageTimeoutError(`The page didn't load ${url} within 25 s.`, timeoutMs)
+          },
+        },
+      ],
+    })
+
+    expect(await openCaptureSession(driver, settings).capture(patient)).toEqual({
+      broken: {
+        reason: 'timeout',
+        message:
+          "The story wasn't ready within readyTimeout (25000 ms, from the story's parameters.visualCheck): its page was still loading.",
+        readyTimeoutMs: 25000,
+        readyTimeoutSetIn: 'story',
+      },
+      console: [],
+      pageErrors: [],
+    })
+  })
+
+  it('is named, with where it was set, by a story whose fonts did not load in time', async () => {
+    const driver = new FakeDriver({ pages: [{ assetsWait: async () => fontsTimedOutAnswer(['Slow 700 italic']) }] })
+
+    expect(await openCaptureSession(driver, settings).capture(patient)).toEqual({
+      broken: {
+        reason: 'fonts-not-loaded',
+        message:
+          "The story's fonts hadn't loaded within readyTimeout (25000 ms, from the story's parameters.visualCheck). Still loading: Slow 700 italic.",
+        faces: ['Slow 700 italic'],
+        readyTimeoutMs: 25000,
+        readyTimeoutSetIn: 'story',
+      },
+      console: [],
+      pageErrors: [],
+    })
+  })
+
+  it("gives each retry of a story that navigated away the story's whole limit", async () => {
+    const driver = new FakeDriver({
+      pages: [
+        {
+          goto: async () => {
+            pass(4_000)
+
+            throw new PageNavigatedAwayError('http://localhost:6006/one', 'The page navigated to /one.')
+          },
+        },
+      ],
+    })
+
+    await openCaptureSession(driver, settings).capture(patient)
+    expect(driver.calls.filter((call) => call.method === 'goto').map((call) => call.args[1])).toEqual([25_000, 25_000])
+  })
+
+  it("leaves the next story to the settings' limit", async () => {
+    const driver = new FakeDriver()
+    const session = openCaptureSession(driver, settings)
+
+    await session.capture(patient)
+    await session.capture(secondary)
+    expect(driver.calls.filter((call) => call.method === 'goto').map((call) => call.args[1])).toEqual([25_000, 10_000])
+  })
+})
+
 describe("the story's wait hook", () => {
   it('runs after images and fonts, and captures straight away when the story has none', async () => {
     const driver = new FakeDriver()
@@ -590,8 +708,8 @@ describe("the story's wait hook", () => {
       'timeout',
       "that hadn't finished within readyTimeout",
       { outcome: 'timed-out' },
-      "The story wasn't ready within readyTimeout (10000 ms): its wait hook hadn't finished.",
-      { readyTimeoutMs: 10000 },
+      "The story wasn't ready within readyTimeout (10000 ms, from the config): its wait hook hadn't finished.",
+      { readyTimeoutMs: 10000, readyTimeoutSetIn: 'config' },
     ],
     [
       'error',
@@ -656,8 +774,9 @@ describe("the story's wait hook", () => {
       {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): 1 of its images was still loading after its wait hook.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): 1 of its images was still loading after its wait hook.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
     ],
     [
@@ -666,8 +785,9 @@ describe("the story's wait hook", () => {
       {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): document.fonts.ready hadn't resolved after its wait hook.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): document.fonts.ready hadn't resolved after its wait hook.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
     ],
     [
@@ -676,9 +796,10 @@ describe("the story's wait hook", () => {
       {
         reason: 'fonts-not-loaded',
         message:
-          "The story's fonts hadn't loaded within readyTimeout (10000 ms) after its wait hook. Still loading: Inter 400 normal.",
+          "The story's fonts hadn't loaded within readyTimeout (10000 ms, from the config) after its wait hook. Still loading: Inter 400 normal.",
         faces: ['Inter 400 normal'],
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
     ],
     [
@@ -715,8 +836,9 @@ describe("the story's wait hook", () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): its page stopped answering while its wait hook ran.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): its page stopped answering while its wait hook ran.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -760,8 +882,9 @@ describe("the story's wait hook", () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): its page stopped answering while visual-check waited for its images and fonts after its wait hook.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): its page stopped answering while visual-check waited for its images and fonts after its wait hook.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -888,8 +1011,9 @@ describe('growing the viewport to the page', () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): visual-check was still letting the page react to the grown viewport.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): visual-check was still letting the page react to the grown viewport.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -929,8 +1053,9 @@ describe('growing the viewport to the page', () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): its page stopped answering while visual-check let it react to the grown viewport.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): its page stopped answering while visual-check let it react to the grown viewport.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -956,8 +1081,9 @@ describe('growing the viewport to the page', () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): 1 of its images was still loading after growing the viewport.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): 1 of its images was still loading after growing the viewport.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -1262,8 +1388,9 @@ describe('measuring the page again after the wait hook', () => {
       {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): visual-check was still letting the page react to the viewport set again after its wait hook.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): visual-check was still letting the page react to the viewport set again after its wait hook.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
     ],
     [
@@ -1283,8 +1410,9 @@ describe('measuring the page again after the wait hook', () => {
       {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): its page stopped answering while visual-check let it react to the viewport set again after its wait hook.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): its page stopped answering while visual-check let it react to the viewport set again after its wait hook.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
     ],
     [
@@ -1317,8 +1445,9 @@ describe('measuring the page again after the wait hook', () => {
       {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): 1 of its images was still loading once the viewport was set again after its wait hook.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): 1 of its images was still loading once the viewport was set again after its wait hook.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
     ],
     [
@@ -1327,8 +1456,9 @@ describe('measuring the page again after the wait hook', () => {
       {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): document.fonts.ready hadn't resolved once the viewport was set again after its wait hook.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): document.fonts.ready hadn't resolved once the viewport was set again after its wait hook.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
     ],
     [
@@ -1337,9 +1467,10 @@ describe('measuring the page again after the wait hook', () => {
       {
         reason: 'fonts-not-loaded',
         message:
-          "The story's fonts hadn't loaded within readyTimeout (10000 ms) once the viewport was set again after its wait hook. Still loading: Inter 400 normal.",
+          "The story's fonts hadn't loaded within readyTimeout (10000 ms, from the config) once the viewport was set again after its wait hook. Still loading: Inter 400 normal.",
         faces: ['Inter 400 normal'],
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
     ],
     [
@@ -1359,8 +1490,9 @@ describe('measuring the page again after the wait hook', () => {
       {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): its page stopped answering while visual-check waited for its images and fonts once the viewport was set again after its wait hook.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): its page stopped answering while visual-check waited for its images and fonts once the viewport was set again after its wait hook.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
     ],
     [
@@ -1504,8 +1636,9 @@ describe('the masks', () => {
       {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): visual-check was still looking for remote content to mask.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): visual-check was still looking for remote content to mask.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
     ],
     [
@@ -1570,8 +1703,9 @@ describe('the masks', () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): its page stopped answering while visual-check painted its masks and hid the caret.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): its page stopped answering while visual-check painted its masks and hid the caret.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -1901,8 +2035,9 @@ describe('a broken story', () => {
     expect(await openCaptureSession(driver, settings).capture(primary)).toEqual({
       broken: {
         reason: 'timeout',
-        message: `The story wasn't ready within readyTimeout (10000 ms): ${doing}.`,
+        message: `The story wasn't ready within readyTimeout (10000 ms, from the config): ${doing}.`,
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -1933,8 +2068,9 @@ describe('a broken story', () => {
     expect(await openCaptureSession(driver, settings).capture(primary)).toEqual({
       broken: {
         reason: 'timeout',
-        message: `The story wasn't ready within readyTimeout (10000 ms): ${doing}.`,
+        message: `The story wasn't ready within readyTimeout (10000 ms, from the config): ${doing}.`,
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -1950,9 +2086,10 @@ describe('a broken story', () => {
       broken: {
         reason: 'fonts-not-loaded',
         message:
-          "The story's fonts hadn't loaded within readyTimeout (10000 ms). Still loading: Never Loads 400 normal, Slow 700 italic.",
+          "The story's fonts hadn't loaded within readyTimeout (10000 ms, from the config). Still loading: Never Loads 400 normal, Slow 700 italic.",
         faces,
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -1966,8 +2103,10 @@ describe('a broken story', () => {
     expect(await openCaptureSession(driver, settings).capture(primary)).toEqual({
       broken: {
         reason: 'timeout',
-        message: "The story wasn't ready within readyTimeout (10000 ms): document.fonts.ready hadn't resolved.",
+        message:
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): document.fonts.ready hadn't resolved.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -2005,8 +2144,9 @@ describe('a broken story', () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): its page stopped answering while visual-check waited for its images and fonts.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): its page stopped answering while visual-check waited for its images and fonts.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -2034,8 +2174,9 @@ describe('a broken story', () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): visual-check was still finishing its animations.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): visual-check was still finishing its animations.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -2050,8 +2191,9 @@ describe('a broken story', () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): visual-check was still putting its media on their first frame.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): visual-check was still putting its media on their first frame.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -2089,8 +2231,9 @@ describe('a broken story', () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): its page stopped answering while visual-check brought it to its end state.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): its page stopped answering while visual-check brought it to its end state.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -2130,8 +2273,9 @@ describe('a broken story', () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): 1 of its images was still loading after its end state.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): 1 of its images was still loading after its end state.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -2155,8 +2299,9 @@ describe('a broken story', () => {
     expect(await openCaptureSession(driver, settings).capture(primary)).toEqual({
       broken: {
         reason: 'timeout',
-        message: "The story wasn't ready within readyTimeout (10000 ms): its page was still loading.",
+        message: "The story wasn't ready within readyTimeout (10000 ms, from the config): its page was still loading.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -2180,8 +2325,9 @@ describe('a broken story', () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): its page stopped answering while visual-check waited for the story to finish.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): its page stopped answering while visual-check waited for the story to finish.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -3730,8 +3876,9 @@ describe('the failed loads of a broken story', () => {
       broken: {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms): Storybook never sent storyFinished for it. Its page couldn't load /assets/card.stories-B0zV1TVO.js from Storybook: net::ERR_EMPTY_RESPONSE.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): Storybook never sent storyFinished for it. Its page couldn't load /assets/card.stories-B0zV1TVO.js from Storybook: net::ERR_EMPTY_RESPONSE.",
         readyTimeoutMs: 10_000,
+        readyTimeoutSetIn: 'config',
         failedLoads: [chunk],
       },
       console: [],
@@ -3826,8 +3973,10 @@ describe('the failed loads of a broken story', () => {
     expect(await openCaptureSession(driver, settings).capture(primary)).toStrictEqual({
       broken: {
         reason: 'timeout',
-        message: "The story wasn't ready within readyTimeout (10000 ms): Storybook never sent storyFinished for it.",
+        message:
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): Storybook never sent storyFinished for it.",
         readyTimeoutMs: 10_000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],
@@ -3959,8 +4108,10 @@ describe('the image of a broken story', () => {
     expect(await openCaptureSession(driver, settings).capture(imaged)).toStrictEqual({
       broken: {
         reason: 'timeout',
-        message: "The story wasn't ready within readyTimeout (10000 ms): 1 of its images was still loading.",
+        message:
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): 1 of its images was still loading.",
         readyTimeoutMs: 10000,
+        readyTimeoutSetIn: 'config',
       },
       console: [],
       pageErrors: [],

@@ -258,7 +258,13 @@ describe('testEntryOf', () => {
       pageErrors: [],
       staleExpectedPageErrors: [],
       realRequests: [],
-      broken: { reason: 'timeout', message: 'Not ready.', readyTimeoutMs: 10_000, failedLoads },
+      broken: {
+        reason: 'timeout',
+        message: 'Not ready.',
+        readyTimeoutMs: 10_000,
+        readyTimeoutSetIn: 'config',
+        failedLoads,
+      },
     }
 
     expect(testEntryOf(itemOf(), result, configFolder).hints).toEqual([
@@ -878,11 +884,26 @@ describe('detailsOf', () => {
       { reason: 'play-threw', message: "The story's play function threw an error.", errorText: '', stack: [] },
       { play: { message: "The story's play function threw an error.", stack: [] } },
     ],
-    ['timeout', { reason: 'timeout', message: '', readyTimeoutMs: 15_000 }, { timeoutMs: 15_000 }],
+    [
+      'timeout',
+      { reason: 'timeout', message: '', readyTimeoutMs: 15_000, readyTimeoutSetIn: 'config' },
+      { timeoutMs: 15_000, timeoutSetIn: 'config' },
+    ],
+    [
+      "timeout of the story's own readyTimeout",
+      { reason: 'timeout', message: '', readyTimeoutMs: 20_000, readyTimeoutSetIn: 'story' },
+      { timeoutMs: 20_000, timeoutSetIn: 'story' },
+    ],
     [
       'fonts-not-loaded',
-      { reason: 'fonts-not-loaded', message: '', faces: ['Inter normal normal'], readyTimeoutMs: 15_000 },
-      { timeoutMs: 15_000, pendingFonts: ['Inter normal normal'] },
+      {
+        reason: 'fonts-not-loaded',
+        message: '',
+        faces: ['Inter normal normal'],
+        readyTimeoutMs: 15_000,
+        readyTimeoutSetIn: 'story',
+      },
+      { timeoutMs: 15_000, timeoutSetIn: 'story', pendingFonts: ['Inter normal normal'] },
     ],
     ['too-tall', { reason: 'too-tall', message: '', size: { width: 1280, height: 40_000 } }, { size: [1280, 40_000] }],
     [
@@ -902,7 +923,7 @@ describe('detailsOf', () => {
     [
       'load-failed that timed out',
       { reason: 'load-failed', message: '', loadError: undefined, readyTimeoutMs: 15_000 },
-      { timeoutMs: 15_000 },
+      { timeoutMs: 15_000, timeoutSetIn: 'config' },
     ],
     ['load-failed', loadFailed, { loadError: 'SyntaxError: Unexpected token' }],
     ['error', { reason: 'error', message: 'The story threw' }, {}],

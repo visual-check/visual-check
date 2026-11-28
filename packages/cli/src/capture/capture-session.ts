@@ -52,10 +52,11 @@ export const waitMarginMs = 1_000
  */
 export interface CaptureSettings {
   /**
-   * The config's `readyTimeout`, in ms, per attempt: a story that navigates away is captured again, up to 2 more times,
-   * each with the whole of it. It's counted from just before the viewport is set. Loading the story (`goto`), waiting
-   * for Storybook to report it finished, waiting for its images and fonts, letting frames pass once the viewport grew
-   * and checking its images and fonts again, running its wait hook, checking its images and fonts again after the hook,
+   * The config's `readyTimeout`, in ms, per attempt, for a story that doesn't set its own `readyTimeoutMs`, which
+   * replaces it for that story: a story that navigates away is captured again, up to 2 more times, each with the whole
+   * of it. It's counted from just before the viewport is set. Loading the story (`goto`), waiting for Storybook to
+   * report it finished, waiting for its images and fonts, letting frames pass once the viewport grew and checking its
+   * images and fonts again, running its wait hook, checking its images and fonts again after the hook,
    * letting frames pass and checking its images and fonts again once the viewport was set again after the hook,
    * bringing it to its end state, checking its images and fonts again after that and painting its masks share it, each
    * getting what's left, in whole ms rounded up. Each wait in the page gives up when it runs out, and the driver allows
@@ -161,6 +162,12 @@ export interface StoryToCapture {
    */
   watchRequests?: boolean
   /**
+   * The story's own readyTimeout, in ms, from its `parameters.visualCheck`. It replaces the settings' `readyTimeoutMs`
+   * for this story, and a broken story's message and details say it was the story's. Without it, the settings' limit
+   * applies.
+   */
+  readyTimeoutMs?: number
+  /**
    * Decides whether to capture the same page again. It's called with the snapshot as soon as it's captured and what
    * the snapshot comes with is read, with the page left as it is. Each attempt that captured a snapshot calls it once,
    * and an attempt that's broken before its snapshot is captured never calls it. A second capture that navigates away
@@ -203,6 +210,14 @@ export interface RemoteContentBox {
    */
   height: number
 }
+
+/**
+ * Where the readyTimeout that ran out was set: `config` for the config's `readyTimeout`, `story` for the story's own,
+ * from its `parameters.visualCheck`.
+ *
+ * @public
+ */
+export type ReadyTimeoutSetIn = 'config' | 'story'
 
 /**
  * Why a story can't be captured, as a code a report can group by.
@@ -253,9 +268,9 @@ export type BrokenReason =
  * story it can't capture, and the run gives one for a story in flight when its browser exits and for each story of a
  * stories file that didn't load. `update` gives one for a story that doesn't render the same way twice. Some reasons
  * keep details besides: the stories file's load error or the time it had, `play`'s stack, the readyTimeout that ran
- * out, the font faces still loading, where a story that navigated away went, the size of a capture too tall to take,
- * the width of a grid wider than the viewport, and how far content the capture would cut reaches past each side. A
- * broken story whose page couldn't load some of Storybook's own files keeps those too.
+ * out and where it was set, the font faces still loading, where a story that navigated away went, the size of a
+ * capture too tall to take, the width of a grid wider than the viewport, and how far content the capture would cut
+ * reaches past each side. A broken story whose page couldn't load some of Storybook's own files keeps those too.
  *
  * @public
  */
@@ -330,9 +345,13 @@ export type BrokenStory = (
        */
       message: string
       /**
-       * The config's readyTimeout, in ms, that ran out.
+       * The readyTimeout, in ms, that ran out.
        */
       readyTimeoutMs: number
+      /**
+       * Where the readyTimeout that ran out was set.
+       */
+      readyTimeoutSetIn: ReadyTimeoutSetIn
     }
   | {
       /**
@@ -349,9 +368,13 @@ export type BrokenStory = (
        */
       faces: string[]
       /**
-       * The config's readyTimeout, in ms, that ran out.
+       * The readyTimeout, in ms, that ran out.
        */
       readyTimeoutMs: number
+      /**
+       * Where the readyTimeout that ran out was set.
+       */
+      readyTimeoutSetIn: ReadyTimeoutSetIn
     }
   | {
       /**
@@ -728,13 +751,48 @@ function withFailedLoads(broken: BrokenStory, failedLoads: FailedLoad[], storyUr
 }
 
 /**
- * Gives a story that wasn't ready within readyTimeout, saying what it was doing.
+ * The readyTimeout a story's capture runs under: how long it is and where it was set.
  */
-function notReady(readyTimeoutMs: number, doing: string): BrokenStory {
+interface ReadyTimeout {
+  /**
+   * How long it is, in ms.
+   */
+  ms: number
+  /**
+   * Where it was set.
+   */
+  setIn: ReadyTimeoutSetIn
+}
+
+/**
+ * Gives the readyTimeout a story's capture runs under: the story's own when it sets one, else the settings'.
+ */
+function readyTimeoutOf(story: StoryToCapture, settings: CaptureSettings): ReadyTimeout {
+  if (story.readyTimeoutMs === undefined) {
+    return { ms: settings.readyTimeoutMs, setIn: 'config' }
+  }
+
+  return { ms: story.readyTimeoutMs, setIn: 'story' }
+}
+
+/**
+ * Names a readyTimeout in a message: how long it is and where it was set.
+ */
+function readyTimeoutText({ ms, setIn }: ReadyTimeout): string {
+  const where = setIn === 'story' ? "the story's parameters.visualCheck" : 'the config'
+
+  return `readyTimeout (${ms} ms, from ${where})`
+}
+
+/**
+ * Gives a story that wasn't ready within its readyTimeout, saying what it was doing.
+ */
+function notReady(readyTimeout: ReadyTimeout, doing: string): BrokenStory {
   return {
     reason: 'timeout',
-    message: `The story wasn't ready within readyTimeout (${readyTimeoutMs} ms): ${doing}.`,
-    readyTimeoutMs,
+    message: `The story wasn't ready within ${readyTimeoutText(readyTimeout)}: ${doing}.`,
+    readyTimeoutMs: readyTimeout.ms,
+    readyTimeoutSetIn: readyTimeout.setIn,
   }
 }
 
@@ -790,14 +848,14 @@ function stillWaitingFor(wait: Extract<StoryWait, { outcome: 'timed-out' }>): st
 /**
  * Says why a story isn't ready to capture, from what the story wait found.
  */
-function describeStoryWait(wait: Exclude<StoryWait, { outcome: 'finished' }>, readyTimeoutMs: number): BrokenStory {
+function describeStoryWait(wait: Exclude<StoryWait, { outcome: 'finished' }>, readyTimeout: ReadyTimeout): BrokenStory {
   switch (wait.outcome) {
     case 'play-threw':
       return { reason: 'play-threw', message: wait.message, errorText: wait.errorText, stack: wait.stack }
     case 'errored':
       return { reason: 'error', message: wait.message }
     case 'timed-out':
-      return notReady(readyTimeoutMs, stillWaitingFor(wait))
+      return notReady(readyTimeout, stillWaitingFor(wait))
     case 'script-missing':
       return {
         reason: 'error',
@@ -824,7 +882,7 @@ function imagesStillLoading(pending: number): string {
  */
 function describeAssetsWait(
   assets: Exclude<AssetsReadiness, { outcome: 'ready' }>,
-  readyTimeoutMs: number,
+  readyTimeout: ReadyTimeout,
   suffix: string,
 ): BrokenStory {
   if (assets.outcome === 'script-missing') {
@@ -835,20 +893,21 @@ function describeAssetsWait(
   }
 
   if (assets.step === 'images') {
-    return notReady(readyTimeoutMs, `${imagesStillLoading(assets.pending)}${suffix}`)
+    return notReady(readyTimeout, `${imagesStillLoading(assets.pending)}${suffix}`)
   }
 
   const faces = assets.pendingFaces
 
   if (faces.length === 0) {
-    return notReady(readyTimeoutMs, `document.fonts.ready hadn't resolved${suffix}`)
+    return notReady(readyTimeout, `document.fonts.ready hadn't resolved${suffix}`)
   }
 
   return {
     reason: 'fonts-not-loaded',
-    message: `The story's fonts hadn't loaded within readyTimeout (${readyTimeoutMs} ms)${suffix}. Still loading: ${faces.join(', ')}.`,
+    message: `The story's fonts hadn't loaded within ${readyTimeoutText(readyTimeout)}${suffix}. Still loading: ${faces.join(', ')}.`,
     faces,
-    readyTimeoutMs,
+    readyTimeoutMs: readyTimeout.ms,
+    readyTimeoutSetIn: readyTimeout.setIn,
   }
 }
 
@@ -858,7 +917,7 @@ function describeAssetsWait(
  */
 function describeFrames(
   frames: Exclude<FramesPassed, { outcome: 'passed' }>,
-  readyTimeoutMs: number,
+  readyTimeout: ReadyTimeout,
   framesStep: FramesStep,
 ): BrokenStory {
   if (frames.outcome === 'script-missing') {
@@ -868,13 +927,16 @@ function describeFrames(
     }
   }
 
-  return notReady(readyTimeoutMs, `visual-check was still letting the page react to ${framesTargets[framesStep]}`)
+  return notReady(readyTimeout, `visual-check was still letting the page react to ${framesTargets[framesStep]}`)
 }
 
 /**
  * Says why a story isn't ready to capture, from what bringing it to its end state found.
  */
-function describeEndState(endState: Exclude<EndState, { outcome: 'settled' }>, readyTimeoutMs: number): BrokenStory {
+function describeEndState(
+  endState: Exclude<EndState, { outcome: 'settled' }>,
+  readyTimeout: ReadyTimeout,
+): BrokenStory {
   if (endState.outcome === 'script-missing') {
     return {
       reason: 'error',
@@ -882,7 +944,7 @@ function describeEndState(endState: Exclude<EndState, { outcome: 'settled' }>, r
     }
   }
 
-  return notReady(readyTimeoutMs, endStateTimeouts[endState.step])
+  return notReady(readyTimeout, endStateTimeouts[endState.step])
 }
 
 /**
@@ -891,7 +953,7 @@ function describeEndState(endState: Exclude<EndState, { outcome: 'settled' }>, r
 function describeCapturePrep(
   prep: Exclude<CapturePrep, { outcome: 'ready' }>,
   element: string | null,
-  readyTimeoutMs: number,
+  readyTimeout: ReadyTimeout,
 ): BrokenStory {
   switch (prep.outcome) {
     case 'element-missing':
@@ -911,7 +973,7 @@ function describeCapturePrep(
             : `The selector of mask ${JSON.stringify(prep.name)} isn't valid CSS: ${failureReasonOf(prep.message)}`,
       }
     case 'timed-out':
-      return notReady(readyTimeoutMs, 'visual-check was still looking for remote content to mask')
+      return notReady(readyTimeout, 'visual-check was still looking for remote content to mask')
     case 'script-missing':
       return {
         reason: 'error',
@@ -930,7 +992,7 @@ function describeCapturePrep(
  */
 function describeWaitHookRun(
   run: Exclude<WaitHookRun, { outcome: 'none' | 'done' }>,
-  readyTimeoutMs: number,
+  readyTimeout: ReadyTimeout,
 ): BrokenStory {
   switch (run.outcome) {
     case 'threw':
@@ -938,7 +1000,7 @@ function describeWaitHookRun(
     case 'context-failed':
       return { reason: 'error', message: run.message }
     case 'timed-out':
-      return notReady(readyTimeoutMs, "its wait hook hadn't finished")
+      return notReady(readyTimeout, "its wait hook hadn't finished")
     case 'no-render':
       return {
         reason: 'error',
@@ -958,7 +1020,7 @@ function describeWaitHookRun(
  * capture: the hint says to set `element` for the full page, or to capture a smaller element. `story` shows a URL on
  * the story's own origin as a path.
  */
-function describeFailure(error: unknown, step: Step, story: StoryToCapture, readyTimeoutMs: number): BrokenStory {
+function describeFailure(error: unknown, step: Step, story: StoryToCapture, readyTimeout: ReadyTimeout): BrokenStory {
   if (error instanceof PageCrashedError) {
     return {
       reason: 'crashed',
@@ -987,7 +1049,7 @@ function describeFailure(error: unknown, step: Step, story: StoryToCapture, read
   const doing = stepTimeouts[step]
 
   if (error instanceof PageTimeoutError && doing !== undefined) {
-    return notReady(readyTimeoutMs, doing)
+    return notReady(readyTimeout, doing)
   }
 
   const name = stepNames[step]
@@ -1241,8 +1303,8 @@ interface CapturedSnapshot {
  * images and fonts are checked again. When the story's wait hook ran, they're checked again after it, then, for a
  * full-page capture, the story's viewport is set again and grows to the page, two frames pass whether it grew or not,
  * and they're checked again. When the end state changed anything, they're checked again before the masks.
- * Loading, the waits, the frames, the hook, the end state, those checks and the masks share readyTimeout, each getting
- * only what's left of it. When the story asks for it with `findRemoteContent`, the snapshot comes with the remote content it shows, unless the search didn't answer in time.
+ * Loading, the waits, the frames, the hook, the end state, those checks and the masks share readyTimeout, the story's
+ * own when it sets `readyTimeoutMs` and the settings' otherwise, each getting only what's left of it. When the story asks for it with `findRemoteContent`, the snapshot comes with the remote content it shows, unless the search didn't answer in time.
  * When the settings ask to list hosts, it also gives the hosts the page sent requests to, read once the capture is
  * done, and the hosts of the remote content the story shows, from the same search as the host masks. A story whose page
  * shows a grid wider than the viewport, or too tall to capture, is broken before anything is captured, as
@@ -1259,7 +1321,8 @@ async function captureOnPage(
   story: StoryToCapture,
   settings: CaptureSettings,
 ): Promise<CapturedSnapshot | Extract<StoryCapture, { broken: BrokenStory }>> {
-  const deadline = performance.now() + settings.readyTimeoutMs
+  const readyTimeout = readyTimeoutOf(story, settings)
+  const deadline = performance.now() + readyTimeout.ms
   const timeLeft = (): number => Math.max(0, Math.ceil(deadline - performance.now()))
   let step: Step = 'viewport'
 
@@ -1295,7 +1358,7 @@ async function captureOnPage(
       return undefined
     }
 
-    return describeAssetsWait(assets, settings.readyTimeoutMs, assetsCheckSuffixes[assetsStep])
+    return describeAssetsWait(assets, readyTimeout, assetsCheckSuffixes[assetsStep])
   }
 
   /**
@@ -1314,7 +1377,7 @@ async function captureOnPage(
 
     const frames = readFramesPassed(await waitInPage(framesAfterGrowthExpression))
 
-    return frames.outcome === 'passed' ? undefined : describeFrames(frames, settings.readyTimeoutMs, framesStep)
+    return frames.outcome === 'passed' ? undefined : describeFrames(frames, readyTimeout, framesStep)
   }
 
   /**
@@ -1370,7 +1433,7 @@ async function captureOnPage(
     }
 
     if (run.outcome !== 'done') {
-      return describeWaitHookRun(run, settings.readyTimeoutMs)
+      return describeWaitHookRun(run, readyTimeout)
     }
 
     return (await checkAssets('assets-after-wait')) ?? (await regrowViewport())
@@ -1386,7 +1449,7 @@ async function captureOnPage(
     const endState = readEndState(await waitInPage(endStateExpression))
 
     if (endState.outcome !== 'settled') {
-      return describeEndState(endState, settings.readyTimeoutMs)
+      return describeEndState(endState, readyTimeout)
     }
 
     return endState.changed ? await checkAssets('assets-after-end-state') : undefined
@@ -1418,7 +1481,7 @@ async function captureOnPage(
     const prep = readCapturePrep(await waitInPage((limit) => prepareCaptureExpression(request, limit)))
 
     if (prep.outcome !== 'ready') {
-      return { broken: describeCapturePrep(prep, element, settings.readyTimeoutMs) }
+      return { broken: describeCapturePrep(prep, element, readyTimeout) }
     }
 
     return {
@@ -1438,7 +1501,7 @@ async function captureOnPage(
     const wait = readStoryWait(await waitInPage((limit) => storyWaitExpression(story.id, limit)))
 
     if (wait.outcome !== 'finished') {
-      return brokenBy(describeStoryWait(wait, settings.readyTimeoutMs))
+      return brokenBy(describeStoryWait(wait, readyTimeout))
     }
 
     const broken = await getReady()
@@ -1483,7 +1546,7 @@ async function captureOnPage(
       throw error
     }
 
-    return brokenBy(describeFailure(error, step, story, settings.readyTimeoutMs))
+    return brokenBy(describeFailure(error, step, story, readyTimeout))
   }
 }
 
@@ -1578,7 +1641,7 @@ async function captureAgainIfAsked(
 
     return {
       broken: withFailedLoads(
-        describeFailure(error, 'capture-again', story, settings.readyTimeoutMs),
+        describeFailure(error, 'capture-again', story, readyTimeoutOf(story, settings)),
         page.failedLoads(),
         story.url,
       ),

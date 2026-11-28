@@ -95,6 +95,11 @@ describe('detailLinesOf', () => {
       { play: { message: 'Error: Boom', stack: ['at play (a.ts:1:1)', 'at run (b.ts:2:2)'] } },
     ],
     [['Timeout: 15000 ms'], { timeoutMs: 15_000 }],
+    [['Timeout: 15000 ms', 'Timeout from: the config'], { timeoutMs: 15_000, timeoutSetIn: 'config' }],
+    [
+      ['Timeout: 25000 ms', "Timeout from: the story's parameters.visualCheck"],
+      { timeoutMs: 25_000, timeoutSetIn: 'story' },
+    ],
     [['Page size: 1280 × 40000 device pixels'], { size: [1280, 40_000] }],
     [['Pending fonts: Inter normal 400, Lato italic 700'], { pendingFonts: ['Inter normal 400', 'Lato italic 700'] }],
     [['Grid width: 1600 px, viewport width: 1280 px'], { grid: { width: 1600, viewportWidth: 1280 } }],

@@ -269,7 +269,7 @@ function loadFailedOf(file: Exclude<FileOptions, { outcome: 'loaded' }>, readyTi
   if (file.outcome === 'timed-out') {
     return {
       reason: 'load-failed',
-      message: `Its stories file ${file.importPath} didn't load within readyTimeout (${readyTimeoutMs} ms).`,
+      message: `Its stories file ${file.importPath} didn't load within readyTimeout (${readyTimeoutMs} ms, from the config).`,
       loadError: undefined,
       readyTimeoutMs,
     }

@@ -2796,11 +2796,11 @@ describe('runCli per-story options', () => {
       exitCode: 1,
       stdout: printed(
         headerOf('test', 1),
-        "! web  a  broken: Its stories file ./button.stories.tsx didn't load within readyTimeout (4000 ms).",
+        "! web  a  broken: Its stories file ./button.stories.tsx didn't load within readyTimeout (4000 ms, from the config).",
         failuresHeadingOf(1),
         ...failureOf(
           'web  a',
-          "broken: Its stories file ./button.stories.tsx didn't load within readyTimeout (4000 ms).",
+          "broken: Its stories file ./button.stories.tsx didn't load within readyTimeout (4000 ms, from the config).",
         ),
         countsOf('0 passed · 1 broken'),
       ),
@@ -4054,6 +4054,29 @@ describe('runCli viewport growth', () => {
 
     expect(result.exitCode).toBe(0)
     expect(record.grown.sort()).toEqual(['b', 'd'])
+  })
+})
+
+describe("runCli a story's own readyTimeout", () => {
+  it("loads a story that sets readyTimeout within it, and the others within the config's", async () => {
+    const options = { a: { readyTimeout: 25_000 }, b: {} }
+    const { project } = await createRun(
+      ['a', 'b'],
+      { a: defaultRunSnapshot, b: defaultRunSnapshot },
+      'readyTimeout: 4000',
+    )
+    const { options: run, record } = fakeBrowser({}, { read: { options } })
+    const result = await runCli(['test', '--all'], {}, project, run)
+
+    expect(result.exitCode).toBe(0)
+    const storyLoads = record.loadLimits
+      .filter(({ id }) => id !== '')
+      .sort((one, other) => one.id.localeCompare(other.id))
+
+    expect(storyLoads).toEqual([
+      { id: 'a', timeoutMs: 25_000 },
+      { id: 'b', timeoutMs: 4000 },
+    ])
   })
 })
 

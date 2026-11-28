@@ -82,6 +82,7 @@ const detailLines: { [Key in keyof Required<BrokenDetails>]: (value: Required<Br
   url: (url) => [`URL: ${url}`],
   play: ({ message, stack }) => [message, ...stack],
   timeoutMs: (timeoutMs) => [`Timeout: ${timeoutMs} ms`],
+  timeoutSetIn: (setIn) => [`Timeout from: ${setIn === 'story' ? "the story's parameters.visualCheck" : 'the config'}`],
   size: ([width, height]) => [`Page size: ${width} × ${height} device pixels`],
   pendingFonts: (faces) => [`Pending fonts: ${faces.join(', ')}`],
   grid: ({ width, viewportWidth }) => [`Grid width: ${width} px, viewport width: ${viewportWidth} px`],

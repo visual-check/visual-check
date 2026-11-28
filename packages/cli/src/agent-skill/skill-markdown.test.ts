@@ -70,6 +70,7 @@ describe('the SKILL.md template', () => {
     'Propose each fix with its snippet, and apply it only once the user agrees.',
     "Never raise tolerance, disable a story, set `allowOverflow` or run `update` to make a failure pass without the user's explicit OK.",
     'only when the user says the cut is intended, `allowOverflow: true`',
+    "`readyTimeout` (in ms) on that story, which replaces the config's for it",
     'allowOverflow: true,',
     'One with `severity: "fail"` makes `test` exit 1 even when every snapshot passed.',
     'an `expectedPageErrors` entry on that story',

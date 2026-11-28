@@ -169,9 +169,9 @@ export function detailsOf(broken: BrokenStory): ReportBrokenDetails {
     case 'play-threw':
       return { play: { message: broken.errorText === '' ? broken.message : broken.errorText, stack: broken.stack } }
     case 'timeout':
-      return { timeoutMs: broken.readyTimeoutMs }
+      return { timeoutMs: broken.readyTimeoutMs, timeoutSetIn: broken.readyTimeoutSetIn }
     case 'fonts-not-loaded':
-      return { timeoutMs: broken.readyTimeoutMs, pendingFonts: broken.faces }
+      return { timeoutMs: broken.readyTimeoutMs, timeoutSetIn: broken.readyTimeoutSetIn, pendingFonts: broken.faces }
     case 'too-tall':
       return { size: [broken.size.width, broken.size.height] }
     case 'grid-too-wide':
@@ -183,7 +183,7 @@ export function detailsOf(broken: BrokenStory): ReportBrokenDetails {
     }
     case 'load-failed':
       return {
-        ...(broken.readyTimeoutMs === undefined ? {} : { timeoutMs: broken.readyTimeoutMs }),
+        ...(broken.readyTimeoutMs === undefined ? {} : { timeoutMs: broken.readyTimeoutMs, timeoutSetIn: 'config' }),
         ...(broken.loadError === undefined ? {} : { loadError: broken.loadError }),
       }
     default:
