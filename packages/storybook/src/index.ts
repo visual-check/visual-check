@@ -13,6 +13,7 @@ import {
   gridLayoutOf,
   type PropValues,
 } from './grid-story/grid-layout.js'
+import { type WaitForRequestsOptions, waitForRequests, watchRequests } from './open-requests/open-requests.js'
 import {
   defineVisualCheck,
   type GlobalValue,
@@ -48,7 +49,8 @@ export type {
   VisualCheckDeclaration,
   VisualCheckOptions,
   VisualCheckParameter,
+  WaitForRequestsOptions,
   WaitHook,
   WrittenMask,
 }
-export { combinations, defineVisualCheck, forceStates, gridAttribute, gridLayoutOf }
+export { combinations, defineVisualCheck, forceStates, gridAttribute, gridLayoutOf, waitForRequests, watchRequests }

@@ -84,6 +84,10 @@ _Avoid_: External assets, third-party content, CDN images
 A `fetch`, XHR, WebSocket or EventSource request a story's page sends to an origin other than its document's, another loopback port included, that goes over the network or to the HTTP cache, or that a service worker passes on there. A response a service worker builds itself, as MSW's mocks are, isn't one, and fonts, stylesheets, images and scripts never are: they're remote content. `update` warns about them, and `test` lists or fails on them by `realRequests`, both apart from the hosts `silenceHosts` allows.
 _Avoid_: External request, live request, unmocked request, third-party request
 
+**Open request**:
+A `fetch` or XHR call a story's page started that hasn't ended. `waitForRequests` waits in a `wait` hook until none has been open for a while, counting from the `watchRequests` call in `preview`.
+_Avoid_: Pending request, in-flight request, active request
+
 **Broken story**:
 A story that can't be captured: its stories file fails to load, or it errors, crashes its page, is in flight when the browser exits, never becomes ready, navigates away, overflows its capture, or doesn't render the same way twice.
 _Avoid_: Failed story, errored story

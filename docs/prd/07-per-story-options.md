@@ -243,7 +243,7 @@ Each can be added later without breaking anyone:
 - a matrix of modes;
 - snapshots at steps of `play`;
 - an option that ignores anti-aliased pixels;
-- ready-made wait helpers, and typing for CSF Next;
+- ready-made wait helpers beyond `waitForRequests` ([Readiness and stability](06-readiness-and-stability.md#the-wait-hook)), and typing for CSF Next;
 - per-mode timezone, locale or colour scheme.
 
 Combined snapshots aren't deferred: they're removed from the design. Stories lay out combinations with the grid instead ([Grid stories](08-grid-stories.md)).

@@ -57,7 +57,8 @@ The three packages of the lockstep group always share one version and release to
 - It holds only code that runs in Storybook's preview, and it's safe in a browser.
 - The root entry exports:
   - `defineVisualCheck` and its types ([Per-story options](07-per-story-options.md));
-  - the framework-free grid module, the plain-DOM `combinations()`, and `forceStates` with its `ForcedState` type, the forced-states utility ([Grid stories](08-grid-stories.md)).
+  - the framework-free grid module, the plain-DOM `combinations()`, and `forceStates` with its `ForcedState` type, the forced-states utility ([Grid stories](08-grid-stories.md));
+  - `watchRequests` and `waitForRequests` with its `WaitForRequestsOptions` type, the ready-made wait helper ([Readiness and stability](06-readiness-and-stability.md#the-wait-hook)).
 - Subpaths export one port each:
   - `/react`: `Combinations`, for React 18 and 19;
   - `/vue`: `Combinations`, for Vue 3;
