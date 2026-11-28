@@ -10,6 +10,7 @@ import {
   cliVersion,
   commandsIn,
   gitignore,
+  mainFileHintOf,
   modesFile,
   type ProgressCall,
   pnpmAdd,
@@ -18,6 +19,7 @@ import {
   pnpmAddWithoutAddon,
   pnpmClosingMessage,
   pnpmNextSteps,
+  storybookAddLine,
   toolsOf,
 } from './init-tools.fixture.js'
 import { makeProject, pnpmProject, readText, removeProjects, snapshotFiles } from './project.fixture.js'
@@ -123,6 +125,11 @@ function fullProgressOf(addon: 'done' | 'warned', check: 'done' | 'warned'): Pro
 const pnpmSummary: InitResult['summary'] = { nextSteps: pnpmNextSteps }
 
 /**
+ * The hint a successful `storybook add` gives for the root Storybook of the pnpm project.
+ */
+const mainFileHint = mainFileHintOf('.storybook/main.ts')
+
+/**
  * The stderr that holds `messages`: each, then a line break.
  */
 function stderrOf(messages: readonly string[]): string {
@@ -142,8 +149,8 @@ describe('runInit', () => {
     expect(result).toEqual({
       exitCode: 0,
       stdout: pnpmClosingMessage,
-      stderr: '',
-      messages: [],
+      stderr: stderrOf([mainFileHint]),
+      messages: [mainFileHint],
       summary: pnpmSummary,
     })
     expect(readText(root, 'visual-check.config.ts')).toBe(webAppConfig)
@@ -329,8 +336,8 @@ describe('runInit', () => {
       expect(result).toEqual({
         exitCode: 0,
         stdout: pnpmClosingMessage,
-        stderr: `${warning}\n`,
-        messages: [warning],
+        stderr: stderrOf([warning, mainFileHint]),
+        messages: [warning, mainFileHint],
         summary: pnpmSummary,
       })
       expect(record.probes).toBe(1)
@@ -344,7 +351,8 @@ describe('runInit', () => {
 
       expect(result.exitCode).toBe(0)
       expect(result.stderr).toBe(
-        "Warning: web-app's URL, http://127.0.0.1:7000, has port 7000, and its start command, pnpm run storybook, starts Storybook on port 6006.\n",
+        "Warning: web-app's URL, http://127.0.0.1:7000, has port 7000, and its start command, pnpm run storybook, starts Storybook on port 6006.\n" +
+          `${mainFileHint}\n`,
       )
       expectWritten(root, result.stdout)
       expect(readText(root, 'visual-check.config.ts')).toContain("'web-app': { url: 'http://127.0.0.1:7000' },")
@@ -359,7 +367,10 @@ describe('runInit', () => {
 
       expect(result.exitCode).toBe(0)
       expect(result.stderr).toBe(
-        "Warning: package.json doesn't list leftpad-zz, imported in src/a.js. visual-check can't tell which stories it affects.\n",
+        stderrOf([
+          mainFileHint,
+          "Warning: package.json doesn't list leftpad-zz, imported in src/a.js. visual-check can't tell which stories it affects.",
+        ]),
       )
       expectWritten(root, result.stdout)
       expect(record.progress).toEqual(fullProgressOf('done', 'warned'))
@@ -385,7 +396,7 @@ describe('runInit', () => {
       const result = await runInit(root, tools)
 
       expect(result.exitCode).toBe(0)
-      expect(result.stderr).toBe("Warning: Fallow couldn't check the imports: Fallow broke.\n")
+      expect(result.stderr).toBe(stderrOf([mainFileHint, "Warning: Fallow couldn't check the imports: Fallow broke."]))
       expectWritten(root, result.stdout)
       expect(record.progress).toEqual(fullProgressOf('done', 'warned'))
     })
@@ -398,8 +409,8 @@ describe('runInit', () => {
         toolsOf({}, { fallow: new Error('Fallow broke.\nIt could not read tsconfig.json.') }).tools,
       )
 
-      expect(result.messages).toEqual([warning])
-      expect(result.stderr).toBe(`${warning}\n`)
+      expect(result.messages).toEqual([mainFileHint, warning])
+      expect(result.stderr).toBe(stderrOf([mainFileHint, warning]))
     })
 
     it('hints at adding a port when the start script sets none, and uses 6006', async () => {
@@ -408,7 +419,10 @@ describe('runInit', () => {
 
       expect(result.exitCode).toBe(0)
       expect(result.stderr).toBe(
-        "hint: The storybook script sets no port. Add -p 6006 to it, so Storybook always starts on the port in web-app's URL.\n",
+        stderrOf([
+          "hint: The storybook script sets no port. Add -p 6006 to it, so Storybook always starts on the port in web-app's URL.",
+          mainFileHint,
+        ]),
       )
       expect(readText(root, 'visual-check.config.ts')).toBe(webAppConfig)
     })
@@ -449,9 +463,12 @@ describe('runInit', () => {
 
     const after = snapshotFiles(root)
 
-    for (const path of Object.keys(files)) {
+    for (const path of Object.keys(files).filter((path) => path !== '.storybook/main.ts')) {
       expect(after[path]).toBe(before[path])
     }
+
+    // Only storybook add edits main, which the fake does by appending a line.
+    expect(readText(root, '.storybook/main.ts')).toBe(`${files['.storybook/main.ts']}${storybookAddLine}`)
 
     expect(readText(root, 'package.json')).toBe(
       `${JSON.stringify(
@@ -548,6 +565,7 @@ describe('runInit', () => {
       const messages = [
         "hint: The storybook script sets no port. Add -p 6006 to it, so Storybook always starts on the port in web-app's URL.",
         "Warning: git ignores .claude/skills/visual-check (.gitignore line 1: .claude/skills/*), so the agent skill won't reach other clones. Change that rule so git keeps it.",
+        mainFileHint,
         "Warning: package.json doesn't list leftpad-zz, imported in src/a.js. visual-check can't tell which stories it affects.",
       ]
 
@@ -627,8 +645,8 @@ describe('runInit', () => {
     expect(await runInit(root, tools)).toEqual({
       exitCode: 0,
       stdout: pnpmClosingMessage,
-      stderr: '',
-      messages: [],
+      stderr: stderrOf([mainFileHint]),
+      messages: [mainFileHint],
       summary: pnpmSummary,
     })
     expect(existsSync(join(root, '.git'))).toBe(false)
@@ -682,8 +700,8 @@ describe('runInit', () => {
     expect(result).toEqual({
       exitCode: 0,
       stdout: `${replacedLine}\n\n${pnpmClosingMessage}`,
-      stderr: '',
-      messages: [],
+      stderr: stderrOf([mainFileHint]),
+      messages: [mainFileHint],
       summary: { replacedLine, nextSteps: pnpmNextSteps },
     })
     expect(JSON.parse(readText(root, 'package.json')).scripts['visual:check']).toBe('visual-check test')
@@ -1132,10 +1150,15 @@ describe('runInit in a workspace', () => {
     const result = await runInit(root, tools)
     const warning =
       "Warning: ui and web both use port 6006, so they can't run at the same time. Give each Storybook its own port."
+    const messages = [
+      warning,
+      mainFileHintOf('packages/ui/.storybook/main.ts'),
+      mainFileHintOf('packages/web/.sb/main.ts'),
+    ]
 
     expect(result.exitCode).toBe(0)
-    expect(result.messages).toEqual([warning])
-    expect(result.stderr).toBe(`${warning}\n`)
+    expect(result.messages).toEqual(messages)
+    expect(result.stderr).toBe(stderrOf(messages))
     expect(readText(root, 'visual-check.config.ts')).toBe(`import { defineConfig } from '@visual-check/cli'
 
 export default defineConfig({
@@ -1300,7 +1323,7 @@ export default defineConfig({
     const result = await runInit(root, tools)
 
     expect(result.exitCode).toBe(0)
-    expect(result.messages).toEqual([])
+    expect(result.messages).toEqual([mainFileHintOf('packages/ui/.storybook/main.ts')])
     expect(prompter.unused()).toEqual([])
     expect(prompter.records.filter(({ kind }) => kind === 'checklist').map(({ defaultValue }) => defaultValue)).toEqual(
       [['packages/ui/.storybook', 'packages/web/.sb']],

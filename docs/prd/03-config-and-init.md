@@ -178,7 +178,7 @@ Yarn 4 refuses a package version published less than a day ago by default (`npmM
   - a package only Nx or Lerna lists gets its add in its own folder, where npm leaves a nested lockfile and Yarn 2 and later refuse;
   - if a package manager's add fails, including the one that adds the addon, `init` stops with exit 2 and names the command to run;
   - under Rush it prints the install steps instead of running them.
-- **The addon:** for each ticked Storybook it adds the addon at the CLI's exact version, runs `storybook add @visual-check/storybook-addon@<cli version> --skip-install` in that Storybook's package, then sets the spec in `package.json` back to the exact version, because `storybook add` rewrites it to a `^` range. If `storybook add` fails, it warns, prints the command and carries on. Under Yarn Plug'n'Play (a `.pnp.cjs` or `.pnp.js`, `nodeLinker: pnp`, or Yarn 2 or later with no `nodeLinker` and no `node_modules`), `init` can't read Storybook's version, so it skips the addon, with one hint to set `nodeLinker: node-modules`.
+- **The addon:** for each ticked Storybook it adds the addon at the CLI's exact version, runs `storybook add @visual-check/storybook-addon@<cli version> --skip-install` in that Storybook's package, then sets the spec in `package.json` back to the exact version, because `storybook add` rewrites it to a `^` range. If `storybook add` fails, it warns, prints the command and carries on. If it succeeds, `init` reads the config folder's `main.*` back: a hint names the file to check its formatting, since `storybook add` can leave a factory-style config untidy, and a warning says to add the addon to `addons` when the file's text doesn't name it. With no readable `main.*`, it says nothing more. Under Yarn Plug'n'Play (a `.pnp.cjs` or `.pnp.js`, `nodeLinker: pnp`, or Yarn 2 or later with no `nodeLinker` and no `node_modules`), `init` can't read Storybook's version, so it skips the addon, with one hint to set `nodeLinker: node-modules`.
 - **The npm scripts.** The root's `package.json` gets the two scripts, `visual-check test` and `visual-check update`, which run every Storybook.
 
   Each Storybook's package gets the same two names, narrowed to its Storybook: `visual-check test --storybook <name>` and `visual-check update --storybook <name>`. Run in `apps/a`, `pnpm run visual:check` checks only `a`. A package with several Storybooks gets a pair for each, named with a suffix: `visual:check:<name>` and `visual:update:<name>`.
@@ -222,7 +222,7 @@ It warns and still writes when:
 - a URL's port doesn't match its start command;
 - git ignores the agent skill's folder or its link: it names each path and the rule that ignores it, and leaves `.gitignore` alone;
 - Fallow finds unlisted dependencies, because a missed `viteFinal` alias shows up as one;
-- `storybook add` fails.
+- `storybook add` fails, or succeeds and `main.*` doesn't name the addon.
 
 ## `init`: closing message
 

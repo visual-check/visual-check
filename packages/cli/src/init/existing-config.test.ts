@@ -6,6 +6,7 @@ import { type ExistingConfig, existingConfigOf, existingStorybooksOf } from './e
 import {
   commandsIn,
   gitignore,
+  mainFileHintOf,
   modesFile,
   pnpmAdd,
   pnpmAddBrowser,
@@ -241,8 +242,8 @@ describe('init run again with a config there', () => {
     expect(result).toEqual({
       exitCode: 0,
       stdout: pnpmClosingMessage,
-      stderr: '',
-      messages: [],
+      stderr: `${mainFileHintOf('.storybook/main.ts')}\n`,
+      messages: [mainFileHintOf('.storybook/main.ts')],
       summary: { nextSteps: pnpmNextSteps },
     })
     expect(readText(root, 'visual-check.config.ts')).toBe(config)
@@ -264,7 +265,8 @@ describe('init run again with a config there', () => {
 
     expect(result.exitCode).toBe(0)
     expect(result.stderr).toBe(
-      `hint: visual-check.config.ts lists no Storybook in ${basename(root)}. To add it, put this under storybooks: 'web-app': { url: 'http://127.0.0.1:6007' },\n`,
+      `hint: visual-check.config.ts lists no Storybook in ${basename(root)}. To add it, put this under storybooks: 'web-app': { url: 'http://127.0.0.1:6007' },\n` +
+        `${mainFileHintOf('docs/.storybook/main.ts')}\n`,
     )
     expect(readText(root, 'docs/.storybook/visual-check.ts')).toBe(modesFile)
     expect(readText(root, '.visual-check/.gitignore')).toBe(gitignore)
@@ -287,7 +289,7 @@ describe('init run again with a config there', () => {
     const { tools, record } = toolsOf()
     const result = await runInit(root, tools)
 
-    expect(result.stderr).toBe('')
+    expect(result.stderr).toBe(`${mainFileHintOf('.storybook/main.ts')}\n`)
     expect(readText(root, '.storybook/visual-check.ts')).toBe(modesFile)
     expect(readText(root, '.visual-check/.gitignore')).toBe(gitignore)
     expect(record.commands).toEqual(commandsIn(root, pnpmAdd, pnpmAddBrowser, pnpmAddon))
@@ -334,8 +336,8 @@ To run visual-check in CI, see https://visual-check.vercel.app/docs/ci.
     expect(result).toEqual({
       exitCode: 0,
       stdout: pnpmClosingMessage,
-      stderr: `${warning}\n`,
-      messages: [warning],
+      stderr: `${warning}\n${mainFileHintOf('.storybook/main.ts')}\n`,
+      messages: [warning, mainFileHintOf('.storybook/main.ts')],
       summary: { nextSteps: pnpmNextSteps },
     })
     expect(readText(root, 'visual-check.config.ts')).toBe(config)
@@ -367,7 +369,8 @@ To run visual-check in CI, see https://visual-check.vercel.app/docs/ci.
     const result = await runInit(root, toolsOf().tools)
 
     expect(result.stderr).toBe(
-      `hint: visual-check.config.ts lists no Storybook in ${basename(root)}. To add it, put this under storybooks: 'web-app-2': { url: 'http://127.0.0.1:6006' },\n`,
+      `hint: visual-check.config.ts lists no Storybook in ${basename(root)}. To add it, put this under storybooks: 'web-app-2': { url: 'http://127.0.0.1:6006' },\n` +
+        `${mainFileHintOf('docs/.storybook/main.ts')}\n`,
     )
   })
 
@@ -388,7 +391,8 @@ To run visual-check in CI, see https://visual-check.vercel.app/docs/ci.
     expect(result.exitCode).toBe(0)
     expect(result.stderr).toBe(
       'hint: visual-check.config.ts lists the Storybook old in old/.storybook, which has no main file, so init left it alone.\n' +
-        `hint: visual-check.config.ts lists the Storybook shared in ${outside}, outside this project, so init left it alone.\n`,
+        `hint: visual-check.config.ts lists the Storybook shared in ${outside}, outside this project, so init left it alone.\n` +
+        `${mainFileHintOf('.storybook/main.ts')}\n`,
     )
     expect(result.stdout).toBe(pnpmClosingMessage)
     expect(readText(root, '.storybook/visual-check.ts')).toBe(modesFile)
@@ -412,7 +416,8 @@ To run visual-check in CI, see https://visual-check.vercel.app/docs/ci.
 
     expect(result.exitCode).toBe(0)
     expect(result.stderr).toBe(
-      `hint: visual-check.config.ts lists the Storybook docs in ../${outside}/.storybook, outside this project, so init left it alone.\n`,
+      `hint: visual-check.config.ts lists the Storybook docs in ../${outside}/.storybook, outside this project, so init left it alone.\n` +
+        `${mainFileHintOf('.storybook/main.ts')}\n`,
     )
     expect(readText(root, '.storybook/visual-check.ts')).toBe(modesFile)
     expect(existsSync(join(root, 'docs'))).toBe(false)

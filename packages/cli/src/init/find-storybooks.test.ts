@@ -7,6 +7,7 @@ import {
   defaultNameOf,
   isInsideRoot,
   listProjectFiles,
+  mainFileIn,
   mainFileOnDiskIn,
   relativePathOf,
   storybookConfigDirsOf,
@@ -122,6 +123,18 @@ describe('storybookConfigDirsOf', () => {
       'a/.storybook',
       'z/.storybook',
     ])
+  })
+})
+
+describe('mainFileIn', () => {
+  it('gives the path of the main file a config folder holds, the first by extension, or undefined', () => {
+    const root = createFolder()
+
+    writeFiles(root, ['sb/main.mjs', 'sb/main.js', 'other/preview.js'])
+
+    expect(mainFileIn(join(root, 'sb'))).toBe(join(root, 'sb/main.js'))
+    expect(mainFileIn(join(root, 'other'))).toBeUndefined()
+    expect(mainFileIn(join(root, 'missing'))).toBeUndefined()
   })
 })
 

@@ -33,10 +33,18 @@ const mainFileExtensions = ['ts', 'js', 'mjs', 'cjs', 'mts', 'cts']
 const mainFilePath = new RegExp(`(?:^|/)\\.storybook/main\\.(?:${mainFileExtensions.join('|')})$`)
 
 /**
+ * Returns the path of the `main.<extension>` file a config folder holds on disk, the first by extension, or `undefined`
+ * when it holds none.
+ */
+export function mainFileIn(configDir: string): string | undefined {
+  return mainFileExtensions.map((extension) => join(configDir, `main.${extension}`)).find(isFile)
+}
+
+/**
  * Returns a check for whether a config folder, relative to `root`, holds a `main.<extension>` file on disk.
  */
 export function mainFileOnDiskIn(root: string): (configDir: string) => boolean {
-  return (configDir) => mainFileExtensions.some((extension) => isFile(join(root, configDir, `main.${extension}`)))
+  return (configDir) => mainFileIn(join(root, configDir)) !== undefined
 }
 
 /**
