@@ -43,7 +43,7 @@ How levels merge, through Storybook's own merging:
 - Mode names are type-checked against the declaration, and a generic can type `globals`. The package ships no `Parameters` augmentation.
 - For options, stories files import the project's `visual-check.ts`, not the package. A stories file that renders the grid also imports `@visual-check/storybook` or one of its subpaths.
 - A hand-written `parameters.visualCheck` object works and gets the same validation, but the docs don't show it.
-- **What the helper writes for modes:** one entry per declared mode, holding its definition when the level lists it and `null` when it doesn't. Storybook's merging then gives "the most specific list wins" with no merging code of visual-check's own.
+- **What the helper writes for modes:** one entry per declared mode, holding its definition when the level lists it and `null` when it doesn't. Storybook's merging then gives "the most specific list wins" with no merging code of visual-check's own. A name the level lists that the declaration lacks is kept as `'undeclared'`, so validation rejects it rather than the capture going missing: types catch it only when the declaration's names are literals, not in a `preview.js` nor for modes generated in code.
 
 ## Validation
 
@@ -51,6 +51,7 @@ Every story's merged options are checked before any capture. Each of these exits
 
 - an unknown key or a wrong type;
 - a bad mode name;
+- a mode the story lists that `<configDir>/visual-check.ts` doesn't declare. The message names the mode;
 - one mode name with different settings in two stories of the same Storybook. The message names both stories;
 - a mode that sets a global the Storybook doesn't declare, which Storybook would silently drop. A global counts as declared when the running Storybook would accept it from the URL: on 9.1 and 10, a key in `initialGlobals` or `globalTypes`;
 - a global value with characters other than letters, digits, spaces, `_` and `-`;

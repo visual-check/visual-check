@@ -199,16 +199,18 @@ export interface VisualCheckOptions<ModeName extends string> {
 
 /**
  * What the helper writes into `parameters.visualCheck`. The same keys as the options, except two. `modes` lists every
- * declared mode: its definition when the level names it, `null` when it doesn't. Each mask is written with both keys,
- * the unused one `null` (see `WrittenMask`).
+ * declared mode: its definition when the level names it, `null` when it doesn't. A name the level lists that the
+ * declaration lacks is written as `'undeclared'`, so visual-check rejects it. Each mask is written with both keys, the
+ * unused one `null` (see `WrittenMask`).
  *
  * @public
  */
 export interface VisualCheckParameter {
   /**
-   * One entry per declared mode, in the declaration's key order.
+   * One entry per declared mode, in the declaration's key order, then `'undeclared'` for each listed name the
+   * declaration lacks.
    */
-  modes?: Record<string, ModeDefinition | null>
+  modes?: Record<string, ModeDefinition | null | 'undeclared'>
   /**
    * Whether to take the default capture.
    */
@@ -349,17 +351,25 @@ function declareModes(declaration: VisualCheckDeclaration<string>): VisualCheck<
 
 /**
  * Writes one entry per declared mode, in the key order of the declaration: the definition when the list names the mode,
- * `null` when it doesn't.
+ * `null` when it doesn't. Then writes `'undeclared'` for each listed name the declaration lacks, in list order, so that
+ * a typo or a name only a `preview.js` or generated code holds reaches visual-check's validation instead of being
+ * dropped.
  */
 function writeModes(
   declared: Record<string, ModeDefinition>,
   listed: readonly string[],
-): Record<string, ModeDefinition | null> {
+): Record<string, ModeDefinition | null | 'undeclared'> {
   const names = new Set<string>(listed)
-  const written: Record<string, ModeDefinition | null> = {}
+  const written: Record<string, ModeDefinition | null | 'undeclared'> = {}
 
   for (const [name, definition] of Object.entries(declared)) {
     written[name] = names.has(name) ? definition : null
+  }
+
+  for (const name of names) {
+    if (!Object.hasOwn(declared, name)) {
+      written[name] = 'undeclared'
+    }
   }
 
   return written
