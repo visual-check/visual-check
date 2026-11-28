@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.2.0](https://github.com/visual-check/visual-check/compare/cli-v0.1.2...cli-v0.2.0) (2026-11-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** test fails on page errors that aren't expected ([#190](https://github.com/visual-check/visual-check/issues/190))
+
+### Features
+
+* a story can set its own readyTimeout ([#204](https://github.com/visual-check/visual-check/issues/204)) ([e08d28b](https://github.com/visual-check/visual-check/commit/e08d28beccdbc254b39df2206d8b4a9eb8bb0ddd)), closes [#191](https://github.com/visual-check/visual-check/issues/191)
+* a story with defaultCapture false is captured in its modes only ([#198](https://github.com/visual-check/visual-check/issues/198)) ([5b42b71](https://github.com/visual-check/visual-check/commit/5b42b71c8c2ab998d3d2eaa07c5fb6fae6307964)), closes [#180](https://github.com/visual-check/visual-check/issues/180)
+* **cli:** a broken story whose page couldn't load Storybook's files says so, with a hint about the server ([611a42e](https://github.com/visual-check/visual-check/commit/611a42ede6606d216554f4e3a46ec92c3f990adc))
+* **cli:** a story whose capture would cut its content is broken as overflows ([#189](https://github.com/visual-check/visual-check/issues/189)) ([46c8df3](https://github.com/visual-check/visual-check/commit/46c8df3d2239800087c20b8ab0c4e2d8276a99bb)), closes [#179](https://github.com/visual-check/visual-check/issues/179)
+* **cli:** a Storybook whose story page redirects exits 2, naming the redirect ([#205](https://github.com/visual-check/visual-check/issues/205)) ([e469e38](https://github.com/visual-check/visual-check/commit/e469e3842f1ec06b02f362b71e3a9ff649af0c7a)), closes [#196](https://github.com/visual-check/visual-check/issues/196)
+* **cli:** a test's step summary says how to update the baselines locally ([8e571a7](https://github.com/visual-check/visual-check/commit/8e571a74ce8c434b7cacafa9c0f46ca719ea57af))
+* **cli:** init pins the browser exactly and warns about an ignored skill, and a test's results explain failed loads and how to update ([#184](https://github.com/visual-check/visual-check/issues/184)) ([8ec8ac8](https://github.com/visual-check/visual-check/commit/8ec8ac88319983cd8660e6f27e8de9f1ea5f12fa)), closes [#173](https://github.com/visual-check/visual-check/issues/173)
+* **cli:** init reads main.* back after storybook add ([#203](https://github.com/visual-check/visual-check/issues/203)) ([07b8342](https://github.com/visual-check/visual-check/commit/07b834287d23989413e21201b817809ab0024d57))
+* **cli:** init warns when git ignores the agent skill ([a802ae6](https://github.com/visual-check/visual-check/commit/a802ae670ba2e3c9b2b0d633215705ebef0caae5))
+* **cli:** say when a baseline is a Git LFS pointer ([#206](https://github.com/visual-check/visual-check/issues/206)) ([3811e27](https://github.com/visual-check/visual-check/commit/3811e27af361d31f2e1fab8bfbc30389f17a52df)), closes [#194](https://github.com/visual-check/visual-check/issues/194)
+* **cli:** test checks real network requests, with silenceHosts as the allow list ([#199](https://github.com/visual-check/visual-check/issues/199)) ([bf778de](https://github.com/visual-check/visual-check/commit/bf778de000acc66953650f6f40a148a8025c4771)), closes [#178](https://github.com/visual-check/visual-check/issues/178)
+* **cli:** test fails on page errors that aren't expected ([#190](https://github.com/visual-check/visual-check/issues/190)) ([a1526a6](https://github.com/visual-check/visual-check/commit/a1526a6e019f43f3680a279b6869e29a8b50294a)), closes [#177](https://github.com/visual-check/visual-check/issues/177)
+* **cli:** update keeps the images of a story it marks broken ([#200](https://github.com/visual-check/visual-check/issues/200)) ([aaf17fe](https://github.com/visual-check/visual-check/commit/aaf17fed99745c2e503120ee1c11fcc188be2b09))
+
+
+### Bug Fixes
+
+* a mode a story lists but its Storybook doesn't declare is an invalid option ([#201](https://github.com/visual-check/visual-check/issues/201)) ([69bee36](https://github.com/visual-check/visual-check/commit/69bee3627198c4c935fc72bc65c5a84e5ed6e31a))
+* **cli:** a full-page capture measures the page again after its wait hook ([0fd376d](https://github.com/visual-check/visual-check/commit/0fd376dca323e631c74333bb7b63e5b27f7a625c))
+* **cli:** a full-page capture measures the page again after its wait hook ([#187](https://github.com/visual-check/visual-check/issues/187)) ([a7f2209](https://github.com/visual-check/visual-check/commit/a7f220953f3126bd6889ab23e5e967c8d5907c4a)), closes [#174](https://github.com/visual-check/visual-check/issues/174)
+* **cli:** a text that gets shorter no longer leaves a pixel of the old one in the snapshot ([#186](https://github.com/visual-check/visual-check/issues/186)) ([36bae94](https://github.com/visual-check/visual-check/commit/36bae946df1a4c96d8689c95a21b89100c582835))
+* **cli:** init adds @visual-check/chromium at the exact version the CLI was released with ([f0c26f5](https://github.com/visual-check/visual-check/commit/f0c26f587ab5c3c6a580f48275f29b5511289906))
+* the storybook and cli packages' types resolve under moduleResolution node10 ([#188](https://github.com/visual-check/visual-check/issues/188)) ([ad1416b](https://github.com/visual-check/visual-check/commit/ad1416b51114d5983007002b351f90610b5c3bd6)), closes [#175](https://github.com/visual-check/visual-check/issues/175)
+
 ## [0.1.2](https://github.com/visual-check/visual-check/compare/cli-v0.1.1...cli-v0.1.2) (2026-11-27)
 
 
