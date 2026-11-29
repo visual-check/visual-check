@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/visual-check/visual-check/compare/cli-v0.2.0...cli-v0.2.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **cli:** a full-page capture lets the page's height settle before measuring it again after its wait hook ([#208](https://github.com/visual-check/visual-check/issues/208)) ([cdafe40](https://github.com/visual-check/visual-check/commit/cdafe402a42583b97d9161e60ecf9a4a005cfebc)), closes [#207](https://github.com/visual-check/visual-check/issues/207)
+
 ## [0.2.0](https://github.com/visual-check/visual-check/compare/cli-v0.1.2...cli-v0.2.0) (2026-11-28)
 
 
