@@ -32,7 +32,7 @@ interface FakeEvaluation {
    */
   assetsWait?: (timeoutMs: number) => Promise<unknown>
   /**
-   * Answers letting frames pass once the viewport grew or grew again after the wait hook, given the driver's time limit
+   * Answers letting frames pass once the viewport grew before or after the wait hook, given the driver's time limit
    * for it.
    */
   framesWait?: (timeoutMs: number) => Promise<unknown>

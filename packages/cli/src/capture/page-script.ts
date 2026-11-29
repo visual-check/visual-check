@@ -41,7 +41,7 @@ const stateGlobal = '__visualCheck'
  *   decoded again. Then it forces layout, so the fonts the layout needs start loading, and waits for
  *   `document.fonts.ready`. One time limit covers both. A page without an API it uses, such as `document.fonts`, has
  *   nothing to wait for there;
- * - gives `letFramesPass`, which the frames expression calls once the viewport grew, and once it grew again after
+ * - gives `letFramesPass`, which the frames expression calls once the viewport grew, and once it grew after
  *   the wait hook, so the page reacts to the new size before anything goes on: an `IntersectionObserver`, a
  *   `ResizeObserver` or a `resize` listener calls back, and the render it causes is done. It lets the frames pass as
  *   `framesFunction` says, within a time limit;
@@ -447,7 +447,7 @@ export function assetsReadyExpression(timeoutMs: number): string {
 }
 
 /**
- * How many frames pass once the viewport grew, or grew again after the wait hook: the first runs the rendering update
+ * How many frames pass once the viewport grew, or grew after the wait hook: the first runs the rendering update
  * that calls the page's observers back, the second paints what their render changed.
  */
 const framesAfterGrowth = 2
@@ -476,7 +476,7 @@ export type FramesPassed =
     }
 
 /**
- * Builds the expression that lets two frames pass in the page once the viewport grew, or grew again after the wait
+ * Builds the expression that lets two frames pass in the page once the viewport grew, or grew after the wait
  * hook, so the page reacts to the new size, or gives up once `timeoutMs` passes, rounded up to whole ms. Its value is
  * the page's answer, which `readFramesPassed` reads.
  */

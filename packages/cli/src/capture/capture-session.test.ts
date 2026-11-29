@@ -668,8 +668,6 @@ describe("the story's wait hook", () => {
       { page: 1, method: 'growViewportToContent', args: [] },
       { page: 1, method: 'evaluate', args: [waitHookExpression('button--primary', 10_000), 11_000] },
       { page: 1, method: 'evaluate', args: [assetsReadyExpression(10_000), 11_000] },
-      { page: 1, method: 'setViewport', args: [primary.viewport] },
-      { page: 1, method: 'evaluate', args: [heightSettledExpression(10_000), 11_000] },
       { page: 1, method: 'growViewportToContent', args: [] },
       { page: 1, method: 'evaluate', args: [assetsReadyExpression(10_000), 11_000] },
       { page: 1, method: 'evaluate', args: [endStateExpression(10_000), 11_000] },
@@ -1156,7 +1154,7 @@ describe('measuring the page again after the wait hook', () => {
     }
   }
 
-  it("sets the story's viewport again once the hook ran, lets the page's height settle, grows it to the page, lets two frames pass and checks images and fonts again, before the end state", async () => {
+  it("grows the viewport to the page once the hook ran, lets two frames pass and checks images and fonts again, before the end state, without setting it again when it didn't grow before the hook", async () => {
     const driver = new FakeDriver({
       pages: [{ waitHook: async () => ran, growViewportToContent: growing(false, true) }],
     })
@@ -1171,8 +1169,6 @@ describe('measuring the page again after the wait hook', () => {
       { page: 1, method: 'growViewportToContent', args: [] },
       { page: 1, method: 'evaluate', args: [waitHookExpression('button--primary', 10_000), 11_000] },
       { page: 1, method: 'evaluate', args: [assetsReadyExpression(10_000), 11_000] },
-      { page: 1, method: 'setViewport', args: [{ width: 1280, height: 720, deviceScaleFactor: 2, touch: false }] },
-      { page: 1, method: 'evaluate', args: [heightSettledExpression(10_000), 11_000] },
       { page: 1, method: 'growViewportToContent', args: [] },
       { page: 1, method: 'evaluate', args: [framesAfterGrowthExpression(10_000), 11_000] },
       { page: 1, method: 'evaluate', args: [assetsReadyExpression(10_000), 11_000] },
@@ -1182,7 +1178,7 @@ describe('measuring the page again after the wait hook', () => {
     ])
   })
 
-  it('measures again after a first growth too', async () => {
+  it("sets the story's viewport again once the hook ran after a first growth, lets the page's height settle, grows it to the page, lets two frames pass and checks images and fonts again", async () => {
     const driver = new FakeDriver({
       pages: [{ waitHook: async () => ran, growViewportToContent: growing(true, true) }],
     })
@@ -1210,17 +1206,31 @@ describe('measuring the page again after the wait hook', () => {
     ])
   })
 
-  it("lets the page's height settle and checks images and fonts again, with no frames after, when the page fits the story's viewport", async () => {
-    const driver = new FakeDriver({ pages: [{ waitHook: async () => ran }] })
+  it("lets the page's height settle and checks images and fonts again, with no frames after, when the page then fits the story's viewport", async () => {
+    const driver = new FakeDriver({ pages: [{ waitHook: async () => ran, growViewportToContent: growing(true) }] })
 
     await openCaptureSession(driver, settings).capture(primary)
-    expect(driver.calls.slice(7, 12)).toEqual([
+    expect(driver.calls.slice(9, 14)).toEqual([
       { page: 1, method: 'setViewport', args: [primary.viewport] },
       { page: 1, method: 'evaluate', args: [heightSettledExpression(10_000), 11_000] },
       { page: 1, method: 'growViewportToContent', args: [] },
       { page: 1, method: 'evaluate', args: [assetsReadyExpression(10_000), 11_000] },
       { page: 1, method: 'evaluate', args: [endStateExpression(10_000), 11_000] },
     ])
+  })
+
+  it("neither sets the viewport again nor lets the page's height settle when the viewport didn't grow before the hook, since it's still the story's own", async () => {
+    const driver = new FakeDriver({ pages: [{ waitHook: async () => ran }] })
+
+    await openCaptureSession(driver, settings).capture(primary)
+
+    const methods = driver.methods()
+
+    expect(methods.filter((method) => method === '1:setViewport')).toHaveLength(1)
+    expect(methods.filter((method) => method === '1:growViewportToContent')).toHaveLength(2)
+    expect(driver.calls.some((call) => String(call.args[0]).includes('.letHeightSettle('))).toBe(false)
+    expect(driver.calls.some((call) => String(call.args[0]).includes('.letFramesPass('))).toBe(false)
+    expect(methods).toContain('1:capture')
   })
 
   it("measures the page only once its height settled at the story's viewport, so a page sized by a resize handler isn't measured at its last growth", async () => {
@@ -1237,7 +1247,7 @@ describe('measuring the page again after the wait hook', () => {
           growViewportToContent: async () => {
             events.push('measured')
 
-            return false
+            return events.length === 1
           },
         },
       ],
@@ -1248,7 +1258,7 @@ describe('measuring the page again after the wait hook', () => {
   })
 
   it("sets the snapshot's own viewport again, a touch mode's included", async () => {
-    const driver = new FakeDriver({ pages: [{ waitHook: async () => ran }] })
+    const driver = new FakeDriver({ pages: [{ waitHook: async () => ran, growViewportToContent: growing(true) }] })
 
     await openCaptureSession(driver, settings).capture(secondary)
     expect(driver.calls.filter((call) => call.method === 'setViewport').map((call) => call.args)).toEqual([
@@ -1309,7 +1319,7 @@ describe('measuring the page again after the wait hook', () => {
     const driver = new FakeDriver({
       pages: [
         {
-          growViewportToContent: growing(false, true),
+          growViewportToContent: growing(true, true),
           goto: async () => pass(3000),
           waitHook: async () => {
             pass(4000)
@@ -1328,16 +1338,19 @@ describe('measuring the page again after the wait hook', () => {
     })
 
     await openCaptureSession(driver, settings).capture(primary)
-    expect(driver.calls[8]?.args).toEqual([heightSettledExpression(2000), 3000])
-    expect(driver.calls[10]?.args).toEqual([framesAfterGrowthExpression(2000), 3000])
-    expect(driver.calls[11]?.args).toEqual([assetsReadyExpression(2000), 3000])
-    expect(driver.calls[12]?.args).toEqual([endStateExpression(2000), 3000])
+    expect(driver.calls[10]?.args).toEqual([heightSettledExpression(2000), 3000])
+    expect(driver.calls[12]?.args).toEqual([framesAfterGrowthExpression(2000), 3000])
+    expect(driver.calls[13]?.args).toEqual([assetsReadyExpression(2000), 3000])
+    expect(driver.calls[14]?.args).toEqual([endStateExpression(2000), 3000])
   })
 
   it.each([
     [
       'setting the viewport again',
-      (fail: () => Promise<never>): FakePageBehaviour => ({ setViewport: failingSecond(undefined, fail) }),
+      (fail: () => Promise<never>): FakePageBehaviour => ({
+        setViewport: failingSecond(undefined, fail),
+        growViewportToContent: growing(true),
+      }),
     ],
     [
       'growing it again',
@@ -1371,6 +1384,7 @@ describe('measuring the page again after the wait hook', () => {
       pages: [
         {
           waitHook: async () => ran,
+          growViewportToContent: growing(true),
           setViewport: failingSecond(undefined, async () => {
             throw new PageTimeoutError("The page didn't set its viewport within 30 s.", 30_000)
           }),
@@ -1394,6 +1408,7 @@ describe('measuring the page again after the wait hook', () => {
       pages: [
         {
           waitHook: async () => ran,
+          growViewportToContent: growing(true),
           setViewport: failingSecond(undefined, async () => {
             throw new PageCrashedError()
           }),
@@ -1458,7 +1473,9 @@ describe('measuring the page again after the wait hook', () => {
   ])(
     'makes a broken story of %s while the page reacted to the viewport set again after the hook, before measuring it',
     async (_what, settleWait, broken) => {
-      const driver = new FakeDriver({ pages: [{ waitHook: async () => ran, settleWait }] })
+      const driver = new FakeDriver({
+        pages: [{ waitHook: async () => ran, growViewportToContent: growing(true), settleWait }],
+      })
 
       expect(await openCaptureSession(driver, settings).capture(primary)).toEqual({
         broken,
@@ -1477,7 +1494,7 @@ describe('measuring the page again after the wait hook', () => {
       {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms, from the config): visual-check was still letting the page react to the viewport grown again after its wait hook.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): visual-check was still letting the page react to the viewport grown after its wait hook.",
         readyTimeoutMs: 10000,
         readyTimeoutSetIn: 'config',
       },
@@ -1490,13 +1507,13 @@ describe('measuring the page again after the wait hook', () => {
       {
         reason: 'timeout',
         message:
-          "The story wasn't ready within readyTimeout (10000 ms, from the config): its page stopped answering while visual-check let it react to the viewport grown again after its wait hook.",
+          "The story wasn't ready within readyTimeout (10000 ms, from the config): its page stopped answering while visual-check let it react to the viewport grown after its wait hook.",
         readyTimeoutMs: 10000,
         readyTimeoutSetIn: 'config',
       },
     ],
   ])(
-    'makes a broken story of %s while the page reacted to the viewport grown again after the hook',
+    'makes a broken story of %s while the page reacted to the viewport grown after the hook',
     async (_what, framesWait, broken) => {
       const driver = new FakeDriver({
         pages: [{ waitHook: async () => ran, growViewportToContent: growing(false, true), framesWait }],

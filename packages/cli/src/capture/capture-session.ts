@@ -648,7 +648,7 @@ type AssetsStep = Extract<
 
 /**
  * A wait for frames to pass so the page reacts to its viewport: once it grew, once it was set again after the wait
- * hook, when the page's height also has to settle, or once it grew again after the hook.
+ * hook, when the page's height also has to settle, or once it grew after the hook.
  */
 type FramesStep = Extract<Step, 'frames-after-grow' | 'settle-after-reset' | 'frames-after-regrow'>
 
@@ -658,7 +658,7 @@ type FramesStep = Extract<Step, 'frames-after-grow' | 'settle-after-reset' | 'fr
 const framesTargets: Record<FramesStep, string> = {
   'frames-after-grow': 'the grown viewport',
   'settle-after-reset': 'the viewport set again after its wait hook',
-  'frames-after-regrow': 'the viewport grown again after its wait hook',
+  'frames-after-regrow': 'the viewport grown after its wait hook',
 }
 
 /**
@@ -685,7 +685,7 @@ const stepNames: Record<Step, string> = {
   'assets-after-wait': 'waiting for images and fonts after its wait hook',
   'regrow-viewport': 'growing the viewport to the page again after its wait hook',
   'settle-after-reset': 'letting the page react to the viewport set again after its wait hook',
-  'frames-after-regrow': 'letting the page react to the viewport grown again after its wait hook',
+  'frames-after-regrow': 'letting the page react to the viewport grown after its wait hook',
   'assets-after-regrow': 'waiting for images and fonts once the viewport was set again after its wait hook',
   'end-state': 'bringing the story to its end state',
   'assets-after-end-state': 'waiting for images and fonts after its end state',
@@ -710,7 +710,7 @@ const stepTimeouts: Partial<Record<Step, string>> = {
   'settle-after-reset':
     'its page stopped answering while visual-check let it react to the viewport set again after its wait hook',
   'frames-after-regrow':
-    'its page stopped answering while visual-check let it react to the viewport grown again after its wait hook',
+    'its page stopped answering while visual-check let it react to the viewport grown after its wait hook',
   'assets-after-regrow':
     'its page stopped answering while visual-check waited for its images and fonts once the viewport was set again after its wait hook',
   'end-state': 'its page stopped answering while visual-check brought it to its end state',
@@ -928,7 +928,7 @@ function describeAssetsWait(
 
 /**
  * Says why a story isn't ready to capture, from what letting frames pass found in the wait `framesStep` names: once the
- * viewport grew, once it was set again after the wait hook, or once it grew again after the hook.
+ * viewport grew, once it was set again after the wait hook, or once it grew after the hook.
  */
 function describeFrames(
   frames: Exclude<FramesPassed, { outcome: 'passed' }>,
@@ -1316,8 +1316,8 @@ interface CapturedSnapshot {
  * end state, measures its element, paints its masks, hides the caret and captures the element's box, or the full page
  * when the story has no element. When the viewport grew, two frames pass so the page reacts to the new size, then its
  * images and fonts are checked again. When the story's wait hook ran, they're checked again after it, then, for a
- * full-page capture, the story's viewport is set again, the page's height settles, the viewport grows to the page,
- * two frames pass when it grew, and they're checked again. When the end state changed anything, they're checked again before the masks.
+ * full-page capture, the story's viewport is set again and the page's height settles when the viewport grew before
+ * the hook, the viewport grows to the page, two frames pass when it grew, and they're checked again. When the end state changed anything, they're checked again before the masks.
  * Loading, the waits, the frames, the hook, the end state, those checks and the masks share readyTimeout, the story's
  * own when it sets `readyTimeoutMs` and the settings' otherwise, each getting only what's left of it. When the story asks for it with `findRemoteContent`, the snapshot comes with the remote content it shows, unless the search didn't answer in time.
  * When the settings ask to list hosts, it also gives the hosts the page sent requests to, read once the capture is
@@ -1383,6 +1383,11 @@ async function captureOnPage(
   const growsViewport = story.element === undefined && story.growViewport !== false
 
   /**
+   * Whether the viewport grew before the wait hook, so it's taller than the story's own until it's set again.
+   */
+  let grewBeforeHook = false
+
+  /**
    * Lets the page react to its viewport once it grew, was set again or grew again, as `framesStep` names: two frames
    * pass, so its observers and `resize` listeners call back and the render they cause is done. Once it was set again,
    * the page's height also has to settle, so a debounced `resize` handler has answered too. Gives why the story isn't
@@ -1412,16 +1417,20 @@ async function captureOnPage(
       return undefined
     }
 
+    grewBeforeHook = true
+
     return (await letPageReact('frames-after-grow')) ?? (await checkAssets('assets-after-grow'))
   }
 
   /**
-   * Measures the page again once the story's wait hook ran, for a full-page capture with the growth on: sets the
-   * story's own viewport again, so a `min-height: 100vh` page doesn't keep its last growth, lets the page react to it
-   * until its height settles, so a page sized by a `resize` handler doesn't keep it either, and grows it to the
-   * page's height when the page is taller. A page the hook made shorter shrinks back, and one too tall to capture
-   * stays at the story's viewport. When it grew, lets two frames pass so the page reacts to the new size. Then checks
-   * the images and fonts again. Gives why the story isn't ready, or nothing when it is.
+   * Measures the page again once the story's wait hook ran, for a full-page capture with the growth on. When the
+   * viewport grew before the hook, sets the story's own viewport again, so a `min-height: 100vh` page doesn't keep its
+   * last growth, and lets the page react to it until its height settles, so a page sized by a `resize` handler doesn't
+   * keep it either. A viewport that didn't grow is still the story's own, so setting it again would change nothing and
+   * fire no `resize`: it's measured as it is. Then grows it to the page's height when the page is taller. A page the
+   * hook made shorter shrinks back, and one too tall to capture stays at the story's viewport. When it grew, lets two
+   * frames pass so the page reacts to the new size. Then checks the images and fonts again. Gives why the story isn't
+   * ready, or nothing when it is.
    */
   const regrowViewport = async (): Promise<BrokenStory | undefined> => {
     if (!growsViewport) {
@@ -1429,15 +1438,18 @@ async function captureOnPage(
     }
 
     step = 'regrow-viewport'
-    await page.setViewport(story.viewport)
 
-    const unsettled = await letPageReact('settle-after-reset')
+    if (grewBeforeHook) {
+      await page.setViewport(story.viewport)
 
-    if (unsettled !== undefined) {
-      return unsettled
+      const unsettled = await letPageReact('settle-after-reset')
+
+      if (unsettled !== undefined) {
+        return unsettled
+      }
+
+      step = 'regrow-viewport'
     }
-
-    step = 'regrow-viewport'
 
     const unreacted = (await page.growViewportToContent()) ? await letPageReact('frames-after-regrow') : undefined
 
