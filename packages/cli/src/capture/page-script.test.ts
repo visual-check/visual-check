@@ -9,6 +9,7 @@ import {
   assetsReadyExpression,
   endStateExpression,
   framesAfterGrowthExpression,
+  heightSettledExpression,
   pageInitScript,
   prepareCaptureExpression,
   readAssetsReadiness,
@@ -633,6 +634,7 @@ describe('the page script', () => {
     expect(page.run("Object.keys(globalThis).includes('__visualCheck')")).toBe(false)
     expect(page.run('Object.isFrozen(globalThis.__visualCheck)')).toBe(true)
     expect(page.run('typeof globalThis.__visualCheck.letFramesPass')).toBe('function')
+    expect(page.run('typeof globalThis.__visualCheck.letHeightSettle')).toBe('function')
     expect(page.run('typeof globalThis.__visualCheck.bringToEndState')).toBe('function')
     expect(page.run('typeof globalThis.__visualCheck.findRemoteContent')).toBe('function')
     expect(page.run('typeof globalThis.__visualCheck.prepareCapture')).toBe('function')
@@ -1074,6 +1076,123 @@ describe('the frames after the viewport grew', () => {
 
   it("gives script-missing in a page where the page script didn't run", async () => {
     expect(await blankPage().evaluate(framesAfterGrowthExpression(1000))).toEqual({ outcome: 'script-missing' })
+  })
+})
+
+describe("the page's height settling once the viewport was set again", () => {
+  /**
+   * Builds a fake page with frames whose document's scrolling element is as tall as `height` gives on each read.
+   */
+  const pageOfHeight = (height: () => number): FakePage =>
+    openPage({
+      requestAnimationFrame: new FakeFrames().requestFrame,
+      document: {
+        get scrollingElement() {
+          return { scrollHeight: height() }
+        },
+      },
+    })
+
+  /**
+   * Evaluates the settle expression in `page` with `timeoutMs`, and gives its answer and whether it settled yet.
+   */
+  const settle = (page: FakePage, timeoutMs = 10_000): { answer: Promise<unknown>; settled: () => boolean } => {
+    let settled = false
+    const answer = page.evaluate(heightSettledExpression(timeoutMs)).finally(() => {
+      settled = true
+    })
+
+    return { answer, settled: () => settled }
+  }
+
+  it('answers once two frames passed and the height then stayed the same for 200 ms', async () => {
+    const { answer, settled } = settle(pageOfHeight(() => 720))
+
+    await vi.advanceTimersByTimeAsync(250)
+    expect(settled()).toBe(false)
+    await vi.runAllTimersAsync()
+    expect(await answer).toEqual({ outcome: 'passed' })
+  })
+
+  it('waits for a debounced resize handler that shrinks the page, 200 ms past its change', async () => {
+    let height = 766
+
+    setTimeout(() => {
+      height = 720
+    }, 130)
+
+    const { answer, settled } = settle(pageOfHeight(() => height))
+
+    await vi.advanceTimersByTimeAsync(320)
+    expect(settled()).toBe(false)
+    await vi.runAllTimersAsync()
+    expect(await answer).toEqual({ outcome: 'passed' })
+  })
+
+  it('answers after about 1 s, as settled, when the height keeps changing', async () => {
+    let height = 720
+    const { answer, settled } = settle(pageOfHeight(() => (height += 1)))
+
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(settled()).toBe(false)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await answer).toEqual({ outcome: 'passed' })
+  })
+
+  it('times out at its time limit, rounded up to whole ms, when the height is still changing', async () => {
+    let height = 720
+    const { answer, settled } = settle(
+      pageOfHeight(() => (height += 1)),
+      499.2,
+    )
+
+    await vi.advanceTimersByTimeAsync(499)
+    expect(settled()).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await answer).toEqual({ outcome: 'timed-out' })
+  })
+
+  it('times out when no frame comes', async () => {
+    const page = openPage({ requestAnimationFrame: () => 0, document: { scrollingElement: { scrollHeight: 720 } } })
+    const { answer } = settle(page, 1000)
+
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(await answer).toEqual({ outcome: 'timed-out' })
+  })
+
+  it("settles in a page whose document it can't read, counting it 0 px tall", async () => {
+    const { answer } = settle(
+      pageOfHeight(() => {
+        throw new Error('No layout.')
+      }),
+    )
+
+    await vi.runAllTimersAsync()
+    expect(await answer).toEqual({ outcome: 'passed' })
+  })
+
+  it("keeps the browser's own frames and timers when the story replaced them", async () => {
+    const page = pageOfHeight(() => 720)
+
+    page.run('globalThis.requestAnimationFrame = () => 0')
+    page.run('globalThis.setTimeout = () => 0; globalThis.clearTimeout = () => undefined')
+
+    const { answer } = settle(page)
+
+    await vi.runAllTimersAsync()
+    expect(await answer).toEqual({ outcome: 'passed' })
+  })
+
+  it('leaves no timer behind once it settled', async () => {
+    const { answer } = settle(pageOfHeight(() => 720))
+
+    await vi.advanceTimersByTimeAsync(400)
+    expect(await answer).toEqual({ outcome: 'passed' })
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it("gives script-missing in a page where the page script didn't run", async () => {
+    expect(await blankPage().evaluate(heightSettledExpression(1000))).toEqual({ outcome: 'script-missing' })
   })
 })
 

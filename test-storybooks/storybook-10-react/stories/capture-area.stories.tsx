@@ -646,6 +646,107 @@ export const FullPageGrowsWhileWaiting: Story = {
 }
 
 /**
+ * How tall the loading block of the page sized by its `resize` handler is, in px: taller than the 720 px viewport, so
+ * the viewport grows to it before the `wait` hook.
+ */
+const resizedLoadingHeight = 1000
+
+/**
+ * How long the page sized by its `resize` handler waits after the last `resize` before it sizes itself again, in ms.
+ */
+const resizeDebounce = 100
+
+/**
+ * The viewport's height, as a page that sizes itself in JavaScript reads it: `window.innerHeight` when it renders, then
+ * again `resizeDebounce` ms after the last `resize`.
+ */
+function useDebouncedViewportHeight(): number {
+  const [height, setHeight] = useState(() => window.innerHeight)
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const resized = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => setHeight(window.innerHeight), resizeDebounce)
+    }
+
+    window.addEventListener('resize', resized)
+
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('resize', resized)
+    }
+  }, [])
+
+  return height
+}
+
+/**
+ * A page that shows a loading block 1000 px tall, then, `loadDelay` ms after it renders, a wizard step that fills the
+ * viewport: its height is the viewport's, read by a `resize` handler debounced by `resizeDebounce` ms, with its footer
+ * at its bottom.
+ */
+function SizedByResizeScene() {
+  const loaded = useLoaded()
+  const height = useDebouncedViewportHeight()
+
+  if (!loaded) {
+    return (
+      <div
+        style={{
+          boxSizing: 'border-box',
+          height: resizedLoadingHeight,
+          padding: 24,
+          background: '#e4e4e7',
+          fontFamily: 'sans-serif',
+          fontSize: 16,
+        }}
+      >
+        Loading
+      </div>
+    )
+  }
+
+  return (
+    <div
+      style={{
+        boxSizing: 'border-box',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        height,
+        padding: 24,
+        background: '#dbeafe',
+        fontFamily: 'sans-serif',
+        fontSize: 16,
+      }}
+    >
+      <span>Wizard step</span>
+      <span>Wizard footer</span>
+    </div>
+  )
+}
+
+/**
+ * Sets `element: null` and leaves the viewport's growth on, on a page whose 1000 px loading block becomes a wizard step
+ * sized to the viewport by a debounced `resize` handler while its `wait` hook waits for the footer. The viewport grows
+ * to the loading block before the hook, so the step first fills 1000 px. Once the hook ran, the story's viewport is set
+ * again and the page's height settles before it's measured, so the snapshot is 1280 × 720. Measured straight after
+ * the viewport was set again, before the handler answered, it was 1280 × 1000.
+ */
+export const FullPageSizedByResize: Story = {
+  parameters: {
+    ...visualCheck({
+      element: null,
+      wait: async ({ canvas }) => {
+        await canvas.findByText('Wizard footer', undefined, { timeout: loadTimeout })
+      },
+    }),
+  },
+  render: () => <SizedByResizeScene />,
+}
+
+/**
  * Inherits the meta's `element`, so the snapshot is the card's box alone, 320 × 160, though the card is 1500 px down
  * the page.
  */
