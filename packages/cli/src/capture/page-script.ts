@@ -1,7 +1,7 @@
 import { parkedByStorybookSource, storybookPageScript } from '../storybook/preview-script.js'
 import { consoleMessageFunction, keptConsoleMessageCharacters, keptConsoleMessages } from './driver/driver.js'
 import { endStateFunction } from './end-state.js'
-import { framesFunction } from './frames.js'
+import { framesFunction, heightSettleFunction } from './frames.js'
 import { type CapturePrepRequest, prepareCaptureFunction } from './prepare-capture.js'
 import { remoteContentFunction } from './remote-content.js'
 
@@ -14,7 +14,7 @@ const stateGlobal = '__visualCheck'
  * The script that runs at the start of every document of a page, before the page's own scripts, in every driver. Until
  * capture, it changes no styles except emptying Storybook 9.1 and 10's pause stylesheets. It reads the document only
  * once the story finished: in the Storybook adapter's part, in the wait for images and fonts, which also makes lazy
- * images eager, in the end state, in the remote content search and in the capture preparation, which paints the masks
+ * images eager, in the wait for the page's height to settle, in the end state, in the remote content search and in the capture preparation, which paints the masks
  * and hides the caret. It does only this, keeping its own state under one non-enumerable global:
  *
  * - wraps `Element.prototype.attachShadow` to record every shadow root it creates, closed ones included, in
@@ -41,10 +41,13 @@ const stateGlobal = '__visualCheck'
  *   decoded again. Then it forces layout, so the fonts the layout needs start loading, and waits for
  *   `document.fonts.ready`. One time limit covers both. A page without an API it uses, such as `document.fonts`, has
  *   nothing to wait for there;
- * - gives `letFramesPass`, which the frames expression calls once the viewport grew, and once it was set again after
+ * - gives `letFramesPass`, which the frames expression calls once the viewport grew, and once it grew again after
  *   the wait hook, so the page reacts to the new size before anything goes on: an `IntersectionObserver`, a
  *   `ResizeObserver` or a `resize` listener calls back, and the render it causes is done. It lets the frames pass as
  *   `framesFunction` says, within a time limit;
+ * - gives `letHeightSettle`, which the settle expression calls once the viewport was set again after the wait hook,
+ *   before the page is measured, so a page sized by a debounced `resize` handler has shrunk back first. It waits as
+ *   `heightSettleFunction` says, within a time limit;
  * - gives `bringToEndState`, which the end state expression calls at capture. It brings every animation in the
  *   document and in every shadow root to its end state, then freezes their videos, SVGs, inline or as CSS images, and
  *   GIFs, then brings the animations that freezing them started to their end state too, as `endStateFunction` says,
@@ -315,6 +318,22 @@ ${storybookPageScript};
     }
   }
 
+  // Letting the page's height settle, so it has reacted to a viewport set again before it's measured.
+
+  const heightSettledBefore = (${heightSettleFunction})({ setTimer, clearTimer, framesPassedBefore })
+
+  const letHeightSettle = async (timeoutMs) => {
+    let timer
+    const deadline = new Promise((resolve) => {
+      timer = setTimer(resolve, timeoutMs)
+    })
+    try {
+      return (await heightSettledBefore(deadline)) ? { outcome: 'passed' } : { outcome: 'timed-out' }
+    } finally {
+      clearTimer(timer)
+    }
+  }
+
   // The end state, brought about only at capture.
 
   const bringToEndState = (${endStateFunction})({
@@ -350,6 +369,7 @@ ${storybookPageScript};
       messages,
       waitForAssets,
       letFramesPass,
+      letHeightSettle,
       bringToEndState,
       findRemoteContent,
       prepareCapture,
@@ -427,8 +447,8 @@ export function assetsReadyExpression(timeoutMs: number): string {
 }
 
 /**
- * How many frames pass once the viewport grew, or was set again after the wait hook: the first runs the rendering
- * update that calls the page's observers back, the second paints what their render changed.
+ * How many frames pass once the viewport grew, or grew again after the wait hook: the first runs the rendering update
+ * that calls the page's observers back, the second paints what their render changed.
  */
 const framesAfterGrowth = 2
 
@@ -456,7 +476,7 @@ export type FramesPassed =
     }
 
 /**
- * Builds the expression that lets two frames pass in the page once the viewport grew, or was set again after the wait
+ * Builds the expression that lets two frames pass in the page once the viewport grew, or grew again after the wait
  * hook, so the page reacts to the new size, or gives up once `timeoutMs` passes, rounded up to whole ms. Its value is
  * the page's answer, which `readFramesPassed` reads.
  */
@@ -470,7 +490,22 @@ export function framesAfterGrowthExpression(timeoutMs: number): string {
 }
 
 /**
- * Reads the value the frames expression gave. Throws, quoting the value, when it's not an answer the page gives.
+ * Builds the expression that waits in the page, once the viewport was set again after the wait hook, until the page
+ * reacted to it and its height stayed the same for 200 ms, or for at most 1 s, or gives up once `timeoutMs` passes,
+ * rounded up to whole ms. Its value is the page's answer, which `readFramesPassed` reads: `passed` once the height
+ * settled or the second ran out.
+ */
+export function heightSettledExpression(timeoutMs: number): string {
+  const limit = Math.max(0, Math.ceil(timeoutMs))
+
+  return `(async () => {
+  const state = globalThis.${stateGlobal}
+  return state === undefined ? { outcome: 'script-missing' } : state.letHeightSettle(${limit})
+})()`
+}
+
+/**
+ * Reads the value the frames expression or the settle expression gave. Throws, quoting the value, when it's not an answer the page gives.
  */
 export function readFramesPassed(value: unknown): FramesPassed {
   const answer: Record<string, unknown> = typeof value === 'object' && value !== null ? { ...value } : {}

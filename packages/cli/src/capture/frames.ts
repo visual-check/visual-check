@@ -52,3 +52,73 @@ export const framesFunction = `(context) => {
     return true
   }
 }`
+
+/**
+ * How long, in ms, the page's height must stay the same once the viewport was set again after the wait hook before
+ * it's measured: longer than a typical debounced `resize` handler takes to answer, so the page's reaction lands first.
+ */
+const settleQuietMs = 200
+
+/**
+ * How long, in ms, the page's height is watched at most once the viewport was set again after the wait hook. A page
+ * whose height still changes then is measured as it is.
+ */
+const settleCapMs = 1000
+
+/**
+ * The source of a function, evaluated in the page as part of the page script, that gives `heightSettledBefore(deadline)`.
+ * It takes what the page script kept at document start: the browser's own `setTimer` and `clearTimer`, and the
+ * `framesPassedBefore` that `framesFunction` gives. `heightSettledBefore` lets two frames pass, so the page's observers
+ * and undebounced `resize` listeners react to the viewport, then reads the height of the document's scrolling element
+ * after each frame until it has stayed the same for 200 ms, or for at most 1 s, and resolves true. It resolves false as
+ * soon as `deadline`, a promise, settles first. A document it can't read counts as 0 px tall. It leaves no timer
+ * behind.
+ */
+export const heightSettleFunction = `(context) => {
+  const { setTimer, clearTimer, framesPassedBefore } = context
+
+  const heightOf = () => {
+    try {
+      const root = document.scrollingElement ?? document.documentElement
+      return root ? root.scrollHeight : 0
+    } catch {
+      return 0
+    }
+  }
+
+  return async (deadline) => {
+    if (!(await framesPassedBefore(2, deadline))) {
+      return false
+    }
+    let quiet = false
+    let capped = false
+    let quietTimer
+    const restartQuiet = () => {
+      clearTimer(quietTimer)
+      quietTimer = setTimer(() => {
+        quiet = true
+      }, ${settleQuietMs})
+    }
+    const capTimer = setTimer(() => {
+      capped = true
+    }, ${settleCapMs})
+    try {
+      let height = heightOf()
+      restartQuiet()
+      while (!quiet && !capped) {
+        if (!(await framesPassedBefore(1, deadline))) {
+          return false
+        }
+        const next = heightOf()
+        if (next !== height) {
+          height = next
+          restartQuiet()
+        }
+      }
+      return true
+    } finally {
+      clearTimer(quietTimer)
+      clearTimer(capTimer)
+    }
+  }
+}`
