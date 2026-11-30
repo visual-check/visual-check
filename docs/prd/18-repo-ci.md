@@ -24,6 +24,7 @@ This repo's CI checks the code, runs the built CLI against the repo's own small 
 | Lockstep versions    | Linux                | The three lockstep packages have one version, and `release-please-config.json` links exactly them, at the versions `.release-please-manifest.json` records, with the release PR title release-please reads back                                                                                     |
 
 - Every job runs Node 24, except the Node 22 job.
+- Jobs that run the browser in Docker pull the image the workspace's browser package names, by digest, when its tag is published with that digest. Otherwise, as on a browser package bump before its release, they build it from `packages/chromium`. So a PR depends on no apt snapshot or Chrome for Testing download.
 - The Windows runner's own Docker runs only Windows containers, and installing Docker Desktop hung the runner in about 1 job in 40, past every timeout. So no job installs it: the Windows skill script job runs the browser on the host, and the nightly Intel Mac job runs the skill script's container cases.
 - GitHub Actions sets `CI`. Steps that test local-only behaviour run with `CI` unset: the Setup job's `update`, the addon's end-to-end check, the affected-stories check and the skill refresh.
 

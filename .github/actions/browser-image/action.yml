@@ -1,0 +1,56 @@
+# Leaves the browser image the workspace's browser package names in the local Docker, under the name `name`. When the
+# package's tag is published with the digest it records, it pulls that image, which is what users run. Else, as on a
+# browser package bump before its release, it builds the image from packages/chromium. The Browser package workflow
+# checks a published tag's digest and tests a new version's images, so this never decides what is published.
+name: Browser image
+description: Pull the published browser image, or build it when the browser package's version isn't published.
+
+inputs:
+  arch:
+    description: The CPU architecture, amd64 or arm64.
+    default: amd64
+  name:
+    description: The local name to give the image.
+    default: visual-check-chromium:ci
+
+runs:
+  using: composite
+  steps:
+    - name: Pick pull or build
+      id: plan
+      shell: bash
+      env:
+        ARCH: ${{ inputs.arch }}
+      # The index names one image per architecture. Pulling that one image, rather than the index, leaves a local image
+      # that `docker save` can write with either image store.
+      run: |
+        tag=$(jq -er .image.tag packages/chromium/chromium.json)
+        digest=$(jq -er .image.digest packages/chromium/chromium.json)
+        index=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' 2> /dev/null) || true
+        if [[ $(jq -r '.digest // empty' <<< "$index") == "$digest" ]]; then
+          manifest=$(jq -er --arg arch "$ARCH" \
+            '.manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch) | .digest' <<< "$index")
+          echo "::notice::$tag is published with the recorded digest, so this pulls its $ARCH image."
+          echo "reference=${tag%:*}@$manifest" >> "$GITHUB_OUTPUT"
+        else
+          echo "::notice::$tag isn't published with the recorded digest, so this builds it."
+          echo "reference=" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Pull the browser image
+      if: steps.plan.outputs.reference != ''
+      shell: bash
+      env:
+        NAME: ${{ inputs.name }}
+        REFERENCE: ${{ steps.plan.outputs.reference }}
+      run: |
+        docker pull "$REFERENCE"
+        docker tag "$REFERENCE" "$NAME"
+    - name: Build the browser image
+      if: steps.plan.outputs.reference == ''
+      shell: bash
+      env:
+        ARCH: ${{ inputs.arch }}
+        NAME: ${{ inputs.name }}
+      run: |
+        docker buildx create --driver docker-container --use
+        packages/chromium/image/build.sh "$ARCH" --output "type=docker,name=$NAME"
