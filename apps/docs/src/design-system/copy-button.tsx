@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { copyText } from './copy-text'
+import type { PackageManagerText } from './package-manager'
 
 // How long the outcome of a copy shows.
 const noticeForMs = 2000
@@ -29,9 +31,10 @@ interface Notice {
  */
 interface CopyButtonProps {
   /**
-   * What the button copies: the code without its `$` prompts.
+   * What the button copies: the code without its `$` prompts. Given one text per package manager, it copies the
+   * reader's, the one `<html data-pm>` shows.
    */
-  text: string
+  text: PackageManagerText
   /**
    * The button's accessible name, such as "Copy the command". It starts with the visible "copy".
    */
@@ -39,7 +42,8 @@ interface CopyButtonProps {
 }
 
 /**
- * A code block's copy button (bundle.css › .vc-code__copy): copies `text`, then says "copied" for a moment, and
+ * A code block's copy button (bundle.css › .vc-code__copy): copies `text` (or the reader's package manager's form of
+ * it), then says "copied" for a moment, and
  * a polite live region tells screen readers how it went. The only script a code block needs.
  */
 export function CopyButton({ text, label }: CopyButtonProps) {
@@ -56,15 +60,7 @@ export function CopyButton({ text, label }: CopyButtonProps) {
   }, [notice])
 
   async function copy() {
-    // Without clipboard access (an insecure page, or the reader said no) the reader can still select the code.
-    let result: Notice['result']
-
-    try {
-      await navigator.clipboard.writeText(text)
-      result = 'copied'
-    } catch {
-      result = 'failed'
-    }
+    const result = await copyText(text, document.documentElement, navigator.clipboard)
 
     setNotice((previous) => ({ result, attempt: (previous?.attempt ?? 0) + 1 }))
   }

@@ -1,6 +1,13 @@
 import { type ReactNode, useId } from 'react'
 import { cn } from './class-names'
 import { CopyButton } from './copy-button'
+import {
+  type CommandAction,
+  commandFor,
+  commandsFor,
+  type PackageManagerText,
+  packageManagers,
+} from './package-manager'
 
 /**
  * A code block's props.
@@ -20,9 +27,10 @@ export interface CodeBlockProps {
    */
   title?: string
   /**
-   * What the copy button copies, without the `$` prompts. The button sits in the bar, so it needs a `title`.
+   * What the copy button copies, without the `$` prompts: one text, or one per package manager, of which it copies
+   * the reader's. The button sits in the bar, so it needs a `title`.
    */
-  copyText?: string
+  copyText?: PackageManagerText
   /**
    * The copy button's accessible name, "Copy the code" unless given. It starts with the visible "copy".
    */
@@ -147,5 +155,65 @@ export function InlineCode({
     <code className="rounded-sm border border-subtle bg-surface px-inline-code-pad-x py-inline-code-pad-y type-code-inline">
       {children}
     </code>
+  )
+}
+
+/**
+ * A command in every package manager's form, for inside a code block, inline code or a sentence. Each form is a span
+ * with `data-pm-variant`, and site.css shows only the one `<html data-pm>` names: npm, unless the reader chose another
+ * in a `PackageManagerTabs`. A scene types into these spans with `type(target, commandsFor(action))`.
+ * @public
+ */
+export function PackageManagerCommand({
+  action,
+  prompt,
+}: {
+  /**
+   * The command: `init`, `check` or `update`.
+   */
+  action: CommandAction
+  /**
+   * Puts the shell prompt before it, as in a terminal.
+   */
+  prompt?: boolean
+}) {
+  return packageManagers.map((packageManager) => (
+    <span key={packageManager} data-pm-variant={packageManager}>
+      {prompt ? <Prompt /> : null}
+      {commandFor(packageManager, action)}
+    </span>
+  ))
+}
+
+/**
+ * A command block's props.
+ * @public
+ */
+export interface CommandBlockProps extends Pick<CodeBlockProps, 'register' | 'id' | 'className'> {
+  /**
+   * The command: `init`, `check` or `update`.
+   */
+  action: CommandAction
+  /**
+   * The bar's title, such as "terminal".
+   */
+  title: string
+  /**
+   * The copy button's accessible name, "Copy the command" unless given. It starts with the visible "copy".
+   */
+  copyLabel?: string
+}
+
+/**
+ * A code block with one command in the reader's package manager's form (`PackageManagerCommand`), whose copy button
+ * copies the form that shows, without the prompt. Every form is in the HTML, so the block never changes size or
+ * flashes when the head script or the tabs pick one.
+ * @public
+ */
+export function CommandBlock({ action, title, copyLabel, ...block }: CommandBlockProps) {
+  return (
+    <CodeBlock title={title} copyText={commandsFor(action)} copyLabel={copyLabel ?? 'Copy the command'} {...block}>
+      <PackageManagerCommand prompt action={action} />
+    </CodeBlock>
   )
 }

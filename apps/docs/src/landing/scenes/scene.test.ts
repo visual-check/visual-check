@@ -366,6 +366,38 @@ describe('the timeline', () => {
     expect(command.childNodes).toHaveLength(1)
   })
 
+  it("types each package manager's form into its span at once", async () => {
+    const forms = { npm: fakeElement(), pnpm: fakeElement(), bun: fakeElement() }
+    const command = fakeElement()
+
+    for (const [variant, span] of Object.entries(forms)) {
+      command.found.set(`[data-pm-variant="${variant}"]`, span)
+    }
+
+    const { scene, timeline } = openScene()
+    const { controller } = control(scene, { '.command': command })
+
+    controller.play()
+    await vi.advanceTimersByTimeAsync(0)
+
+    const typed = timeline().type('.command', { npm: 'npm run a', pnpm: 'pnpm a', bun: 'bun run a' }, 10)
+
+    expect([forms.npm.textContent, forms.pnpm.textContent, forms.bun.textContent]).toEqual(['n', 'p', 'b'])
+    expect(forms.pnpm.attributes.has('data-typing')).toBe(true)
+    await vi.advanceTimersByTimeAsync(60)
+    expect([forms.npm.textContent, forms.pnpm.textContent]).toEqual(['npm run', 'pnpm a'])
+    await vi.advanceTimersByTimeAsync(100)
+    await typed
+
+    expect([forms.npm.textContent, forms.pnpm.textContent, forms.bun.textContent]).toEqual([
+      'npm run a',
+      'pnpm a',
+      'bun run a',
+    ])
+    expect(forms.pnpm.attributes.has('data-typing')).toBe(false)
+    await expect(timeline().type('.command', { yarn: 'yarn a' })).rejects.toThrow('no span for yarn')
+  })
+
   it('types at once while jumping to a later chapter', async () => {
     const command = fakeElement()
     const scene = defineScene({

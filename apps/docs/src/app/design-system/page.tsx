@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { Button, type ButtonProps, IconButton } from '@/design-system/button'
-import { CodeBlock, InlineCode, Prompt, Tone } from '@/design-system/code-block'
+import { CodeBlock, CommandBlock, InlineCode, PackageManagerCommand, Prompt, Tone } from '@/design-system/code-block'
 import {
   ArrowIcon,
   CheckIcon,
@@ -13,6 +13,7 @@ import {
   ThemeIcon,
 } from '@/design-system/icons'
 import { Logo } from '@/design-system/logo'
+import { PackageManagerTabs } from '@/design-system/package-manager-tabs'
 import { ColourBar, CropMarks, MarginNote, RegistrationMark } from '@/design-system/print-marks'
 import { BadgeRow, StatusBadge } from '@/design-system/status-badge'
 import { ThemeToggle } from '@/design-system/theme-toggle'
@@ -124,6 +125,26 @@ export default function DesignSystemPage() {
             <StateRow className={state.className} />
           </div>
         ))}
+      </Section>
+
+      <Section title="Package-manager tabs">
+        <PackageManagerTabs />
+        <div className="mt-4 grid items-start gap-6 md:grid-cols-2">
+          <CommandBlock register action="init" title="terminal" />
+          <div className="grid gap-4">
+            <CommandBlock action="check" title="Check every story" />
+            <CommandBlock action="update" title="Approve the changes" />
+          </div>
+        </div>
+        <p className="mt-6 type-body">
+          Run{' '}
+          <InlineCode>
+            <PackageManagerCommand action="check" />
+          </InlineCode>{' '}
+          before you push.
+        </p>
+        <Caption>a second picker follows the first</Caption>
+        <PackageManagerTabs />
       </Section>
 
       <Section title="StatusBadge">

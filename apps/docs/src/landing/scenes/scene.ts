@@ -52,9 +52,11 @@ export interface SceneTimeline {
   wait(ms: number): Promise<void>
   /**
    * Types the text at the end of the element, one character every `msPerChar`, into a Text node, with `data-typing`
-   * on the element meanwhile: site.css draws the caret as its end border, so nothing moves.
+   * on the element meanwhile: site.css draws the caret as its end border, so nothing moves. Given one text per package
+   * manager, such as `commandsFor('check')`, it types each into the element's `data-pm-variant` span for it at once
+   * (`PackageManagerCommand`), so the reader's package manager shows, and still does after they choose another.
    */
-  type(target: Element | string, text: string, msPerChar?: number): Promise<void>
+  type(target: Element | string, text: string | Readonly<Record<string, string>>, msPerChar?: number): Promise<void>
   /**
    * Appends the markup to the element and returns the last element it added.
    */
@@ -173,6 +175,41 @@ function appendText(element: Element, text: string) {
   } else {
     element.append(text)
   }
+}
+
+/**
+ * One element `type` types into, and its characters.
+ */
+interface TypingPart {
+  /**
+   * The element.
+   */
+  element: Element
+  /**
+   * The characters, by code point.
+   */
+  characters: string[]
+}
+
+/**
+ * What `type` types where: the text into the element, or each package manager's form into the element's span for it.
+ */
+function typingParts(element: Element, text: string | Readonly<Record<string, string>>): TypingPart[] {
+  if (typeof text === 'string') {
+    return [{ element, characters: [...text] }]
+  }
+
+  return Object.entries(text).map(([variant, form]) => {
+    const span = element.querySelector(`[data-pm-variant="${variant}"]`)
+
+    if (span === null) {
+      throw new Error(
+        `The element has no span for ${variant}: type a per-package-manager text into a PackageManagerCommand`,
+      )
+    }
+
+    return { element: span, characters: [...form] }
+  })
 }
 
 /**
@@ -354,21 +391,38 @@ export function createSceneController(
         check()
 
         const element = resolve(target)
+        const parts = typingParts(element, text)
 
         if (instant) {
-          appendText(element, text)
+          for (const part of parts) {
+            appendText(part.element, part.characters.join(''))
+          }
 
           return
         }
 
-        element.setAttribute('data-typing', '')
+        for (const part of parts) {
+          part.element.setAttribute('data-typing', '')
+        }
 
-        for (const character of text) {
-          appendText(element, character)
+        const length = Math.max(...parts.map((part) => part.characters.length))
+
+        for (let index = 0; index < length; index++) {
+          for (const { element: into, characters } of parts) {
+            const character = characters[index]
+
+            // A shorter form is done typing.
+            if (character !== undefined) {
+              appendText(into, character)
+            }
+          }
+
           await wait(msPerChar)
         }
 
-        element.removeAttribute('data-typing')
+        for (const part of parts) {
+          part.element.removeAttribute('data-typing')
+        }
       },
       add,
       async lines(parent, htmls, gapMs = lineGapMs) {

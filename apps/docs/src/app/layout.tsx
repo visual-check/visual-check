@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { preload } from 'react-dom'
+import { packageManagerScript } from '@/design-system/package-manager-script'
 import { ThemeProvider } from '@/design-system/theme-provider'
 import { motionScript } from '@/landing/scenes/motion-script'
 import { robotsMeta } from '@/site-metadata/indexing'
@@ -38,8 +39,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en-GB" suppressHydrationWarning>
       <head>
-        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a constant script that must run before the first paint. */}
-        <script dangerouslySetInnerHTML={{ __html: motionScript }} />
+        {/* Before the first paint: hide the demo scenes until they rewind, and show the reader's package manager. */}
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: constant scripts that must run before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: `${motionScript};${packageManagerScript}` }} />
       </head>
       <body>
         <a

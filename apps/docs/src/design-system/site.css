@@ -409,3 +409,16 @@ html[data-motion="play"] [data-scene-stage]:not([data-scene-claimed]) > * {
   border-inline-end: var(--size-underline-strong) solid var(--code-cyan);
   margin-inline-end: calc(-1 * var(--size-underline-strong));
 }
+
+/*
+ * Package-manager forms (package-manager.ts). A command is in the HTML once per package manager, each form with
+ * data-pm-variant, and only the one <html data-pm> names shows: npm when it is unset. The head script sets it from the
+ * reader's last choice before the first paint, so no command changes under the reader.
+ */
+html:not([data-pm]) [data-pm-variant]:not([data-pm-variant="npm"]),
+html[data-pm="npm"] [data-pm-variant]:not([data-pm-variant="npm"]),
+html[data-pm="pnpm"] [data-pm-variant]:not([data-pm-variant="pnpm"]),
+html[data-pm="yarn"] [data-pm-variant]:not([data-pm-variant="yarn"]),
+html[data-pm="bun"] [data-pm-variant]:not([data-pm-variant="bun"]) {
+  display: none;
+}
