@@ -1,9 +1,13 @@
 import { Button } from '@/design-system/button'
-import { cn } from '@/design-system/class-names'
-import { CodeBlock, Prompt } from '@/design-system/code-block'
-import { container } from '@/design-system/container'
-import { StatusBadge } from '@/design-system/status-badge'
-import { githubUrl } from '@/site-metadata/site'
+import { CodeBlock, CommandBlock, PackageManagerCommand, Tone } from '@/design-system/code-block'
+import { PackageManagerTabs } from '@/design-system/package-manager-tabs'
+import { textLink } from '@/design-system/text-link'
+import { ButtonPlates, ButtonPlatesCaption } from '@/landing/pictures/button-plates'
+import { SceneControls } from '@/landing/scenes/scene-controls'
+import { SceneStage } from '@/landing/scenes/scene-stage'
+import { Band } from './band'
+import { ciRun } from './ci-run'
+import { cliVersion } from './cli-version'
 
 /**
  * The id of the hero's install command. The header bar slides down once it has scrolled past.
@@ -11,112 +15,122 @@ import { githubUrl } from '@/site-metadata/site'
  */
 export const installCommandId = 'install'
 
-/**
- * The command that installs and sets up visual-check.
- */
-export const installCommand = 'npx @visual-check/cli init'
+const sceneStageId = 'hero-scene'
 
-const proofs = [
-  { figure: '10.8s', detail: '108 snapshots in CI' },
-  { figure: 'Same pixels', detail: 'On Mac, Linux and Windows' },
-  { figure: 'Free', detail: 'Open source, no account' },
+/**
+ * The Button story's change in the demo: the pixels that changed, and how many its tolerance allows. The plates, their
+ * caption and the example output all show it.
+ */
+const buttonChange = { changed: 312, allowed: 20 }
+
+/**
+ * A key to the plates' colours.
+ */
+const plateKey = [
+  { name: 'Baseline', swatch: 'bg-brand-cyan' },
+  { name: 'Snapshot', swatch: 'bg-brand-magenta' },
 ]
 
 /**
- * One plate of the art: the sample button's shape, in one plate's colour.
+ * The hero's demo, prototype F's proof: the key to the plates and the story's id, the plates as a scene that plays
+ * once, its controls, and a caption that says what changed.
  */
-function Plate({
-  className,
-}: {
-  /**
-   * The plate's colour, its label's colour and its position.
-   */
-  className: string
-}) {
-  return <span className={cn('block rounded-md px-8 py-4 type-h2 md:type-h1', className)}>Publish</span>
-}
-
-/**
- * The hero's art: a button printed twice, out of register. The cyan plate is its baseline, the magenta plate its
- * snapshot, and where they overlap the ink is solid, as in the logo. Static.
- */
-function PlatesArt() {
+function PlatesProof() {
   return (
-    <figure className="flex flex-col gap-6 rounded-lg border border-subtle bg-surface p-6 lg:col-start-2 lg:row-start-1">
-      <div className="flex flex-wrap gap-x-4 gap-y-2 text-muted type-label">
-        <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="size-3 bg-brand-cyan" />
-          baseline
+    <figure className="grid overflow-hidden rounded-lg border border-subtle bg-raised">
+      {/* The spaces keep the words apart in the text; the flex rows don't lay them out. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-muted type-label">
+        <span className="inline-flex flex-wrap gap-x-4 gap-y-2">
+          {plateKey.map((plate) => (
+            <span key={plate.name} className="inline-flex items-center gap-2 text-primary">
+              <span aria-hidden="true" className={`block size-colour-patch ${plate.swatch}`} />
+              {plate.name}{' '}
+            </span>
+          ))}
         </span>
-        <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="size-3 bg-brand-magenta" />
-          new
-        </span>
+        <span>components-button--default, shown at 3×</span>
       </div>
-      <div aria-hidden="true" className="grid flex-1 place-items-center py-6">
-        {/* Multiplied, the magenta plate turns the overlap to ink and its label to cyan, as in the logo. */}
-        <div className="relative isolate">
-          <Plate className="bg-brand-cyan text-transparent" />
-          <Plate className="absolute inset-0 translate-x-3 translate-y-3 bg-brand-magenta text-brand-paper mix-blend-multiply" />
-        </div>
-      </div>
-      <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-2 text-muted type-small">
-        <StatusBadge status="changed" />
-        312 pixels differ, 20 allowed
+      <SceneStage
+        id={sceneStageId}
+        label="The Button story's baseline, in cyan, and its snapshot, in magenta, printed on top of each other."
+      >
+        <ButtonPlates {...buttonChange} />
+      </SceneStage>
+      <SceneControls scene="hero" stage={sceneStageId} chapters={['print', 'change', 'count']} className="px-4 py-3" />
+      <figcaption className="max-w-measure px-4 pb-4 text-muted type-small">
+        <ButtonPlatesCaption {...buttonChange} />
       </figcaption>
     </figure>
   )
 }
 
 /**
- * The first screen: what visual-check is, the install command, and proof.
+ * What a run of the check script prints when two stories differ, under the plates, from the CLI this site documents.
+ */
+function ExampleOutput() {
+  return (
+    <CodeBlock title={<PackageManagerCommand action="check" />} note="Example output" className="mt-4">
+      <Tone tone="comment">{`visual-check ${cliVersion()} · test · 108 snapshots · 4 workers\n`}</Tone>
+      <Tone tone="keyword">✗</Tone>
+      {' web  components-button--default  '}
+      <Tone tone="keyword">{`differs: ${buttonChange.changed} differ, ${buttonChange.allowed} allowed`}</Tone>
+      {'\n'}
+      <Tone tone="keyword">✗</Tone>
+      {' web  components-modal--default  mobile  '}
+      <Tone tone="keyword">differs: 1904 differ, 80 allowed (20 at scale 2)</Tone>
+      {'\n106 passed · '}
+      <Tone tone="keyword">2 differs</Tone>
+      {' · 11.4s\n'}
+      <Tone tone="comment">Report: .visual-check/report/report.json</Tone>
+    </CodeBlock>
+  )
+}
+
+/**
+ * The first screen, prototype F's hero: the headline, what visual-check is, the install command in the reader's
+ * package manager, and the plates demo over a run's output.
  * @public
  */
 export function Hero() {
   return (
-    <section aria-labelledby="hero-title" className="bg-page pt-6 pb-12 md:pt-12 md:pb-24">
-      <div className={container}>
-        {/* The eyebrow is part of the heading, so the heading names the product's category too. */}
-        <h1 id="hero-title">
-          <span className="block text-magenta type-label">Visual regression testing for Storybook</span>{' '}
-          <span className="mt-3 block text-balance type-h1 md:type-display">
-            See the UI changes code review misses.
-          </span>
-        </h1>
-        <div className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-2 lg:gap-y-12">
-          <div className="min-w-0">
-            <p className="text-muted type-body-lg">visual-check snapshots every story and shows what changed.</p>
-            <CodeBlock
+    <Band
+      hero
+      marks
+      id="hero"
+      tone="page"
+      title="Proof every story before it ships."
+      lead="visual-check is a free, open-source library for visual regression testing of Storybook."
+    >
+      <div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:gap-x-16">
+        <div className="grid min-w-0 content-start gap-6 lg:flex-5">
+          <p className="max-w-measure text-pretty type-body-lg">
+            A one-line change to a shared component can move dozens of stories, and code review shows only the code.
+            visual-check snapshots every story and shows exactly what moved.
+          </p>
+          <div className="grid gap-3">
+            <PackageManagerTabs />
+            <CommandBlock
               register
+              action="init"
               id={installCommandId}
-              title="Set up in one command"
-              copyText={installCommand}
-              copyLabel="Copy the command"
-              className="mt-6"
-            >
-              <Prompt />
-              {installCommand}
-            </CodeBlock>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button asChild arrow variant="accent" size="lg">
-                <a href="/docs/getting-started">Get started</a>
-              </Button>
-              <Button asChild variant="secondary" size="lg">
-                <a href={githubUrl}>View on GitHub</a>
-              </Button>
-            </div>
+              title="Run once to set up visual-check in your repo."
+              typeStyle="command"
+            />
           </div>
-          <dl className="grid grid-cols-3 gap-4 border-subtle border-t pt-6 md:gap-8 lg:col-span-2">
-            {proofs.map((proof) => (
-              <div key={proof.figure}>
-                <dt className="type-h3 md:type-h2">{proof.figure}</dt>
-                <dd className="mt-1 text-muted type-small">{proof.detail}</dd>
-              </div>
-            ))}
-          </dl>
-          <PlatesArt />
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+            <Button asChild arrow variant="accent" size="lg">
+              <a href="/docs/getting-started">Get started</a>
+            </Button>
+            <a href={ciRun.url} className={textLink}>
+              See a real CI run
+            </a>
+          </div>
+        </div>
+        <div className="grid min-w-0 lg:flex-7">
+          <PlatesProof />
+          <ExampleOutput />
         </div>
       </div>
-    </section>
+    </Band>
   )
 }

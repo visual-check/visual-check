@@ -281,11 +281,23 @@ describe.each(pages)('the prerendered $path page', (page) => {
 describe('the prerendered home page', () => {
   const html = readBuilt('server/app/index.html')
 
-  // The eyebrow is part of the h1, so the heading carries the phrase people search for.
-  it('names what visual-check is in its h1', () => {
-    expect(elements(html, 'h1').map((heading) => textOf(heading.inner))).toEqual([
-      'Visual regression testing for Storybook See the UI changes code review misses.',
-    ])
+  // The phrase people search for is in the title, the description and the sentence under the h1.
+  it('has the headline as its h1, and says what visual-check is in the paragraph right after it', () => {
+    const lead = /<\/h1>\s*<p\b[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1]
+
+    expect(elements(html, 'h1').map((heading) => textOf(heading.inner))).toEqual(['Proof every story before it ships.'])
+    expect(textOf(lead ?? '')).toBe(
+      'visual-check is a free, open-source library for visual regression testing of Storybook.',
+    )
+  })
+
+  // Production deploys only from release commits, so the example output names the CLI on npm.
+  it("prints the CLI's own version in the hero's example output", () => {
+    const cli = JSON.parse(readFileSync(new URL('../../../packages/cli/package.json', import.meta.url), 'utf8')) as {
+      version: string
+    }
+
+    expect(textOf(html)).toContain(`visual-check ${cli.version} · test · 108 snapshots · 4 workers`)
   })
 
   it('has the sections the header links to, and the install command it watches', () => {

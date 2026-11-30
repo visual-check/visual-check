@@ -16,6 +16,7 @@ import { Logo } from '@/design-system/logo'
 import { PackageManagerTabs } from '@/design-system/package-manager-tabs'
 import { ColourBar, CropMarks, MarginNote, RegistrationMark } from '@/design-system/print-marks'
 import { BadgeRow, StatusBadge } from '@/design-system/status-badge'
+import { textLink } from '@/design-system/text-link'
 import { ThemeToggle } from '@/design-system/theme-toggle'
 import { SampleTerminal } from '@/landing/scenes/sample-terminal'
 
@@ -203,6 +204,31 @@ export default function DesignSystemPage() {
           <Prompt />
           npx @visual-check/cli init
         </CodeBlock>
+        <Caption>command type, and a note in the bar</Caption>
+        <div className="grid items-start gap-6 md:grid-cols-2">
+          <CommandBlock
+            register
+            action="init"
+            title="Run once to set up visual-check in your repo."
+            typeStyle="command"
+          />
+          <CodeBlock title={<PackageManagerCommand action="check" />} note="Example output">
+            {'106 passed · '}
+            <Tone tone="keyword">2 differs</Tone>
+            {' · 11.4s'}
+          </CodeBlock>
+        </div>
+      </Section>
+
+      <Section title="Link">
+        <Row>
+          <a href="#main" className={textLink}>
+            See a real CI run
+          </a>
+          <a href="#main" className={`${textLink} is-hover`}>
+            is-hover
+          </a>
+        </Row>
       </Section>
 
       <Section title="PrintMarks">

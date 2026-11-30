@@ -9,6 +9,7 @@ export type SceneLoader = () => Promise<{ default: Scene }>
  * Every scene on the site, by name. The island loads one only when its stage nears the viewport.
  */
 export const sceneLoaders = {
+  hero: () => import('./hero-scene'),
   'sample-terminal': () => import('./sample-scene'),
 } satisfies Record<string, SceneLoader>
 

@@ -34,7 +34,7 @@ export interface SceneStageProps {
  */
 export function SceneStage({ id, label, children, className }: SceneStageProps) {
   return (
-    <figure id={id} aria-label={label} data-scene-stage="" data-ui="" className={className}>
+    <figure id={id} aria-label={label} data-scene-stage="" className={className}>
       {children}
     </figure>
   )

@@ -167,6 +167,10 @@
   --inset-nav-link-pad-x: var(--size-nav-link-pad-x);
   --inset-nav-underline-inset: var(--size-nav-underline-inset);
   --height-underline-strong: var(--size-underline-strong);
+  /* Text links: decoration-underline at rest, decoration-underline-strong on hover, underline-offset-underline. */
+  --text-decoration-thickness-underline: var(--size-underline);
+  --text-decoration-thickness-underline-strong: var(--size-underline-strong);
+  --text-underline-offset-underline: var(--size-underline-offset);
   /* The arrow's hover nudge: translate-x-register. */
   --translate-register: var(--size-register);
   /*

@@ -30,6 +30,7 @@ The site is built only from the visual-check design system. Its brand book, the 
 - Components render on the server. A client island holds only behaviour, such as `copy-button.tsx` and `theme-switch.tsx`. A `'use client'` file may hold plain class strings but never imports `cn`, `cva` or Slot, so they never reach the browser: a server component wraps the island to give it its look.
 - A component the design system lacks is designed there first.
 - A command that differs by package manager comes from `commandFor` in `package-manager.ts`, never typed out: `CommandBlock` for a block, `PackageManagerCommand` inside inline code or a sentence. Every form is in the HTML, and site.css shows the one `<html data-pm>` names, npm by default. `PackageManagerTabs`, a radio group that looks like tabs, changes it for the whole page and remembers it; the head script restores it before the first paint. A demo scene types a command with `type(target, commandsFor(action))` into a `PackageManagerCommand`.
+- A link that reads as words, such as "See a real CI run", takes `textLink` from `text-link.ts` (bundle.css › .vc-link).
 - The landing page's ornament is the design system's PrintMarks, in `print-marks.tsx`: `CropMarks`, `RegistrationMark`, `ColourBar` and `MarginNote`. The marks are `aria-hidden`, never coloured or animated, and never on docs pages; a margin note's number and caption are real text. `CropMarks` marks the corners of the `relative` box it sits in, so give it the content's width, not the full bleed: a `Band` with `marks` does. Their sizes are mapped, phones first: `w-crop-mark-sm md:w-crop-mark`, `right-crop-gap-sm md:right-crop-gap`, `size-reg-mark`, `size-colour-patch`, `pl-note-indent`, `w-note-leader`, `top-note-leader-top`. Their hairlines are `border-t` and `border-l` in the mark's `text-muted`.
 
 ## Pictures
@@ -38,6 +39,7 @@ The site is built only from the visual-check design system. Its brand book, the 
 - Pictures live in `src/landing/pictures/`. They may use literal values copied from prototype F (`landing/f.html` on the `prototype/docs-site` branch): the token check skips that folder, and only that folder.
 - visual-check's own parts inside a picture still use tokens and the design-system components: status badges, code blocks and terminal output, buttons, diff lines.
 - A picture's root carries `data-ui`, the taste-skill's mark for a UI fragment, and real text or an `aria-label`.
+- A picture whose layout or states need more than utilities keeps its CSS in a module beside it, such as `button-plates.module.css`. A scene changes it through data attributes, such as `data-shown`, never through its class names.
 - Nothing outside `src/landing/pictures/` imports a value from it.
 
 ## Pages

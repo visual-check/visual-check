@@ -23,9 +23,14 @@ export interface CodeBlockProps {
    */
   register?: boolean
   /**
-   * The bar's title, which names the block: `terminal` or a file name. No bar without it.
+   * The bar's title, which names the block: `terminal`, a file name, or a command such as a `PackageManagerCommand`
+   * over its output. No bar without it.
    */
-  title?: string
+  title?: ReactNode
+  /**
+   * Words at the right of the bar, such as "Example output", for a block without a copy button.
+   */
+  note?: string
   /**
    * What the copy button copies, without the `$` prompts: one text, or one per package manager, of which it copies
    * the reader's. The button sits in the bar, so it needs a `title`.
@@ -36,6 +41,11 @@ export interface CodeBlockProps {
    */
   copyLabel?: string
   /**
+   * The code's type style: `code` unless given, `command` for the install command in the landing page's hero and
+   * `command-lg` for the one in its last call.
+   */
+  typeStyle?: keyof typeof typeStyles
+  /**
    * The block's id, such as the hero command's, which the site header watches.
    */
   id?: string
@@ -45,18 +55,26 @@ export interface CodeBlockProps {
   className?: string
 }
 
+const typeStyles = {
+  code: 'type-code',
+  command: 'type-command',
+  'command-lg': 'type-command-lg',
+} as const
+
 /**
  * The system's code block (bundle.css › .vc-code): terminal commands or a file excerpt on `code-bg` in both
  * themes, with a bar for the title and the copy button. Long lines scroll inside it, never widening the grid or
- * flex row it sits in, and the scrolling area takes focus so a keyboard can scroll it.
+ * flex row it sits in, and the scrolling area takes focus so a keyboard can scroll it. It carries `data-ui`, the
+ * taste-skill's mark for a product fragment, whose dense type is the product's own.
  * @public
  */
-export function CodeBlock({ children, register, title, id, className, ...copy }: CodeBlockProps) {
+export function CodeBlock({ children, register, title, typeStyle = 'code', id, className, ...bar }: CodeBlockProps) {
   const titleId = useId()
 
   return (
     <figure
       id={id}
+      data-ui=""
       aria-labelledby={title === undefined ? undefined : titleId}
       className={cn(
         'overflow-hidden rounded-lg border border-code-bg bg-code text-code dark:border-subtle',
@@ -64,10 +82,10 @@ export function CodeBlock({ children, register, title, id, className, ...copy }:
         className,
       )}
     >
-      {title === undefined ? null : <CodeBar title={title} titleId={titleId} {...copy} />}
+      {title === undefined ? null : <CodeBar title={title} titleId={titleId} {...bar} />}
       {/* The block clips its corners, so the focus ring is drawn inside the scrolling area. */}
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling area must take focus, so a keyboard can scroll it. */}
-      <pre tabIndex={0} className="overflow-x-auto p-4 type-code focus-visible:-outline-offset-2">
+      <pre tabIndex={0} className={cn('overflow-x-auto p-4 focus-visible:-outline-offset-2', typeStyles[typeStyle])}>
         {children}
       </pre>
     </figure>
@@ -77,11 +95,11 @@ export function CodeBlock({ children, register, title, id, className, ...copy }:
 /**
  * The bar's props.
  */
-interface CodeBarProps extends Pick<CodeBlockProps, 'copyText' | 'copyLabel'> {
+interface CodeBarProps extends Pick<CodeBlockProps, 'note' | 'copyText' | 'copyLabel'> {
   /**
    * The block's title.
    */
-  title: string
+  title: ReactNode
   /**
    * The title's id, which names the figure. Only the title: the copy button stays out of the name.
    */
@@ -89,12 +107,13 @@ interface CodeBarProps extends Pick<CodeBlockProps, 'copyText' | 'copyLabel'> {
 }
 
 /**
- * The bar over the code: the title and the copy button.
+ * The bar over the code: the title, then the note and the copy button.
  */
-function CodeBar({ title, titleId, copyText, copyLabel }: CodeBarProps) {
+function CodeBar({ title, titleId, note, copyText, copyLabel }: CodeBarProps) {
   return (
-    <div className="flex items-center justify-between border-code border-b px-4 py-2 text-code-muted type-label">
+    <div className="flex items-center justify-between gap-4 border-code border-b px-4 py-2 text-code-muted type-label">
       <span id={titleId}>{title}</span>
+      {note === undefined ? null : <span>{note}</span>}
       {copyText === undefined ? null : <CopyButton text={copyText} label={copyLabel ?? 'Copy the code'} />}
     </div>
   )
@@ -189,7 +208,7 @@ export function PackageManagerCommand({
  * A command block's props.
  * @public
  */
-export interface CommandBlockProps extends Pick<CodeBlockProps, 'register' | 'id' | 'className'> {
+export interface CommandBlockProps extends Pick<CodeBlockProps, 'register' | 'typeStyle' | 'id' | 'className'> {
   /**
    * The command: `init`, `check` or `update`.
    */

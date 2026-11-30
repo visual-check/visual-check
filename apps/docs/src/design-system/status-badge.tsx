@@ -59,8 +59,8 @@ export function StatusBadge({ status, count, children, className }: StatusBadgeP
       <span aria-hidden="true" className="w-badge-glyph text-center font-bold">
         {glyph}
       </span>
+      {/* A flex container drops these spaces from the layout, but the text reads "≠ 3 changed", not "≠3changed". */}{' '}
       {count === undefined ? null : <span className="font-bold tabular-nums">{count}</span>}
-      {/* A flex container drops this space from the layout, but screen readers hear "412 passed", not "412passed". */}
       {count === undefined ? null : ' '}
       {children ?? word}
     </span>
