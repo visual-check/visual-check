@@ -1,0 +1,38 @@
+/*
+ * The terminal demo (f.html › .d-term), inside the design system's code block. The output is at least F's 380 pixels
+ * tall with the block's `space-4` padding, so the stage keeps its height while the lines print. Lines the scene hasn't
+ * printed yet are hidden in place.
+ */
+.lines {
+  position: relative;
+  display: block;
+  min-height: calc(380px - 2 * var(--space-4));
+}
+
+.lines > [data-pending] {
+  visibility: hidden;
+}
+
+/*
+ * The live reporter's spinner line. It prints under the header, and each failure prints above it, so it moves down a
+ * line per failure: by transform, so nothing shifts the layout. At rest it is gone, as when the run ends.
+ */
+.spinner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  transform: translateY(200%);
+}
+
+.spinner:not([data-spinning]) {
+  visibility: hidden;
+}
+
+.spinner[data-printed="1"] {
+  transform: translateY(300%);
+}
+
+.spinner[data-printed="2"] {
+  transform: translateY(400%);
+}

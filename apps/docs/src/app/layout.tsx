@@ -4,6 +4,7 @@ import { preload } from 'react-dom'
 import { packageManagerScript } from '@/design-system/package-manager-script'
 import { ThemeProvider } from '@/design-system/theme-provider'
 import { motionScript } from '@/landing/scenes/motion-script'
+import { tabsScript } from '@/landing/tabs-script'
 import { robotsMeta } from '@/site-metadata/indexing'
 import { siteDescription, siteName, siteTitle, siteUrl } from '@/site-metadata/site'
 import '@/design-system/site.css'
@@ -39,9 +40,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en-GB" suppressHydrationWarning>
       <head>
-        {/* Before the first paint: hide the demo scenes until they rewind, and show the reader's package manager. */}
+        {/* Before the first paint: hide the demo scenes until they rewind, show one tab panel at a time, and show the
+        reader's package manager. */}
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: constant scripts that must run before the first paint. */}
-        <script dangerouslySetInnerHTML={{ __html: `${motionScript};${packageManagerScript}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `${motionScript};${tabsScript};${packageManagerScript}` }} />
       </head>
       <body>
         <a

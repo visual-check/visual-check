@@ -1,10 +1,11 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineScene } from './define-scene'
 import type { Scene, SceneSnapshot } from './scene'
 import * as timeline from './scene'
 import type { StageView } from './scene-autoplay'
 import { attachScene, type SceneHost, type SceneStatus } from './scene-runtime'
-import { fakeElement, fakeStage } from './stage.fixture'
+import { stageWith } from './stage.fixture'
 
 const endMarkup = '<p>end state</p>'
 
@@ -67,17 +68,17 @@ interface Setup {
    */
   now?: number
   /**
-   * Elements in the stage, by selector.
+   * The stage's markup, the server's end state.
    */
-  elements?: Record<string, ReturnType<typeof fakeElement>>
+  markup?: string
 }
 
 /**
- * Attaches a scene to a fake stage on a fake page, and gives the test the fakes.
+ * Attaches a scene to a stage on a page with a fake viewport and timers, and gives the test the stage and the fakes.
  */
 function attach(setup: Setup = {}) {
-  const { fake, stage } = fakeStage(endMarkup, setup.elements)
-  const root = fakeElement()
+  const { stage, markupWrites } = stageWith(setup.markup ?? endMarkup)
+  const root = document.createElement('html')
 
   if (setup.motion !== null) {
     root.setAttribute('data-motion', setup.motion ?? 'play')
@@ -85,7 +86,7 @@ function attach(setup: Setup = {}) {
 
   const observers: { onViews: (views: StageView[]) => void; options: IntersectionObserverInit; stopped: boolean }[] = []
   const host: SceneHost = {
-    root: root as unknown as SceneHost['root'],
+    root,
     reducedMotion: setup.reducedMotion ?? false,
     development: true,
     observe(_stage, onViews, options) {
@@ -113,11 +114,12 @@ function attach(setup: Setup = {}) {
     onStatus: (status) => statuses.push(status),
   })
   const [near, inView] = observers
-  const claimed = () => fake.attributes.has('data-scene-claimed')
+  const claimed = () => stage.hasAttribute('data-scene-claimed')
 
   return {
     attached,
-    fake,
+    stage,
+    markupWrites,
     root,
     host,
     script,
@@ -321,24 +323,77 @@ describe('attachScene', () => {
   })
 
   it('gives the stage back as the server rendered it when disposed mid-run', async () => {
-    const { script, attached, claimed, fake, nearViewport, see } = attach()
+    const { script, attached, claimed, stage, markupWrites, nearViewport, see } = attach()
 
     nearViewport()
     script.arrive(loggingScene([]))
     await vi.advanceTimersByTimeAsync(0)
     see(400)
     await vi.advanceTimersByTimeAsync(50)
-    expect(fake.attributes.get('aria-busy')).toBe('true')
+    expect(stage.getAttribute('aria-busy')).toBe('true')
 
     attached.dispose()
 
     expect(claimed()).toBe(false)
-    expect(fake.attributes.has('aria-busy')).toBe(false)
-    expect(fake.markupWrites).toEqual([endMarkup])
+    expect(stage.hasAttribute('aria-busy')).toBe(false)
+    expect(markupWrites).toEqual([endMarkup])
+  })
+
+  it("plays a hidden tab panel's stage only once it shows, even when its script arrives while it hides again", async () => {
+    const log: string[] = []
+    const { script, claimed, nearViewport, see, snapshots } = attach({ inViewport: false })
+    const playback = () => snapshots.at(-1)?.playback
+
+    // A hidden panel's stage has no box, so the observers find it out of view, and its script waits.
+    see(0)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(script.load).not.toHaveBeenCalled()
+    expect(claimed()).toBe(false)
+
+    // Its tab is selected: the stage shows near the viewport, and its script starts loading.
+    nearViewport()
+    expect(script.load).toHaveBeenCalledTimes(1)
+
+    // Another tab is selected before the script arrives: the stage is hidden again when it does.
+    see(0)
+    script.arrive(
+      defineScene({
+        reset: () => log.push('reset'),
+        async run(t) {
+          t.chapter(0)
+          await t.wait(1000)
+          log.push('end')
+        },
+      }),
+    )
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(claimed()).toBe(true)
+    expect(log).toEqual(['reset'])
+    expect(snapshots).toEqual([])
+
+    // Its tab again: the scene plays.
+    see(400)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(playback()).toBe('playing')
+
+    // Another tab mid-play: the scene holds where it is.
+    see(0)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(playback()).toBe('paused')
+    expect(log).toEqual(['reset'])
+
+    // Its tab again: the scene carries on to the end, and never plays again on its own.
+    see(400)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(playback()).toBe('ended')
+    see(0)
+    see(400)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(log).toEqual(['reset', 'end'])
   })
 
   it('warns in development about a stage that holds interactive elements', () => {
-    const { host } = attach({ elements: { 'button, input, select, textarea, [contenteditable]': fakeElement() } })
+    const { host } = attach({ markup: '<p>end state <button type="button">Copy</button></p>' })
 
     expect(host.warn).toHaveBeenCalledWith(expect.stringContaining('interactive elements'))
   })

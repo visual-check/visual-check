@@ -10,6 +10,9 @@ export type SceneLoader = () => Promise<{ default: Scene }>
  */
 export const sceneLoaders = {
   hero: () => import('./hero-scene'),
+  terminal: () => import('./terminal-scene'),
+  storybook: () => import('./storybook-scene'),
+  'pull-request': () => import('./pull-request-scene'),
   'sample-terminal': () => import('./sample-scene'),
 } satisfies Record<string, SceneLoader>
 

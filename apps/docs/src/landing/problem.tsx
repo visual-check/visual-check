@@ -1,6 +1,7 @@
 import { CodeReviewPanel, VisualCheckPanel } from '@/landing/pictures/review-panels'
 import { Band } from './band'
 import { buttonChange } from './button-change'
+import { exampleRun } from './example-run'
 
 /**
  * What code review misses, and what other tools get wrong, in the reader's words.
@@ -47,7 +48,12 @@ export function Problem() {
     <Band id="problem" tone="surface" title="Code review can't show what changed on screen" intro={<ProblemIntro />}>
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:gap-y-0">
         <CodeReviewPanel padding={buttonChange.padding} className="min-w-0 lg:col-span-5" />
-        <VisualCheckPanel button={buttonChange.button} modal={buttonChange.modal} className="min-w-0 lg:col-span-7" />
+        <VisualCheckPanel
+          button={buttonChange.button}
+          modal={buttonChange.modal}
+          passed={exampleRun().passed}
+          className="min-w-0 lg:col-span-7"
+        />
       </div>
     </Band>
   )

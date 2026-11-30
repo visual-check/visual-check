@@ -1,0 +1,153 @@
+/*
+ * The checkout card story, prototype F's (f.html › .d-sb), in its values. It is the user's app: its colours stay the
+ * same in both site themes, and it is laid out in capture pixels (1em = 16), so the frame around it scales it by
+ * setting its font size.
+ */
+.story {
+  --canvas: #f4f4f5;
+  --card: #ffffff;
+  --line: #e4e4e7;
+  --line-firm: #c4c4cc;
+  --ink: #18181b;
+  --muted: #71717a;
+  --pay: #18181b;
+  --on-pay: #fafafa;
+  padding: 1.5em;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1em;
+  line-height: 1.5em;
+}
+
+.card {
+  padding: 1.25em 1.25em 1.125em;
+  border: 0.0625em solid var(--line);
+  border-radius: 0.75em;
+  background: var(--card);
+}
+
+/* The change: a firmer, thicker outline, the padding taking up the difference. */
+.snapshot .card {
+  border-width: 0.125em;
+  border-color: var(--line-firm);
+  padding: 1.1875em 1.1875em 1.0625em;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.625em;
+}
+
+.title {
+  font-weight: 700;
+  font-size: 1.125em;
+}
+
+.count {
+  font-size: 0.875em;
+  color: var(--muted);
+}
+
+.items {
+  margin: 0;
+  padding: 0 0 0.625em;
+  list-style: none;
+  border-bottom: 0.0625em solid var(--line);
+}
+
+.items > li,
+.sums > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.1875em 0;
+  font-size: 0.9375em;
+}
+
+.sums {
+  display: block;
+  padding-top: 0.5em;
+}
+
+.sums > span {
+  color: var(--muted);
+}
+
+.sums > .total {
+  padding-top: 0.375em;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 1.0625em;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin-top: 1em;
+}
+
+.pay {
+  position: relative;
+  display: inline-block;
+  padding: 0.625em 1em;
+  border-radius: 0.5em;
+  background: var(--pay);
+  color: var(--on-pay);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* The change: a wider pay button. */
+.snapshot .pay {
+  padding-inline: 1.75em;
+}
+
+.edit {
+  font-size: 0.9375em;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.note {
+  margin: 0.75em 0 0;
+  font-size: 0.8125em;
+  color: var(--muted);
+}
+
+/*
+ * A visual diff layer: everything clear except the pixels that differ, in the visual diff's magenta. The snapshot's
+ * layer adds its firmer outline and the part of its pay button wider than the baseline's.
+ */
+.diff {
+  --canvas: transparent;
+  --card: transparent;
+  --line: transparent;
+  --line-firm: transparent;
+  --ink: transparent;
+  --muted: transparent;
+  --pay: transparent;
+  --on-pay: var(--brand-magenta);
+}
+
+.diff .edit {
+  color: var(--brand-magenta);
+}
+
+.diff.snapshot .card {
+  border-color: var(--brand-magenta);
+}
+
+.diff.snapshot .pay::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 1.5em;
+  border-radius: 0 0.5em 0.5em 0;
+  background: var(--brand-magenta);
+}

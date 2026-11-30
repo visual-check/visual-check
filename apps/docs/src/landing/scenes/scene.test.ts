@@ -1,7 +1,8 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineScene } from './define-scene'
 import { createSceneController, type Scene, type SceneSnapshot, type SceneTimeline } from './scene'
-import { type FakeElement, fakeElement, fakeOf, fakeStage } from './stage.fixture'
+import { stageWith } from './stage.fixture'
 
 const endMarkup = '<p>end state</p>'
 
@@ -28,14 +29,14 @@ function threeChapters(log: string[]): Scene {
 }
 
 /**
- * A controller on a fake stage, with every snapshot it reported.
+ * A controller on a stage holding the markup, with every snapshot it reported.
  */
-function control(scene: Scene, elements: Record<string, FakeElement> = {}) {
-  const { fake, stage } = fakeStage(endMarkup, elements)
+function control(scene: Scene, markup = endMarkup) {
+  const { stage, markupWrites } = stageWith(markup)
   const snapshots: SceneSnapshot[] = []
   const controller = createSceneController(stage, scene, (snapshot) => snapshots.push(snapshot))
 
-  return { fake, controller, snapshots }
+  return { stage, markupWrites, controller, snapshots }
 }
 
 /**
@@ -80,23 +81,23 @@ afterEach(() => {
 describe('createSceneController', () => {
   it('leaves the end state alone until asked to play, as under reduced motion', async () => {
     const log: string[] = []
-    const { fake, controller, snapshots } = control(threeChapters(log))
+    const { markupWrites, controller, snapshots } = control(threeChapters(log))
 
     await vi.advanceTimersByTimeAsync(5000)
 
     expect(log).toEqual([])
-    expect(fake.markupWrites).toEqual([])
+    expect(markupWrites).toEqual([])
     expect(controller.snapshot).toEqual({ playback: 'idle', chapter: -1, played: false })
     expect(snapshots).toEqual([])
   })
 
   it('plays from the start state, chapter by chapter, and ends without looping', async () => {
     const log: string[] = []
-    const { fake, controller } = control(threeChapters(log))
+    const { stage, markupWrites, controller } = control(threeChapters(log))
 
     controller.play()
     expect(controller.snapshot).toEqual({ playback: 'playing', chapter: 0, played: true })
-    expect(fake.attributes.get('aria-busy')).toBe('true')
+    expect(stage.getAttribute('aria-busy')).toBe('true')
 
     await vi.advanceTimersByTimeAsync(150)
     expect(controller.snapshot.chapter).toBe(1)
@@ -105,9 +106,9 @@ describe('createSceneController', () => {
 
     expect(log).toEqual(['0 reset', '0 chapter 0', '100 chapter 1', '200 chapter 2', '300 end'])
     expect(controller.snapshot).toEqual({ playback: 'ended', chapter: 2, played: true })
-    expect(fake.attributes.has('aria-busy')).toBe(false)
+    expect(stage.hasAttribute('aria-busy')).toBe(false)
     // The server's nodes are reset in place: nothing is written back on the first play.
-    expect(fake.markupWrites).toEqual([])
+    expect(markupWrites).toEqual([])
   })
 
   it('reports each change of playback and chapter', async () => {
@@ -127,13 +128,13 @@ describe('createSceneController', () => {
 
   it('holds a paused scene within a step, and goes on from there when resumed', async () => {
     const log: string[] = []
-    const { fake, controller } = control(threeChapters(log))
+    const { stage, controller } = control(threeChapters(log))
 
     controller.play()
     await vi.advanceTimersByTimeAsync(130)
     controller.pause()
     expect(controller.snapshot.playback).toBe('paused')
-    expect(fake.attributes.has('aria-busy')).toBe(false)
+    expect(stage.hasAttribute('aria-busy')).toBe(false)
 
     await vi.advanceTimersByTimeAsync(5000)
     expect(log.at(-1)).toBe('100 chapter 1')
@@ -141,7 +142,7 @@ describe('createSceneController', () => {
 
     controller.resume()
     expect(controller.snapshot.playback).toBe('playing')
-    expect(fake.attributes.get('aria-busy')).toBe('true')
+    expect(stage.getAttribute('aria-busy')).toBe('true')
     await vi.advanceTimersByTimeAsync(5000)
 
     expect(log.slice(-2)).toEqual(['5190 chapter 2', '5290 end'])
@@ -159,7 +160,7 @@ describe('createSceneController', () => {
 
   it('replays from the restored end markup and drops the old run, even while paused', async () => {
     const log: string[] = []
-    const { fake, controller } = control(threeChapters(log))
+    const { markupWrites, controller } = control(threeChapters(log))
 
     controller.play()
     await vi.advanceTimersByTimeAsync(150)
@@ -167,7 +168,7 @@ describe('createSceneController', () => {
     controller.play()
     await vi.advanceTimersByTimeAsync(1000)
 
-    expect(fake.markupWrites).toEqual([endMarkup])
+    expect(markupWrites).toEqual([endMarkup])
     expect(log).toEqual([
       '0 reset',
       '0 chapter 0',
@@ -209,12 +210,12 @@ describe('createSceneController', () => {
   // Otherwise the reset and the first step land in one style computation, and the first motion never plays.
   it('has the browser compute the styles before a play, and where a jump starts playing, never for a show', async () => {
     const log: string[] = []
-    const { fake, controller } = control(threeChapters(log))
+    const { stage, controller } = control(threeChapters(log))
 
-    vi.spyOn(fake, 'getBoundingClientRect').mockImplementation(() => {
+    vi.spyOn(stage, 'getBoundingClientRect').mockImplementation(() => {
       log.push(`${Date.now()} styles`)
 
-      return { top: 0 }
+      return new DOMRect()
     })
 
     controller.play()
@@ -261,7 +262,7 @@ describe('createSceneController', () => {
 
   it('stops for good and puts the end state back', async () => {
     const log: string[] = []
-    const { fake, controller } = control(threeChapters(log))
+    const { stage, markupWrites, controller } = control(threeChapters(log))
 
     controller.play()
     await vi.advanceTimersByTimeAsync(150)
@@ -269,8 +270,8 @@ describe('createSceneController', () => {
     await vi.advanceTimersByTimeAsync(1000)
 
     expect(log).toEqual(['0 reset', '0 chapter 0', '100 chapter 1'])
-    expect(fake.markupWrites).toEqual([endMarkup])
-    expect(fake.attributes.has('aria-busy')).toBe(false)
+    expect(markupWrites).toEqual([endMarkup])
+    expect(stage.hasAttribute('aria-busy')).toBe(false)
   })
 
   it('undoes a reset that throws halfway', () => {
@@ -283,29 +284,29 @@ describe('createSceneController', () => {
       },
       async run() {},
     })
-    const { fake, controller } = control(halfReset)
+    const { markupWrites, controller } = control(halfReset)
 
     controller.rewind()
 
     expect(error).toHaveBeenCalledWith(new Error('The reset broke'))
-    expect(fake.markupWrites).toEqual(['<p>half reset</p>', endMarkup])
+    expect(markupWrites).toEqual(['<p>half reset</p>', endMarkup])
     expect(controller.snapshot.playback).toBe('ended')
   })
 
   it("keeps a stage's first end state for a later controller on the same stage", async () => {
-    const { fake, stage } = fakeStage(endMarkup)
+    const { stage, markupWrites } = stageWith(endMarkup)
     const first = createSceneController(stage, threeChapters([]), () => {})
 
     first.play()
     // The first controller is replaced mid-run, as by Fast Refresh, with the stage half played.
-    fake.innerHTML = '<p>half played</p>'
+    stage.innerHTML = '<p>half played</p>'
 
     const second = createSceneController(stage, threeChapters([]), () => {})
 
     second.play()
     await vi.advanceTimersByTimeAsync(1000)
 
-    expect(fake.markupWrites).toEqual(['<p>half played</p>', endMarkup])
+    expect(markupWrites).toEqual(['<p>half played</p>', endMarkup])
   })
 
   it('puts the end state back when the script fails', async () => {
@@ -318,35 +319,36 @@ describe('createSceneController', () => {
         t.$('.missing')
       },
     })
-    const { fake, controller } = control(broken)
+    const { markupWrites, controller } = control(broken)
 
     controller.play()
     await vi.advanceTimersByTimeAsync(100)
 
     expect(error).toHaveBeenCalledWith(new Error("The scene's stage has no .missing"))
-    expect(fake.markupWrites).toEqual([endMarkup])
+    expect(markupWrites).toEqual([endMarkup])
     expect(controller.snapshot).toEqual({ playback: 'ended', chapter: -1, played: true })
   })
 })
 
 describe('the timeline', () => {
   it('finds elements in the stage', async () => {
-    const command = fakeElement()
     const { scene, timeline } = openScene()
-    const { controller } = control(scene, { '.command': command })
+    const { stage, controller } = control(scene, '<span class="command"></span>')
 
     controller.play()
     await vi.advanceTimersByTimeAsync(0)
 
-    expect(fakeOf(timeline().$('.command'))).toBe(command)
-    expect(timeline().$$('.command').map(fakeOf)).toEqual([command])
+    const command = stage.querySelector('.command')
+
+    expect(timeline().$('.command')).toBe(command)
+    expect(timeline().$$('.command')).toEqual([command])
     expect(timeline().$$('.none')).toEqual([])
   })
 
   it('types one character at a time, marking the element as typing meanwhile', async () => {
-    const command = fakeElement()
     const { scene, timeline } = openScene()
-    const { controller } = control(scene, { '.command': command })
+    const { stage, controller } = control(scene, '<span class="command"></span>')
+    const command = stage.querySelector('.command') as Element
 
     controller.play()
     await vi.advanceTimersByTimeAsync(0)
@@ -354,28 +356,26 @@ describe('the timeline', () => {
     const typed = timeline().type('.command', 'npx', 50)
 
     expect(command.textContent).toBe('n')
-    expect(command.attributes.has('data-typing')).toBe(true)
+    expect(command.hasAttribute('data-typing')).toBe(true)
     await vi.advanceTimersByTimeAsync(50)
     expect(command.textContent).toBe('np')
     await vi.advanceTimersByTimeAsync(100)
     await typed
 
     expect(command.textContent).toBe('npx')
-    expect(command.attributes.has('data-typing')).toBe(false)
+    expect(command.hasAttribute('data-typing')).toBe(false)
     // One Text node grows: the element's content is never replaced.
     expect(command.childNodes).toHaveLength(1)
   })
 
   it("types each package manager's form into its span at once", async () => {
-    const forms = { npm: fakeElement(), pnpm: fakeElement(), bun: fakeElement() }
-    const command = fakeElement()
-
-    for (const [variant, span] of Object.entries(forms)) {
-      command.found.set(`[data-pm-variant="${variant}"]`, span)
-    }
-
     const { scene, timeline } = openScene()
-    const { controller } = control(scene, { '.command': command })
+    const { stage, controller } = control(
+      scene,
+      '<span class="command"><span data-pm-variant="npm"></span><span data-pm-variant="pnpm"></span><span data-pm-variant="bun"></span></span>',
+    )
+    const form = (variant: string) => stage.querySelector(`[data-pm-variant="${variant}"]`) as Element
+    const forms = { npm: form('npm'), pnpm: form('pnpm'), bun: form('bun') }
 
     controller.play()
     await vi.advanceTimersByTimeAsync(0)
@@ -383,7 +383,7 @@ describe('the timeline', () => {
     const typed = timeline().type('.command', { npm: 'npm run a', pnpm: 'pnpm a', bun: 'bun run a' }, 10)
 
     expect([forms.npm.textContent, forms.pnpm.textContent, forms.bun.textContent]).toEqual(['n', 'p', 'b'])
-    expect(forms.pnpm.attributes.has('data-typing')).toBe(true)
+    expect(forms.pnpm.hasAttribute('data-typing')).toBe(true)
     await vi.advanceTimersByTimeAsync(60)
     expect([forms.npm.textContent, forms.pnpm.textContent]).toEqual(['npm run', 'pnpm a'])
     await vi.advanceTimersByTimeAsync(100)
@@ -394,12 +394,11 @@ describe('the timeline', () => {
       'pnpm a',
       'bun run a',
     ])
-    expect(forms.pnpm.attributes.has('data-typing')).toBe(false)
+    expect(forms.pnpm.hasAttribute('data-typing')).toBe(false)
     await expect(timeline().type('.command', { yarn: 'yarn a' })).rejects.toThrow('no span for yarn')
   })
 
   it('types at once while jumping to a later chapter', async () => {
-    const command = fakeElement()
     const scene = defineScene({
       reset() {},
       async run(t) {
@@ -409,54 +408,54 @@ describe('the timeline', () => {
         await t.wait(1000)
       },
     })
-    const { controller } = control(scene, { '.command': command })
+    const { stage, controller } = control(scene, '<span class="command"></span>')
 
     controller.jump(1)
     await vi.advanceTimersByTimeAsync(0)
 
-    expect(command.textContent).toBe('npx visual-check test')
-    expect(command.attributes.has('data-typing')).toBe(false)
+    const command = stage.querySelector('.command')
+
+    expect(command?.textContent).toBe('npx visual-check test')
+    expect(command?.hasAttribute('data-typing')).toBe(false)
     expect(controller.snapshot.chapter).toBe(1)
   })
 
   it('adds markup and returns the element it added', async () => {
-    const output = fakeElement()
     const { scene, timeline } = openScene()
-    const { controller } = control(scene, { '.output': output })
+    const { stage, controller } = control(scene, '<div class="output"></div>')
 
     controller.play()
     await vi.advanceTimersByTimeAsync(0)
 
     const line = timeline().add('.output', '<span>106 passed</span>')
 
-    expect(output.added).toEqual(['<span>106 passed</span>'])
-    expect(fakeOf(line).innerHTML).toBe('<span>106 passed</span>')
+    expect(stage.querySelector('.output')?.innerHTML).toBe('<span>106 passed</span>')
+    expect(line.outerHTML).toBe('<span>106 passed</span>')
     expect(() => timeline().add('.output', 'text only')).toThrow('add() needs markup that ends with an element')
   })
 
   it('adds lines one gap apart', async () => {
-    const output = fakeElement()
     const { scene, timeline } = openScene()
-    const { controller } = control(scene, { '.output': output })
+    const { stage, controller } = control(scene, '<div class="output"></div>')
+    const output = () => stage.querySelector('.output')?.innerHTML
 
     controller.play()
     await vi.advanceTimersByTimeAsync(0)
 
     const done = timeline().lines('.output', ['<b>1</b>', '<b>2</b>', '<b>3</b>'], 200)
 
-    expect(output.added).toEqual(['<b>1</b>'])
+    expect(output()).toBe('<b>1</b>')
     await vi.advanceTimersByTimeAsync(200)
-    expect(output.added).toEqual(['<b>1</b>', '<b>2</b>'])
+    expect(output()).toBe('<b>1</b><b>2</b>')
     await vi.advanceTimersByTimeAsync(400)
     await done
 
-    expect(output.added).toEqual(['<b>1</b>', '<b>2</b>', '<b>3</b>'])
+    expect(output()).toBe('<b>1</b><b>2</b><b>3</b>')
   })
 
   it("stops an old run's steps once another run has started", async () => {
-    const output = fakeElement()
     const { scene, timeline, finish } = openScene()
-    const { controller } = control(scene, { '.output': output })
+    const { stage, controller } = control(scene, '<div class="output"></div>')
 
     controller.play()
     await vi.advanceTimersByTimeAsync(0)
@@ -469,7 +468,7 @@ describe('the timeline', () => {
     expect(() => old.add('.output', '<b>late</b>')).toThrow()
     expect(() => old.chapter(1)).toThrow()
     await expect(old.wait(10)).rejects.toThrow()
-    expect(output.added).toEqual([])
+    expect(stage.querySelector('.output')?.innerHTML).toBe('')
 
     finish()
     await vi.advanceTimersByTimeAsync(0)

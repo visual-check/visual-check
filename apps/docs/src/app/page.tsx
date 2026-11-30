@@ -8,6 +8,7 @@ import { Hero, installCommandId } from '@/landing/hero'
 import { HowItWorks } from '@/landing/how-it-works'
 import { LastCall } from '@/landing/last-call'
 import { Problem } from '@/landing/problem'
+import { Results } from '@/landing/results'
 import { softwareApplicationJsonLd, websiteJsonLd } from '@/site-metadata/json-ld'
 import { JsonLdScript } from '@/site-metadata/json-ld-script'
 
@@ -30,6 +31,7 @@ export default function HomePage() {
       <main id="main">
         <Hero />
         <Problem />
+        <Results />
         <HowItWorks />
         <Compared />
         <Agent />

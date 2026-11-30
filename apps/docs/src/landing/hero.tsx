@@ -1,14 +1,15 @@
 import { Button } from '@/design-system/button'
-import { CodeBlock, CommandBlock, PackageManagerCommand, Tone } from '@/design-system/code-block'
+import { CodeBlock, CommandBlock, PackageManagerCommand } from '@/design-system/code-block'
 import { PackageManagerTabs } from '@/design-system/package-manager-tabs'
 import { textLink } from '@/design-system/text-link'
 import { ButtonPlates, ButtonPlatesCaption } from '@/landing/pictures/button-plates'
+import { RunOutput } from '@/landing/pictures/check-terminal'
 import { SceneControls } from '@/landing/scenes/scene-controls'
 import { SceneStage } from '@/landing/scenes/scene-stage'
 import { Band } from './band'
 import { buttonChange } from './button-change'
 import { ciRun } from './ci-run'
-import { cliVersion } from './cli-version'
+import { exampleRun } from './example-run'
 
 /**
  * The id of the hero's install command. The header bar slides down once it has scrolled past.
@@ -63,24 +64,9 @@ function PlatesProof() {
  * What a run of the check script prints when two stories differ, under the plates, from the CLI this site documents.
  */
 function ExampleOutput() {
-  const { button, modal } = buttonChange
-
   return (
     <CodeBlock title={<PackageManagerCommand action="check" />} note="Example output" className="mt-4">
-      <Tone tone="comment">{`visual-check ${cliVersion()} · test · 108 snapshots · 4 workers\n`}</Tone>
-      <Tone tone="keyword">✗</Tone>
-      {' web  components-button--default  '}
-      <Tone tone="keyword">{`differs: ${button.changed} differ, ${button.allowed} allowed`}</Tone>
-      {'\n'}
-      <Tone tone="keyword">✗</Tone>
-      {` web  components-modal--default  ${modal.mode}  `}
-      <Tone tone="keyword">
-        {`differs: ${modal.changed} differ, ${modal.allowed} allowed (${modal.tolerance} at scale ${modal.scale})`}
-      </Tone>
-      {'\n106 passed · '}
-      <Tone tone="keyword">2 differs</Tone>
-      {' · 11.4s\n'}
-      <Tone tone="comment">Report: .visual-check/report/report.json</Tone>
+      <RunOutput run={exampleRun()} />
     </CodeBlock>
   )
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/design-system/class-names'
 import { StatusBadge } from '@/design-system/status-badge'
+import type { ModalChange, StoryChange } from './check-run'
 import { type Padding, paddingCss } from './padding-css'
 import styles from './review-panels.module.css'
 
@@ -27,22 +28,7 @@ export interface CodeReviewPanelProps extends ReviewPanelProps {
 }
 
 /**
- * One changed story's numbers: the pixels that changed, and how many its tolerance allows.
- * @public
- */
-export interface StoryChange {
-  /**
-   * The pixels that changed.
-   */
-  changed: number
-  /**
-   * The pixels its tolerance allows to change.
-   */
-  allowed: number
-}
-
-/**
- * The visual-check panel's props: what changed in each story the change moved.
+ * The visual-check panel's props: what changed in each story the change moved, and the snapshots that passed.
  * @public
  */
 export interface VisualCheckPanelProps extends ReviewPanelProps {
@@ -53,7 +39,11 @@ export interface VisualCheckPanelProps extends ReviewPanelProps {
   /**
    * The modal story, in one mode and at that mode's scale.
    */
-  modal: StoryChange & { mode: string; scale: number }
+  modal: ModalChange
+  /**
+   * The snapshots of the run that passed.
+   */
+  passed: number
 }
 
 /**
@@ -229,7 +219,9 @@ function changedStories({ button, modal }: Pick<VisualCheckPanelProps, 'button' 
  * decorative; the ids and sentences are real text.
  * @public
  */
-export function VisualCheckPanel({ button, modal, ...frame }: VisualCheckPanelProps) {
+export function VisualCheckPanel({ button, modal, passed, ...frame }: VisualCheckPanelProps) {
+  const stories = changedStories({ button, modal })
+
   return (
     <Panel
       {...frame}
@@ -237,13 +229,13 @@ export function VisualCheckPanel({ button, modal, ...frame }: VisualCheckPanelPr
       meta="visual-check test"
       footer={
         <>
-          <StatusBadge status="passed" count={106} />
-          <StatusBadge status="changed" count={2} />
+          <StatusBadge status="passed" count={passed} />
+          <StatusBadge status="changed" count={stories.length} />
         </>
       }
     >
       <ul className="grid gap-1 px-4 py-2">
-        {changedStories({ button, modal }).map((story) => (
+        {stories.map((story) => (
           <li
             key={story.id}
             className={cn('grid items-center gap-3 border-subtle py-2 not-first:border-t md:gap-4', styles.story)}

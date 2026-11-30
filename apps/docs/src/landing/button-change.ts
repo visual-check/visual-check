@@ -1,18 +1,5 @@
+import type { ModalChange, StoryChange } from '@/landing/pictures/check-run'
 import type { Padding } from '@/landing/pictures/padding-css'
-
-/**
- * One story the change moved: the pixels that changed in its snapshot, and how many its tolerance allows.
- */
-interface StoryChange {
-  /**
-   * The pixels that changed.
-   */
-  changed: number
-  /**
-   * The pixels its tolerance allows to change.
-   */
-  allowed: number
-}
 
 /**
  * The one change the landing page's demos show, so they all tell the same story: the shared Button's padding, and the
@@ -33,7 +20,7 @@ export const buttonChange: {
    * The modal story, `components-modal--default`, in the mobile mode. Its snapshot is taken at scale 2, so the
    * tolerance of 20 pixels allows 80: visual-check multiplies it by the scale squared.
    */
-  modal: StoryChange & { mode: string; tolerance: number; scale: number }
+  modal: ModalChange
 } = {
   padding: { before: [10, 16], after: [8, 20] },
   button: { changed: 312, allowed: 20 },
