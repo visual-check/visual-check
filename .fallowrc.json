@@ -113,7 +113,8 @@
       { "name": "repo-checks/public-types", "patterns": ["packages/repo-checks/src/public-types/**"] },
       { "name": "repo-checks/source-layout", "patterns": ["packages/repo-checks/src/source-layout/**"] },
       { "name": "repo-checks/docs-site-tokens", "patterns": ["packages/repo-checks/src/docs-site-tokens/**"] },
-      { "name": "docs/design-system", "patterns": ["apps/docs/src/design-system/**"] }
+      { "name": "docs/design-system", "patterns": ["apps/docs/src/design-system/**"] },
+      { "name": "docs/site-metadata", "patterns": ["apps/docs/src/site-metadata/**"] }
     ],
     "rules": [
       { "from": "cli/capture/driver/cdp", "allow": ["cli/capture/driver"] },
@@ -207,14 +208,18 @@
       { "from": "repo-checks/public-types", "allow": ["repo-checks/workspace"] },
       { "from": "repo-checks/source-layout", "allow": ["repo-checks/workspace"] },
       { "from": "repo-checks/docs-site-tokens", "allow": ["repo-checks/workspace"] },
-      { "from": "docs/design-system", "allow": [] }
+      { "from": "docs/design-system", "allow": [] },
+      { "from": "docs/site-metadata", "allow": [] }
     ],
     "coverage": {
       "requireAllFiles": true,
       "allowUnmatched": [
         "apps/docs/next.config.ts",
         "apps/docs/postcss.config.mjs",
+        "apps/docs/vitest.config.ts",
+        "apps/docs/vitest.site.config.ts",
         "apps/docs/src/app/**",
+        "apps/docs/test/*.test.ts",
         "packages/cli/src/addon-build.ts",
         "packages/cli/src/addon-child.ts",
         "packages/cli/src/bin.ts",

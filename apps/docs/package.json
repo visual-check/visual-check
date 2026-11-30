@@ -7,7 +7,9 @@
     "build": "next build",
     "dev": "next dev",
     "start": "next start",
-    "test:type": "next typegen && tsc --noEmit"
+    "test:site": "vitest run --config vitest.site.config.ts",
+    "test:type": "next typegen && tsc --noEmit",
+    "test:unit": "vitest run"
   },
   "dependencies": {
     "@radix-ui/react-slot": "1.5.0",
@@ -26,6 +28,7 @@
     "@types/react-dom": "19.3.0",
     "@visual-check/typescript-config": "workspace:*",
     "tailwindcss": "4.3.5",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "vitest": "5.1.0"
   }
 }

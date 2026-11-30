@@ -22,6 +22,14 @@ The site is built only from the visual-check design system. Its brand book, the 
 - Components render on the server. A client island holds only behaviour, such as `copy-button.tsx` and `theme-switch.tsx`. A `'use client'` file may hold plain class strings but never imports `cn`, `cva` or Slot, so they never reach the browser: a server component wraps the island to give it its look.
 - A component the design system lacks is designed there first.
 
+## Pages
+
+- Every page is static. Check the build's route table: `○` or `●` only.
+- One `h1`. The page's `main` has `id="main"`, the skip link's target.
+- Set `title`, `description` and `alternates.canonical` in the page's metadata. Never `openGraph` or `twitter`: Next replaces the layout's whole key, image included. They take the page's title and description.
+- Add an indexed page to `src/app/sitemap.ts`, and every page to the `pages` table in `test/prerendered-pages.test.ts`.
+- The site's address, names and JSON-LD come from `src/site-metadata/`.
+
 ## Motion
 
 - Hovers spring: plates spring out on `ease-spring` over `duration-spring`. Presses spring back. Buttons never move.
@@ -36,7 +44,6 @@ The site is built only from the visual-check design system. Its brand book, the 
 - 4.5:1 text contrast is built into the tokens. Use the pairs their notes name, such as `text-muted` on `bg-page` or `text-info` on `bg-info`.
 - Every status gets a word and a glyph, never colour alone.
 - Every icon button gets an `aria-label`.
-- One `h1` per page. The page's `main` has `id="main"`, the skip link's target.
 
 ## Content voice
 

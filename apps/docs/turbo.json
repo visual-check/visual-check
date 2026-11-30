@@ -3,7 +3,12 @@
   "extends": ["//"],
   "tasks": {
     "build": {
+      "env": ["VERCEL_ENV"],
       "outputs": [".next/**", "!.next/cache/**"]
+    },
+    "test:site": {
+      "dependsOn": ["build"],
+      "outputs": []
     }
   }
 }

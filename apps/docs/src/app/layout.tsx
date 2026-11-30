@@ -2,11 +2,23 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { preload } from 'react-dom'
 import { ThemeProvider } from '../design-system/theme-provider'
+import { robotsMeta } from '../site-metadata/indexing'
+import { siteDescription, siteName, siteTitle, siteUrl } from '../site-metadata/site'
 import '../design-system/site.css'
 
+// What every page shares. Next replaces each key a page sets, whole, so:
+// - the canonical address is in each page's metadata: here, a page that forgot its own would point at the home page;
+// - pages don't set `openGraph` or `twitter`: theirs would drop these fields and the image. Both take the page's title
+//   and description. No `og:url` either, as every page would inherit one; the canonical link names the address.
 export const metadata: Metadata = {
-  title: 'visual-check',
-  description: 'Visual regression checks for Storybook.',
+  metadataBase: new URL(siteUrl),
+  title: { default: siteTitle, template: `%s · ${siteName}` },
+  description: siteDescription,
+  applicationName: siteName,
+  openGraph: { type: 'website', siteName, locale: 'en_GB' },
+  twitter: { card: 'summary_large_image' },
+  robots: robotsMeta(process.env.VERCEL_ENV),
+  formatDetection: { telephone: false },
 }
 
 // The faces of the first screen's heading and text. The bundler gives these the same URLs as site.css. A

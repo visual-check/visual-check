@@ -50,6 +50,10 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: 1
         run: pnpm turbo run build --filter @visual-check/docs
+      - name: Docs site pages
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+        run: pnpm turbo run test:site --filter @visual-check/docs
       - name: Fallow
         run: pnpm lint:fallow
       # The agent skill against the Agent Skills format. skills-ref wants the skill in a folder named after it.

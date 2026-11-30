@@ -12,6 +12,7 @@ import { ThemeToggle } from '../../design-system/theme-toggle'
 export const metadata: Metadata = {
   title: 'Design system',
   robots: { index: false, follow: false },
+  alternates: { canonical: '/design-system' },
 }
 
 const weights = ['primary', 'accent', 'secondary', 'ghost'] as const

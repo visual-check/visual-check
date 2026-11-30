@@ -1,0 +1,248 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { siteDescription, siteName, siteTitle, siteUrl } from '../src/site-metadata/site'
+
+// Reads what `next build` prerendered and checks each page's head and landmarks. A new page adds its row to `pages`
+// (DESIGN.md › Pages).
+
+interface PageExpectation {
+  /**
+   * The page's path on the site.
+   */
+  path: string
+  /**
+   * Its prerendered HTML, in `.next/server/app/`.
+   */
+  file: string
+  /**
+   * Its whole `<title>`.
+   */
+  title: string
+  /**
+   * Its meta description.
+   */
+  description: string
+  /**
+   * Its canonical address, or `null` for the 404 page, which shows at any address.
+   */
+  canonical: string | null
+  /**
+   * Whether search engines may index it on the live site. Such a page is in the sitemap.
+   */
+  indexed: boolean
+  /**
+   * The `@type` of each JSON-LD block, in page order.
+   */
+  jsonLdTypes: string[]
+}
+
+const pages: PageExpectation[] = [
+  {
+    path: '/',
+    file: 'index.html',
+    title: siteTitle,
+    description: siteDescription,
+    // Next writes the home page's address without the trailing slash.
+    canonical: siteUrl,
+    indexed: true,
+    jsonLdTypes: ['WebSite', 'SoftwareApplication'],
+  },
+  {
+    path: '/design-system',
+    file: 'design-system.html',
+    title: `Design system · ${siteName}`,
+    description: siteDescription,
+    canonical: `${siteUrl}/design-system`,
+    indexed: false,
+    jsonLdTypes: [],
+  },
+  {
+    path: '/404',
+    file: '_not-found.html',
+    title: `Page not found · ${siteName}`,
+    description: siteDescription,
+    canonical: null,
+    indexed: false,
+    jsonLdTypes: [],
+  },
+]
+
+// HTML files Next writes for itself, not pages of the site.
+const nextInternals = ['_global-error.html']
+
+const build = new URL('../.next/', import.meta.url)
+
+function readBuilt(path: string): string {
+  const file = new URL(path, build)
+
+  if (!existsSync(file)) {
+    throw new Error(`${file.pathname} is missing: run \`next build\` first`)
+  }
+
+  return readFileSync(file, 'utf8')
+}
+
+const entities: Record<string, string> = { '&amp;': '&', '&quot;': '"', '&#x27;': "'", '&lt;': '<', '&gt;': '>' }
+
+function decodeEntities(text: string): string {
+  return text.replace(/&(?:amp|quot|#x27|lt|gt);/g, (entity) => entities[entity] ?? entity)
+}
+
+/**
+ * A start tag's attributes, in any order. An attribute without a value is `''`.
+ */
+function attributesOf(attributeText: string): Record<string, string> {
+  return Object.fromEntries(
+    [...attributeText.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)].map(([, key = '', value = '']) => [
+      key,
+      decodeEntities(value),
+    ]),
+  )
+}
+
+/**
+ * Every `<name …>` start tag in the HTML, as its attributes.
+ */
+function tags(html: string, name: string): Record<string, string>[] {
+  return [...html.matchAll(new RegExp(`<${name}\\b([^>]*)>`, 'g'))].map(([, attributes = '']) =>
+    attributesOf(attributes),
+  )
+}
+
+/**
+ * Every `<name …>…</name>` element in the HTML: its attributes and its inner HTML, as written.
+ */
+function elements(html: string, name: string): { attributes: Record<string, string>; inner: string }[] {
+  return [...html.matchAll(new RegExp(`<${name}\\b([^>]*)>([\\s\\S]*?)</${name}>`, 'g'))].map(
+    ([, attributes = '', inner = '']) => ({ attributes: attributesOf(attributes), inner }),
+  )
+}
+
+/**
+ * The `content` of each `<meta>` whose `name` or `property` is the given one.
+ */
+function metaContents(head: string, name: string): string[] {
+  return tags(head, 'meta')
+    .filter((meta) => meta.name === name || meta.property === name)
+    .map((meta) => meta.content ?? '')
+}
+
+/**
+ * The `href` of each `<link>` with the given `rel` (and `as`, when given).
+ */
+function linkHrefs(head: string, rel: string, as?: string): string[] {
+  return tags(head, 'link')
+    .filter((link) => link.rel === rel && (as === undefined || link.as === as))
+    .map((link) => link.href ?? '')
+}
+
+/**
+ * The site path of every font a stylesheet loads, each `url()` resolved against the stylesheet's own address.
+ */
+function stylesheetFonts(stylesheetPath: string): string[] {
+  const css = readBuilt(stylesheetPath.replace(/^\/_next\//, ''))
+  const stylesheetUrl = new URL(stylesheetPath, siteUrl)
+
+  return [...css.matchAll(/url\(\s*["']?([^"')]+\.woff2)["']?\s*\)/g)].map(
+    ([, url = '']) => new URL(url, stylesheetUrl).pathname,
+  )
+}
+
+const withoutQuery = (url: string) => url.split('?')[0]
+
+it('has a row in the table for every page the build prerendered', () => {
+  const html = readdirSync(fileURLToPath(new URL('server/app/', build)), { recursive: true, encoding: 'utf8' })
+    .map((path) => path.replaceAll('\\', '/'))
+    .filter((path) => path.endsWith('.html') && !nextInternals.includes(path))
+
+  expect(html.sort()).toEqual(pages.map((page) => page.file).sort())
+})
+
+it('gives each indexed page its own description, short enough for search results to show whole', () => {
+  const descriptions = pages.filter((page) => page.indexed).map((page) => page.description)
+
+  expect(new Set(descriptions).size).toBe(descriptions.length)
+  expect(descriptions.filter((description) => description.length > 155)).toEqual([])
+})
+
+describe.each(pages)('the prerendered $path page', (page) => {
+  const html = readBuilt(`server/app/${page.file}`)
+  const head = /<head>([\s\S]*)<\/head>/.exec(html)?.[1] ?? ''
+
+  it('is in British English', () => {
+    expect(tags(html, 'html')[0]?.lang).toBe('en-GB')
+  })
+
+  it('has one h1', () => {
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
+  })
+
+  it('has a skip link to its main landmark', () => {
+    expect(tags(html, 'a').some((link) => link.href === '#main')).toBe(true)
+    expect(tags(html, 'main').some((main) => main.id === 'main')).toBe(true)
+  })
+
+  it('has its title and description', () => {
+    expect(elements(head, 'title').map((title) => decodeEntities(title.inner))).toEqual([page.title])
+    expect(metaContents(head, 'description')).toEqual([page.description])
+  })
+
+  it('names its canonical address', () => {
+    expect(linkHrefs(head, 'canonical')).toEqual(page.canonical === null ? [] : [page.canonical])
+  })
+
+  // A page that sets its own `openGraph` or `twitter` drops the layout's, image included.
+  it('has its Open Graph and Twitter card, with the image at an absolute URL', () => {
+    expect(metaContents(head, 'og:title')).toEqual([page.title])
+    expect(metaContents(head, 'og:image').map(withoutQuery)).toEqual([`${siteUrl}/opengraph-image`])
+    expect(metaContents(head, 'twitter:card')).toEqual(['summary_large_image'])
+    expect(metaContents(head, 'twitter:image').map(withoutQuery)).toEqual([`${siteUrl}/opengraph-image`])
+  })
+
+  // Builds for tests are never Vercel's production deploy, so no page may be indexed.
+  it('keeps search engines out of a build that is not the live site', () => {
+    const robots = metaContents(head, 'robots')
+
+    expect(robots).not.toHaveLength(0)
+    expect(robots.every((content) => content.includes('noindex'))).toBe(true)
+  })
+
+  it('preloads only fonts its stylesheets load, at the same URLs', () => {
+    const preloads = linkHrefs(head, 'preload', 'font')
+    const fonts = linkHrefs(head, 'stylesheet').flatMap(stylesheetFonts)
+
+    expect(preloads).not.toHaveLength(0)
+    expect(fonts).toEqual(expect.arrayContaining(preloads))
+  })
+
+  it('has valid JSON-LD of the expected types', () => {
+    const blocks = elements(html, 'script')
+      .filter((script) => script.attributes.type === 'application/ld+json')
+      .map((script) => JSON.parse(script.inner) as { '@type'?: string })
+
+    expect(blocks.map((block) => block['@type'])).toEqual(page.jsonLdTypes)
+  })
+})
+
+describe('the sitemap', () => {
+  it("lists the canonical address of every page search engines may index, and no other's", () => {
+    const sitemap = readBuilt('server/app/sitemap.xml.body')
+    const addresses = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, address = '']) => new URL(address).href)
+    const canonicals = pages
+      .filter((page) => page.indexed)
+      .map((page) => (page.canonical === null ? null : new URL(page.canonical).href))
+
+    expect(addresses).toEqual(canonicals)
+  })
+})
+
+describe('robots.txt', () => {
+  // A crawler that may not fetch a page never sees its noindex.
+  it('lets crawlers fetch every page of a build that is not the live site, and names no sitemap', () => {
+    const robots = readBuilt('server/app/robots.txt.body')
+
+    expect(robots).toMatch(/User-Agent: \*\nAllow: \/\n/)
+    expect(robots).not.toMatch(/Disallow|Sitemap/)
+  })
+})
