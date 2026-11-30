@@ -1,0 +1,301 @@
+/* visual-check — generated from tokens.json */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("fonts/BricolageGrotesque-Variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/AtkinsonHyperlegibleNext-Variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/AtkinsonHyperlegibleNext-Variable-Italic.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("fonts/AtkinsonHyperlegibleMono-Variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+:root, [data-theme="light"] {
+  --brand-cyan: #00b4d8; /* First plate of the logo: the baseline. Fills and marks only, never text on light grounds (2.4:1). On dark grounds it reads at 6.5:1 or more. */
+  --brand-magenta: #ff2d87; /* Second plate of the logo: the snapshot. Fills and marks; as text only on dark grounds. Not a button fill: white on it is 3.5:1, so the accent button uses the deeper `action-accent`. */
+  --brand-ink: #15133c; /* Logo overlap and text colour on light. Fixed in both themes; use `text-primary` for themed text. */
+  --brand-paper: #f4f2ff; /* Logo overlap and text colour on dark. Fixed in both themes; use `bg-surface` for themed panels. */
+  --bg-page: #fbfaff; /* Page background for the landing page and docs. */
+  --bg-surface: #f4f2ff; /* Sidebar, inline code, table header, hover fill of secondary and ghost buttons. */
+  --bg-raised: #ffffff; /* Cards, menus and anything that sits above `bg-page`. */
+  --bg-inverse: #15133c; /* Solid ink blocks: the overprint overlap, inverse bands on the landing page. */
+  --text-primary: #15133c; /* Headings and body copy on `bg-page`, `bg-surface` and `bg-raised` (16:1 or more in both themes). */
+  --text-muted: #55527a; /* Secondary copy, captions, nav links at rest, on `bg-page`, `bg-surface` and `bg-raised` (6.6:1 or more). */
+  --text-inverse: #f4f2ff; /* Text on `bg-inverse`. */
+  --text-cyan: #00728a; /* Links and baseline-related accents on `bg-page`, `bg-surface` and `bg-raised` (5.0:1 or more). Text-safe stand-in for `brand-cyan`. */
+  --text-magenta: #c7005f; /* Snapshot-related accents and the eyebrow over hero headings, on `bg-page`, `bg-surface` and `bg-raised` (5.3:1 or more). Text-safe stand-in for `brand-magenta`. */
+  --border-subtle: #e2dff2; /* Dividers, card and table outlines, header bottom rule. Decorative only. */
+  --border-strong: #8783ae; /* Borders of controls (secondary button, inputs) on `bg-page`, `bg-surface` and `bg-raised` (3:1 or more). */
+  --focus: #00728a; /* Focus ring: 2px solid, 2px offset, on every interactive element (5:1 or more on page grounds, 3.1:1 on `code-bg`). */
+  --action-primary: #15133c; /* Fill of the primary button. Solid ink, like the overlap in the mark. */
+  --action-primary-hover: #2a2763; /* Primary button fill on hover. */
+  --on-action-primary: #f4f2ff; /* Label on `action-primary` and `action-primary-hover` (12:1 or more). */
+  --action-accent: #d9006c; /* Fill of the accent button, a deeper magenta than the plate so its white label passes (5.0:1). One per view at most. */
+  --action-accent-hover: #c7005f; /* Accent button fill on hover: it deepens while the cyan plate springs out. `on-action-accent` reads 5.8:1 on it. */
+  --on-action-accent: #ffffff; /* Label on `action-accent` (5.0:1) and `action-accent-hover` (5.8:1). White, like paper showing through the ink. */
+  --code-bg: #15133c; /* Terminal and code block background in both themes. */
+  --code-fg: #f4f2ff; /* Code text on `code-bg`. */
+  --code-muted: #a8a5cf; /* Comments and output lines on `code-bg` (7.1:1 or more). */
+  --code-cyan: #5fd6ee; /* Shell prompt and strings on `code-bg`. */
+  --code-magenta: #ff7ab3; /* Keywords and the changed-count in CLI output on `code-bg`. */
+  --code-border: rgba(244, 242, 255, 0.12); /* Divider under a code block's title bar (`vc-code__bar`): `brand-paper` at 12% on `code-bg`. Fixed in both themes. */
+  --info-fg: #00657b; /* Passed (matches its baseline), and Note callouts. Text on `info-bg` and `bg-page` (6:1 or more). */
+  --info-bg: #e3f6fa; /* Background of passed badges and Note callouts. */
+  --change-fg: #b0005a; /* Changed: the snapshot differs from its baseline. Text on `change-bg` and `bg-page` (6:1 or more). */
+  --change-bg: #ffe6f1; /* Background of changed badges and the diff highlight. */
+  --danger-fg: #a33a00; /* Failed, a story that breaks, errors. Text on `danger-bg` and `bg-page` (5.9:1 or more). Orange, not red, so it stays apart from `change-fg`. */
+  --danger-bg: #ffeee3; /* Background of failed badges and Danger callouts. */
+  --caution-fg: #7a5300; /* Missing baseline, flaky snapshot, Warning callouts. Text on `caution-bg` and `bg-page` (6.2:1 or more). */
+  --caution-bg: #fff4d6; /* Background of missing and flaky badges and Warning callouts. */
+  --neutral-fg: #4a4770; /* Orphan, skipped, and other states that need no action. Text on `neutral-bg` (7:1 or more). */
+  --neutral-bg: #eceaf7; /* Background of neutral badges. */
+  --shadow-register: -3px -3px 0 0 #00b4d8, 3px 3px 0 0 #ff2d87; /* The off-register plates of the mark. Springs out on the primary button's hover (with `ease-spring`), springs back on press; static on the hero code block. One element in view at a time. */
+  --shadow-raised: 0 1px 2px 0 rgba(21, 19, 60, 0.08), 0 8px 24px -8px rgba(21, 19, 60, 0.12); /* Menus and popovers. Cards use a `border-subtle` outline instead. */
+}
+[data-theme="dark"] {
+  --bg-page: #0d0b26;
+  --bg-surface: #15133c;
+  --bg-raised: #1e1b4d;
+  --bg-inverse: #f4f2ff;
+  --text-primary: #f4f2ff;
+  --text-muted: #a8a5cf;
+  --text-inverse: #15133c;
+  --text-cyan: #2ec5e6;
+  --text-magenta: #ff5fa2;
+  --border-subtle: #2a2760;
+  --border-strong: #6a65a3;
+  --focus: #2ec5e6;
+  --action-primary: #f4f2ff;
+  --action-primary-hover: #dcd8f5;
+  --on-action-primary: #15133c;
+  --code-bg: #1a1745;
+  --info-fg: #5fd6ee;
+  --info-bg: #0b2f3d;
+  --change-fg: #ff7ab3;
+  --change-bg: #3a1030;
+  --danger-fg: #ff9a5c;
+  --danger-bg: #3a1e10;
+  --caution-fg: #f2c14e;
+  --caution-bg: #33280a;
+  --neutral-fg: #c9c6e8;
+  --neutral-bg: #25224f;
+  --shadow-raised: 0 1px 2px 0 rgba(0, 0, 0, 0.5), 0 8px 24px -8px rgba(0, 0, 0, 0.6);
+}
+:root {
+  --space-1: 4px; /* Gap between a glyph and its label. */
+  --space-2: 8px; /* Gap between buttons; badge horizontal padding. */
+  --space-3: 12px; /* Callout padding (vertical); compact list gaps. */
+  --space-4: 16px; /* Button horizontal padding; callout padding (horizontal); paragraph spacing. */
+  --space-6: 24px; /* Card padding; page gutter on phones. */
+  --space-8: 32px; /* Space above h2 in docs; page gutter on desktop. */
+  --space-12: 48px; /* Space between landing blocks inside a section. */
+  --space-24: 96px; /* Vertical rhythm between landing page sections. */
+  --radius-sm: 3px; /* Inline code, small badges inside dense tables. */
+  --radius-md: 6px; /* Buttons, inputs, callouts. */
+  --radius-lg: 10px; /* Code blocks, cards, images of snapshots. */
+  --radius-pill: 999px; /* Status badges only. */
+  --ease-spring: linear(0, 0.3 7%, 0.75 16%, 1.05 25%, 1.22 33%, 1.25 38%, 1.18 47%, 1.04 58%, 0.96 68%, 0.98 80%, 1); /* Hover in: overshoots about 25%, dips back once and settles, so plates and lifts land with a small bounce. */
+  --ease-snap: cubic-bezier(0.2, 0, 0, 1); /* Icon-button press: fast in, no overshoot. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* Colour and border fades, and hover out. */
+  --duration-spring: 320ms; /* With `ease-spring`: hover in on buttons, icon buttons and nav underlines. */
+  --duration-snap: 90ms; /* With `ease-snap`: icon-button press. */
+  --duration-fade: 160ms; /* With `ease-out`: background and border colour changes. */
+  --size-control: 40px; /* Default button height (`vc-btn` min-height). */
+  --size-control-sm: 32px; /* Small button height (`vc-btn--sm` min-height): code blocks, tables and the header. */
+  --size-control-lg: 48px; /* Large button height (`vc-btn--lg` min-height): the landing hero and section ends. */
+  --size-icon-button: 36px; /* Icon button square (`vc-icon-btn` width and height). Header nav links (`vc-header__nav a` min-height) and the search trigger (`vc-search` height) match it, so a row of them lines up. */
+  --size-icon: 16px; /* Icon width and height (`vc-icon`): icons in buttons and text. */
+  --size-icon-lg: 20px; /* Large icon width and height (`vc-icon--20`): icons in icon buttons. */
+  --size-logo: 24px; /* Logo height in the header's top row (`vc-header__logo img`). */
+  --size-logo-sm: 20px; /* Logo height in the header bar (`vc-header__bar .vc-header__logo img`); the horizontal logo's smallest size. */
+  --size-header: 48px; /* Height of the header bar (`vc-header__inner`). The bar's reveal `rootMargin` and the linked sections' `scroll-margin-top` use it too. */
+  --size-container: 1200px; /* Content width. The header rows (`vc-header__top`, `vc-header__inner`) are this plus a `space-8` gutter each side: `calc(var(--size-container) + 2 * var(--space-8))`, 1264px. */
+  --size-register: 3px; /* The plate offset: the accent button's cyan plate and the secondary button's ink plate on hover, and the arrow's hover nudge (`vc-btn__arrow`). `shadow-register` repeats it as a literal, because shadows can't read tokens: change both. */
+  --size-button-pad-y: 10px; /* Vertical padding of the default button (`vc-btn`); horizontal is `space-4`. */
+  --size-button-sm-pad-y: 6px; /* Vertical padding of the small button (`vc-btn--sm`); horizontal is `space-3`. */
+  --size-button-lg-pad-x: 22px; /* Horizontal padding of the large button (`vc-btn--lg`); vertical is `space-3`. */
+  --size-underline: 1px; /* Link underline thickness at rest (`vc-link`). */
+  --size-underline-strong: 2px; /* The thick underline: `vc-link` on hover, and the bar under header nav links (`vc-header__nav a::after` height; its corner radius is half of it). */
+  --size-underline-offset: 3px; /* Gap between a link's text and its underline: `vc-link` and links in callouts. A typographic gap, not the register offset. */
+  --size-badge-pad-y: 3px; /* Vertical padding of a status badge (`vc-badge`). */
+  --size-badge-pad-right: 10px; /* Right padding of a status badge; the left is `space-2`, tighter on the glyph side. */
+  --size-badge-gap: 6px; /* Gap between a badge's glyph, count and word (`vc-badge`). */
+  --size-badge-glyph: 1ch; /* Width of the badge glyph (`vc-badge__glyph`): one character, so glyphs line up in a column. */
+  --size-code-copy-pad-y: 2px; /* Vertical padding of the copy button in a code block's title bar (`vc-code__copy`). */
+  --size-code-copy-pad-x: 6px; /* Horizontal padding of the copy button in a code block's title bar (`vc-code__copy`). */
+  --size-inline-code-pad-y: 2px; /* Vertical padding of inline code (`vc-inline-code`). */
+  --size-inline-code-pad-x: 5px; /* Horizontal padding of inline code (`vc-inline-code`). */
+  --size-callout-glyph: 22px; /* Diameter of a callout's glyph disc (`vc-callout__glyph`) and the width of its grid column (`vc-callout`). */
+  --size-callout-glyph-offset: 2px; /* Drops a callout's glyph disc (`vc-callout__glyph` margin-top) so it centres on the first line of `body` text: a 26px line, a 22px disc. */
+  --size-nav-link-pad-x: 10px; /* Horizontal padding of header nav links (`vc-header__nav a`). Their underline is inset by the same (`::after` left and right), so it spans the text. */
+  --size-nav-underline-inset: 6px; /* Distance from a header nav link's bottom edge up to its underline (`vc-header__nav a::after` bottom). */
+  --size-search-width: 200px; /* Width of the search trigger (`vc-search`). */
+  --size-search-pad-left: 10px; /* Left padding of the search trigger (`vc-search`), before its icon. */
+  --size-search-pad-right: 6px; /* Right padding of the search trigger (`vc-search`), tighter on the `vc-kbd` side. */
+  --size-kbd-pad-y: 1px; /* Vertical padding of a key (`vc-kbd`). */
+  --size-kbd-pad-x: 5px; /* Horizontal padding of a key (`vc-kbd`). */
+  --size-breakpoint-phone: 768px; /* Phones are below this viewport width: the header's gutters drop to `space-4` and headings step down one style. Media queries can't read custom properties, so bundle.css writes it as `@media (max-width: 767px)`. */
+  --size-breakpoint-header-tight: 1024px; /* Below this width of its own, the header bar's gaps tighten to `space-4`. A container query, written `@container (max-width: 1023px)` in bundle.css. */
+  --size-breakpoint-header-nav: 720px; /* Below this width of its own, the header bar hides its section links. A container query, written `@container (max-width: 719px)` in bundle.css. */
+  --tracking-display: -0.02em; /* Same as the `display` type style's letter spacing; change both. */
+  --tracking-h1: -0.015em; /* Same as the `h1` type style's letter spacing; change both. */
+  --tracking-h2: -0.01em; /* Same as the `h2` type style's letter spacing; change both. */
+  --tracking-nav-link: -0.005em; /* Same as the `nav-link` type style's letter spacing; change both. */
+  --tracking-label: 0.02em; /* Same as the `label` type style's letter spacing; change both. */
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-display: 700 64px/60px var(--font-display); /* Landing page hero heading only. One per page. */
+  --text-h1: 700 44px/48px var(--font-display); /* Docs page title; landing section headings. */
+  --text-h2: 700 30px/36px var(--font-display); /* Docs section headings. */
+  --text-h3: 600 21px/28px var(--font-display); /* Docs sub-sections, card titles. */
+  --text-nav-link: 600 16px/20px var(--font-display); /* Header nav links (`vc-header__nav a`): the display face, to match the wordmark. Letter spacing: `tracking-nav-link`. */
+  --text-body-lg: 400 18px/30px var(--font-sans); /* Hero lead and landing paragraphs. */
+  --text-body: 400 16px/26px var(--font-sans); /* Docs body copy. Measure 64–72 characters. */
+  --text-body-strong: 600 16px/26px var(--font-sans); /* Emphasis inside body copy, table headers. */
+  --text-ui-lg: 600 17px/24px var(--font-sans); /* Large buttons (`vc-btn--lg`). */
+  --text-ui: 600 15px/20px var(--font-sans); /* Buttons, nav links, tabs. */
+  --text-ui-sm: 600 14px/20px var(--font-sans); /* Small buttons (`vc-btn--sm`). */
+  --text-small: 400 14px/20px var(--font-sans); /* Captions, footnotes, sidebar items. */
+  --text-code: 400 14px/22px var(--font-mono); /* Code blocks and terminal output. */
+  --text-code-inline: 400 0.875em/1 var(--font-mono); /* Inline code (`vc-inline-code`): 0.875em of the text around it, line height 1, so it never opens up the line. */
+  --text-label: 500 12px/16px var(--font-mono); /* Status badges, eyebrows over headings, code block titles. */
+  --text-keycap: 500 11px/16px var(--font-mono); /* Keys in the search trigger (`vc-kbd`). */
+  --text-callout-glyph: 700 13px/1 var(--font-mono); /* The glyph in a callout's disc (`vc-callout__glyph`): i, ! or ✕. */
+}
+.display {
+  font-family: var(--font-display);
+  font-size: 64px;
+  line-height: 60px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.h1 {
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 48px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.h2 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.h3 {
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.nav-link {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.body-lg {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 30px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 26px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.ui-lg {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.ui {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.ui-sm {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.code {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.code-inline {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.keycap {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.callout-glyph {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0;
+}

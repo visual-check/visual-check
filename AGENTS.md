@@ -16,6 +16,10 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 Adding, moving or exporting code in any package's or app's `src/`: follow `docs/agents/source-layout.md`.
 
+### Docs site
+
+Adding a component or a page to the docs site: follow `apps/docs/DESIGN.md`.
+
 ### Commits
 
 Writing a commit message or a PR title: follow `docs/agents/commits.md`.

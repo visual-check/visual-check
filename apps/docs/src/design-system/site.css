@@ -1,0 +1,233 @@
+/*
+ * The site's stylesheet. Every value comes from tokens.css, a copy of the design system's tokens.
+ * Tailwind's default colour, spacing, radius, shadow, font, type, easing, blur and perspective scales are
+ * off, and the tokens are mapped below. Tailwind's bare-number utilities (`border-2`, `duration-300`) still
+ * exist: DESIGN.md says which to use. Naming rule: DESIGN.md › Tokens.
+ */
+@import "tailwindcss" source(none);
+/* In the base layer, so its type classes (.h1, .body …) sit below every utility. */
+@import "./tokens.css" layer(base);
+
+@source "../";
+
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant hover-state (&:hover, &.is-hover);
+@custom-variant active-state (&:active, &.is-active);
+
+/*
+ * `inline` makes each utility read the token itself (`bg-page` is `background-color: var(--bg-page)`).
+ * `reference` keeps Tailwind from writing these keys as custom properties, so a key named like its
+ * token (`--radius-md: var(--radius-md)`) never shadows the token's value.
+ */
+@theme inline reference {
+  /* Tailwind's defaults off. Type is set with the type-* utilities below, never with font sizes or weights. */
+  --color-*: initial;
+  --spacing-*: initial;
+  --spacing: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --font-*: initial;
+  --font-weight-*: initial;
+  --text-*: initial;
+  --leading-*: initial;
+  --tracking-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+  --blur-*: initial;
+  --perspective-*: initial;
+  --container-*: initial;
+  --max-width-*: initial;
+
+  /* Grounds and fills. */
+  --background-color-page: var(--bg-page);
+  --background-color-surface: var(--bg-surface);
+  --background-color-raised: var(--bg-raised);
+  --background-color-inverse: var(--bg-inverse);
+  --background-color-brand-cyan: var(--brand-cyan);
+  --background-color-brand-magenta: var(--brand-magenta);
+  --background-color-brand-ink: var(--brand-ink);
+  --background-color-brand-paper: var(--brand-paper);
+  --background-color-action-primary: var(--action-primary);
+  --background-color-action-primary-hover: var(--action-primary-hover);
+  --background-color-action-accent: var(--action-accent);
+  --background-color-action-accent-hover: var(--action-accent-hover);
+  --background-color-code: var(--code-bg);
+  --background-color-info: var(--info-bg);
+  --background-color-change: var(--change-bg);
+  --background-color-danger: var(--danger-bg);
+  --background-color-caution: var(--caution-bg);
+  --background-color-neutral: var(--neutral-bg);
+
+  /* Text. */
+  --text-color-primary: var(--text-primary);
+  --text-color-muted: var(--text-muted);
+  --text-color-inverse: var(--text-inverse);
+  --text-color-cyan: var(--text-cyan);
+  --text-color-magenta: var(--text-magenta);
+  --text-color-on-action-primary: var(--on-action-primary);
+  --text-color-on-action-accent: var(--on-action-accent);
+  --text-color-code: var(--code-fg);
+  --text-color-code-muted: var(--code-muted);
+  --text-color-code-cyan: var(--code-cyan);
+  --text-color-code-magenta: var(--code-magenta);
+  --text-color-info: var(--info-fg);
+  --text-color-change: var(--change-fg);
+  --text-color-danger: var(--danger-fg);
+  --text-color-caution: var(--caution-fg);
+  --text-color-neutral: var(--neutral-fg);
+
+  /* Borders and the focus ring. */
+  --border-color-subtle: var(--border-subtle);
+  --border-color-strong: var(--border-strong);
+  --border-color-code: var(--code-border);
+  --outline-color-focus: var(--focus);
+  --ring-color-focus: var(--focus);
+
+  /* Space: p-1 … p-24, m-, gap-, inset-, translate- and the rest, on the space tokens' steps only. */
+  --spacing-0: 0;
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-6: var(--space-6);
+  --spacing-8: var(--space-8);
+  --spacing-12: var(--space-12);
+  --spacing-24: var(--space-24);
+
+  /* Sizes: h-control (min-h-, max-h- too), size-icon, max-w-container, scroll-mt-header. */
+  --height-control: var(--size-control);
+  --height-control-sm: var(--size-control-sm);
+  --height-control-lg: var(--size-control-lg);
+  --height-icon-button: var(--size-icon-button);
+  --height-logo: var(--size-logo);
+  --height-logo-sm: var(--size-logo-sm);
+  --height-header: var(--size-header);
+  --size-icon: var(--size-icon);
+  --size-icon-lg: var(--size-icon-lg);
+  --size-icon-button: var(--size-icon-button);
+  --max-width-container: var(--size-container);
+  --scroll-margin-header: var(--size-header);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-pill: var(--radius-pill);
+
+  --shadow-register: var(--shadow-register);
+  --shadow-raised: var(--shadow-raised);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --default-font-family: var(--font-sans);
+  --default-mono-font-family: var(--font-mono);
+
+  --tracking-display: var(--tracking-display);
+  --tracking-h1: var(--tracking-h1);
+  --tracking-h2: var(--tracking-h2);
+  --tracking-nav-link: var(--tracking-nav-link);
+  --tracking-label: var(--tracking-label);
+
+  --ease-spring: var(--ease-spring);
+  --ease-snap: var(--ease-snap);
+  --ease-out: var(--ease-out);
+  --transition-duration-spring: var(--duration-spring);
+  --transition-duration-snap: var(--duration-snap);
+  --transition-duration-fade: var(--duration-fade);
+  /* A bare `transition-colors` fades like the system's colour changes. */
+  --default-transition-duration: var(--duration-fade);
+  --default-transition-timing-function: var(--ease-out);
+}
+
+/* One utility per type style. Each sets the whole style, so `type-h2 md:type-h1` swaps it cleanly. */
+@utility type-display {
+  font: var(--text-display);
+  letter-spacing: var(--tracking-display);
+}
+@utility type-h1 {
+  font: var(--text-h1);
+  letter-spacing: var(--tracking-h1);
+}
+@utility type-h2 {
+  font: var(--text-h2);
+  letter-spacing: var(--tracking-h2);
+}
+@utility type-h3 {
+  font: var(--text-h3);
+  letter-spacing: 0;
+}
+@utility type-nav-link {
+  font: var(--text-nav-link);
+  letter-spacing: var(--tracking-nav-link);
+}
+@utility type-body-lg {
+  font: var(--text-body-lg);
+  letter-spacing: 0;
+}
+@utility type-body {
+  font: var(--text-body);
+  letter-spacing: 0;
+}
+@utility type-body-strong {
+  font: var(--text-body-strong);
+  letter-spacing: 0;
+}
+@utility type-ui-lg {
+  font: var(--text-ui-lg);
+  letter-spacing: 0;
+}
+@utility type-ui {
+  font: var(--text-ui);
+  letter-spacing: 0;
+}
+@utility type-ui-sm {
+  font: var(--text-ui-sm);
+  letter-spacing: 0;
+}
+@utility type-small {
+  font: var(--text-small);
+  letter-spacing: 0;
+}
+@utility type-code {
+  font: var(--text-code);
+  letter-spacing: 0;
+}
+@utility type-code-inline {
+  font: var(--text-code-inline);
+  letter-spacing: 0;
+}
+@utility type-label {
+  font: var(--text-label);
+  letter-spacing: var(--tracking-label);
+}
+@utility type-keycap {
+  font: var(--text-keycap);
+  letter-spacing: 0;
+}
+@utility type-callout-glyph {
+  font: var(--text-callout-glyph);
+  letter-spacing: 0;
+}
+
+@layer base {
+  body {
+    @apply bg-page text-primary type-body;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-focus;
+  }
+}
+
+/* Outside the layers, so it wins over every utility's transition. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none;
+    transition: none;
+  }
+}

@@ -111,7 +111,8 @@
       { "name": "repo-checks/chromium-bump", "patterns": ["packages/repo-checks/src/chromium-bump/**"] },
       { "name": "repo-checks/no-playwright", "patterns": ["packages/repo-checks/src/no-playwright/**"] },
       { "name": "repo-checks/public-types", "patterns": ["packages/repo-checks/src/public-types/**"] },
-      { "name": "repo-checks/source-layout", "patterns": ["packages/repo-checks/src/source-layout/**"] }
+      { "name": "repo-checks/source-layout", "patterns": ["packages/repo-checks/src/source-layout/**"] },
+      { "name": "docs/design-system", "patterns": ["apps/docs/src/design-system/**"] }
     ],
     "rules": [
       { "from": "cli/capture/driver/cdp", "allow": ["cli/capture/driver"] },
@@ -203,12 +204,14 @@
       { "from": "repo-checks/chromium-bump", "allow": ["repo-checks/chromium-checksums", "repo-checks/workspace"] },
       { "from": "repo-checks/no-playwright", "allow": ["repo-checks/workspace"] },
       { "from": "repo-checks/public-types", "allow": ["repo-checks/workspace"] },
-      { "from": "repo-checks/source-layout", "allow": ["repo-checks/workspace"] }
+      { "from": "repo-checks/source-layout", "allow": ["repo-checks/workspace"] },
+      { "from": "docs/design-system", "allow": [] }
     ],
     "coverage": {
       "requireAllFiles": true,
       "allowUnmatched": [
         "apps/docs/next.config.ts",
+        "apps/docs/postcss.config.mjs",
         "apps/docs/src/app/**",
         "packages/cli/src/addon-build.ts",
         "packages/cli/src/addon-child.ts",

@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!**/CHANGELOG.md"]
+    "includes": ["**", "!**/CHANGELOG.md", "!apps/docs/src/design-system/tokens.css"]
   },
   "formatter": {
     "enabled": true,
@@ -357,6 +357,10 @@
     {
       "includes": ["packages/cli/skill/SKILL.md"],
       "formatter": { "enabled": false }
+    },
+    {
+      "includes": ["apps/docs/**/*.css"],
+      "css": { "parser": { "tailwindDirectives": true } }
     }
   ],
   "javascript": {
