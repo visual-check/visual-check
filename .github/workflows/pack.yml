@@ -1,12 +1,14 @@
-# Packs the packages a project installs, from one commit, with the browser image built from that commit: what the test
-# apps run on (docs/prd/17-test-apps.md › A run). It uploads one artifact, visual-check-packages: each package's tarball
-# as `pnpm pack` names it, and the amd64 browser image as chromium-image.tar.gz, which `docker load` reads.
+# Packs the packages a project installs, from one commit, with the browser image that commit's browser package names:
+# what the test apps run on (docs/prd/17-test-apps.md › A run). It uploads one artifact, visual-check-packages: each
+# package's tarball as `pnpm pack` names it, and the amd64 browser image as chromium-image.tar.gz, which `docker load`
+# reads.
 #
 # It always packs visual-check/visual-check: the commit `ref` names when the caller passes one, as the release workflow
 # does with the commit release-please tagged. Else the commit under test when this repository calls it, else its
 # default branch, as actions/checkout picks for another repository. The test apps install the packed browser package and
-# load the image in the artifact. That's the image built here, or the one the caller names in `image-artifact`, as the
-# Browser package workflow does with the candidate it pushed.
+# load the image in the artifact. That's the published image, or one built here when the browser package's version
+# isn't published yet, or the one the caller names in `image-artifact`, as the Browser package workflow does with the
+# candidate it pushed.
 name: Pack
 
 on:
@@ -62,12 +64,11 @@ jobs:
         with:
           name: ${{ inputs.image-artifact }}
           path: ${{ runner.temp }}/packages
-      - name: Create a docker-container builder
+      - name: Browser image
         if: inputs.image-artifact == ''
-        run: docker buildx create --driver docker-container --use
-      - name: Build the browser image
-        if: inputs.image-artifact == ''
-        run: packages/chromium/image/build.sh amd64 --output type=docker,name=visual-check-chromium:test-apps
+        uses: ./.github/actions/browser-image
+        with:
+          name: visual-check-chromium:test-apps
       - name: Save the browser image
         if: inputs.image-artifact == ''
         run: docker save visual-check-chromium:test-apps | gzip > "$RUNNER_TEMP/packages/chromium-image.tar.gz"
