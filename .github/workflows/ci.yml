@@ -82,10 +82,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Unit tests
         run: pnpm turbo run test:unit
-      - name: Create a docker-container builder
-        run: docker buildx create --driver docker-container --use
-      - name: Build the browser image
-        run: packages/chromium/image/build.sh amd64 --output type=docker,name=visual-check-chromium:ci
+      - name: Browser image
+        uses: ./.github/actions/browser-image
       - name: End-to-end check
         env:
           TEST_STORYBOOK_IMAGE: visual-check-chromium:ci
@@ -129,10 +127,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Create a docker-container builder
-        run: docker buildx create --driver docker-container --use
-      - name: Build the browser image
-        run: packages/chromium/image/build.sh amd64 --output type=docker,name=visual-check-chromium:ci
+      - name: Browser image
+        uses: ./.github/actions/browser-image
       - name: End-to-end check
         env:
           TEST_STORYBOOK_IMAGE: visual-check-chromium:ci
@@ -180,12 +176,9 @@ jobs:
       - name: Check Corepack runs
         if: startsWith(matrix.package-manager, 'yarn')
         run: corepack --version
-      - name: Create a docker-container builder
+      - name: Browser image
         if: matrix.fixture == 'single'
-        run: docker buildx create --driver docker-container --use
-      - name: Build the browser image
-        if: matrix.fixture == 'single'
-        run: packages/chromium/image/build.sh amd64 --output type=docker,name=visual-check-chromium:ci
+        uses: ./.github/actions/browser-image
       - name: Setup check
         env:
           TEST_STORYBOOK_IMAGE: visual-check-chromium:ci
@@ -219,10 +212,10 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Create a docker-container builder
-        run: docker buildx create --driver docker-container --use
-      - name: Build the browser image
-        run: packages/chromium/image/build.sh arm64 --output type=docker,name=visual-check-chromium:ci
+      - name: Browser image
+        uses: ./.github/actions/browser-image
+        with:
+          arch: arm64
       - name: End-to-end check on linux/arm64
         env:
           TEST_STORYBOOK_IMAGE: visual-check-chromium:ci
@@ -433,12 +426,9 @@ jobs:
           cp "$RUNNER_TEMP/package/chromium.json" packages/chromium/chromium.json
           jq --arg version "$VERSION" '.version = $version' packages/chromium/package.json > "$RUNNER_TEMP/package.json"
           mv "$RUNNER_TEMP/package.json" packages/chromium/package.json
-      - name: Create a docker-container builder
+      - name: Browser image
         if: steps.oldest.outputs.version == ''
-        run: docker buildx create --driver docker-container --use
-      - name: Build the browser image
-        if: steps.oldest.outputs.version == ''
-        run: packages/chromium/image/build.sh amd64 --output type=docker,name=visual-check-chromium:ci
+        uses: ./.github/actions/browser-image
       - name: Smoke run
         env:
           VERSION: ${{ steps.oldest.outputs.version }}
@@ -472,12 +462,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build the CLI and the Storybook
         run: pnpm turbo run build build-storybook --filter '@visual-check/test-storybook-10-react...'
-      - name: Create a docker-container builder
-        run: docker buildx create --driver docker-container --use
-      - name: Build the browser image
-        run: packages/chromium/image/build.sh amd64 --output type=docker,name=visual-check-chromium:ci
-      # visual-check's image isn't in a registry yet, so this stands in for a job container on it with Node added: it
-      # mounts the workspace and the runner's Node into the image. Unlike a job container it has no network, which
+      - name: Browser image
+        uses: ./.github/actions/browser-image
+      # This stands in for a job container on visual-check's image with Node added: it mounts the workspace and the
+      # runner's Node into the image. Unlike a job container it has no network, which
       # shows the run downloads nothing, and the image has no docker.
       - name: End-to-end check inside the image
         run: |
@@ -530,10 +518,8 @@ jobs:
           apt-get -o Acquire::Retries=5 install --yes --no-install-recommends docker-ce-cli docker-buildx-plugin jq
       - name: Check Docker
         run: docker version && docker buildx version
-      - name: Create a docker-container builder
-        run: docker buildx create --driver docker-container --use
-      - name: Build the browser image
-        run: packages/chromium/image/build.sh amd64 --output type=docker,name=visual-check-chromium:ci
+      - name: Browser image
+        uses: ./.github/actions/browser-image
       - name: End-to-end check
         env:
           TEST_STORYBOOK_IMAGE: visual-check-chromium:ci
@@ -548,7 +534,7 @@ jobs:
           retention-days: 3
 
   # A devcontainer that uses the host's Docker through the docker-outside-of-docker feature. The CLI finds the
-  # devcontainer through Docker, and the browser joins its network. The browser image is built on the host.
+  # devcontainer through Docker, and the browser joins its network. The browser image is on the host.
   devcontainer:
     name: Devcontainer
     runs-on: ubuntu-24.04
@@ -561,10 +547,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - name: Create a docker-container builder
-        run: docker buildx create --driver docker-container --use
-      - name: Build the browser image
-        run: packages/chromium/image/build.sh amd64 --output type=docker,name=visual-check-chromium:ci
+      - name: Browser image
+        uses: ./.github/actions/browser-image
       - name: Start the devcontainer
         run: npx --yes @devcontainers/cli@0.90.0 up --workspace-folder . --config .github/devcontainer/devcontainer.json
       - name: End-to-end check in the devcontainer
