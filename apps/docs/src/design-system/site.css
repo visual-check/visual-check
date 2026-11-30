@@ -14,6 +14,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant hover-state (&:hover, &.is-hover);
 @custom-variant active-state (&:active, &.is-active);
+/* The header's link to the section in view. */
+@custom-variant current (&[aria-current]:not([aria-current="false"]));
+/* Safari's own disclosure triangle on a summary: details-marker:hidden. */
+@custom-variant details-marker (&::-webkit-details-marker);
 
 /*
  * `inline` makes each utility read the token itself (`bg-page` is `background-color: var(--bg-page)`).
@@ -64,6 +68,9 @@
   --background-color-danger: var(--danger-bg);
   --background-color-caution: var(--caution-bg);
   --background-color-neutral: var(--neutral-bg);
+  /* Text colours as fills: the header links' underlines. */
+  --background-color-text-muted: var(--text-muted);
+  --background-color-text-cyan: var(--text-cyan);
 
   /* Text. */
   --text-color-primary: var(--text-primary);
@@ -82,6 +89,8 @@
   --text-color-danger: var(--danger-fg);
   --text-color-caution: var(--caution-fg);
   --text-color-neutral: var(--neutral-fg);
+  /* Paper in both themes: the labels on the landing page's plates. */
+  --text-color-brand-paper: var(--brand-paper);
 
   /* Borders and the focus ring. */
   --border-color-subtle: var(--border-subtle);
@@ -129,6 +138,11 @@
   --padding-inline-code-pad-x: var(--size-inline-code-pad-x);
   --gap-badge: var(--size-badge-gap);
   --width-badge-glyph: var(--size-badge-glyph);
+  /* Header links: px-nav-link-pad-x, and their underline (inset-x-nav-link-pad-x, bottom-nav-underline-inset, h-underline-strong). */
+  --padding-nav-link-pad-x: var(--size-nav-link-pad-x);
+  --inset-nav-link-pad-x: var(--size-nav-link-pad-x);
+  --inset-nav-underline-inset: var(--size-nav-underline-inset);
+  --height-underline-strong: var(--size-underline-strong);
   /* The arrow's hover nudge: translate-x-register. */
   --translate-register: var(--size-register);
 
@@ -293,6 +307,11 @@
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-focus;
+  }
+
+  /* The landing page's header bar covers the top of the page, so anchors and focused elements scroll to below it. */
+  :root:has([data-header-bar]) {
+    scroll-padding-top: var(--size-header);
   }
 }
 

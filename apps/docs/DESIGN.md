@@ -36,6 +36,7 @@ The site is built only from the visual-check design system. Its brand book, the 
 - Colours fade on `ease-out` over `duration-fade`: `transition-fade`. `transition-colors` would fade the focus ring too.
 - Style hover and press with `hover-state:` and `active-state:`, not `hover:` and `active:`. They also match `.is-hover` and `.is-active`, the forced states.
 - Nothing moves on its own. Movement answers the reader: a hover, a press, a scroll.
+- The landing page's header bar sliding down once the hero has scrolled past is the one movement that isn't a hover or a press.
 - Reduced motion drops it all. `site.css` turns transitions and animations off for every element. Put a hover's movement (a nudge, a pop) behind `motion-safe:` so it doesn't jump.
 
 ## Accessibility

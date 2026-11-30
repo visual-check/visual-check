@@ -46,7 +46,7 @@ const pages: PageExpectation[] = [
     // Next writes the home page's address without the trailing slash.
     canonical: siteUrl,
     indexed: true,
-    jsonLdTypes: ['WebSite', 'SoftwareApplication'],
+    jsonLdTypes: ['FAQPage', 'WebSite', 'SoftwareApplication'],
   },
   {
     path: '/design-system',
@@ -151,6 +151,13 @@ function stylesheetFonts(stylesheetPath: string): string[] {
 
 const withoutQuery = (url: string) => url.split('?')[0]
 
+/**
+ * An element's text: its inner HTML without tags and React's text separators, entities decoded.
+ */
+function textOf(innerHtml: string): string {
+  return decodeEntities(innerHtml.replace(/<!--[\s\S]*?-->|<[^>]+>/g, '')).trim()
+}
+
 it('has a row in the table for every page the build prerendered', () => {
   const html = readdirSync(fileURLToPath(new URL('server/app/', build)), { recursive: true, encoding: 'utf8' })
     .map((path) => path.replaceAll('\\', '/'))
@@ -222,6 +229,45 @@ describe.each(pages)('the prerendered $path page', (page) => {
       .map((script) => JSON.parse(script.inner) as { '@type'?: string })
 
     expect(blocks.map((block) => block['@type'])).toEqual(page.jsonLdTypes)
+  })
+})
+
+describe('the prerendered home page', () => {
+  const html = readBuilt('server/app/index.html')
+
+  // The eyebrow is part of the h1, so the heading carries the phrase people search for.
+  it('names what visual-check is in its h1', () => {
+    expect(elements(html, 'h1').map((heading) => textOf(heading.inner))).toEqual([
+      'Visual regression testing for Storybook See the UI changes code review misses.',
+    ])
+  })
+
+  it('has the sections the header links to, and the install command it watches', () => {
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(([, id = '']) => id)
+    const install = elements(html, 'figure').find((figure) => figure.attributes.id === 'install')
+
+    expect(ids).toEqual(expect.arrayContaining(['problem', 'how-it-works', 'agent', 'faq', 'install']))
+    expect(textOf(install?.inner ?? '')).toContain('npx @visual-check/cli init')
+  })
+
+  // Until the script shows it, the bar is out of the keyboard's and screen readers' way.
+  it('renders the header bar hidden', () => {
+    const bar = tags(html, 'div').find((div) => 'data-header-bar' in div)
+
+    expect(bar).toMatchObject({ inert: '', 'aria-hidden': 'true' })
+  })
+
+  // The docs' Fumadocs UI is heavy: the landing page loads none of it, by name or in its scripts.
+  it('loads no Fumadocs code', () => {
+    const scripts = tags(html, 'script')
+      .map((script) => script.src ?? '')
+      .filter((src) => src !== '')
+    const assets = [...scripts, ...tags(html, 'link').map((link) => link.href ?? '')]
+
+    expect(assets.filter((asset) => /fumadocs/i.test(asset))).toEqual([])
+    expect(
+      scripts.filter((src) => /fumadocs/i.test(readBuilt(src.replace(/^\/_next\//, '').replace(/\?.*$/, '')))),
+    ).toEqual([])
   })
 })
 

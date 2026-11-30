@@ -1,4 +1,14 @@
 import type { Metadata } from 'next'
+import { Footer } from '../design-system/footer'
+import { SiteHeader } from '../design-system/site-header'
+import { Agent } from '../landing/agent'
+import { Compared } from '../landing/compared'
+import { Faq } from '../landing/faq'
+import { Features } from '../landing/features'
+import { Hero, installCommandId } from '../landing/hero'
+import { HowItWorks } from '../landing/how-it-works'
+import { LastCall } from '../landing/last-call'
+import { Problem } from '../landing/problem'
 import { softwareApplicationJsonLd, websiteJsonLd } from '../site-metadata/json-ld'
 import { JsonLdScript } from '../site-metadata/json-ld-script'
 
@@ -7,13 +17,30 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 }
 
+const sections = [
+  { id: 'problem', label: 'Problem' },
+  { id: 'how-it-works', label: 'How it works' },
+  { id: 'agent', label: 'Agent' },
+  { id: 'faq', label: 'FAQ' },
+]
+
 export default function HomePage() {
   return (
-    <main id="main" className="mx-auto max-w-container px-6 py-24 md:px-8">
-      <h1 className="type-h1 md:type-display">visual-check</h1>
-      <p className="mt-4 text-muted type-body-lg">Visual regression testing for Storybook.</p>
+    <>
+      <SiteHeader revealAfter={installCommandId} sections={sections} />
+      <main id="main">
+        <Hero />
+        <Problem />
+        <HowItWorks />
+        <Features />
+        <Compared />
+        <Agent />
+        <Faq />
+        <LastCall />
+      </main>
+      <Footer />
       <JsonLdScript data={websiteJsonLd()} />
       <JsonLdScript data={softwareApplicationJsonLd()} />
-    </main>
+    </>
   )
 }

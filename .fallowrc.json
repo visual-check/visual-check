@@ -114,6 +114,7 @@
       { "name": "repo-checks/source-layout", "patterns": ["packages/repo-checks/src/source-layout/**"] },
       { "name": "repo-checks/docs-site-tokens", "patterns": ["packages/repo-checks/src/docs-site-tokens/**"] },
       { "name": "docs/design-system", "patterns": ["apps/docs/src/design-system/**"] },
+      { "name": "docs/landing", "patterns": ["apps/docs/src/landing/**"] },
       { "name": "docs/site-metadata", "patterns": ["apps/docs/src/site-metadata/**"] }
     ],
     "rules": [
@@ -208,7 +209,8 @@
       { "from": "repo-checks/public-types", "allow": ["repo-checks/workspace"] },
       { "from": "repo-checks/source-layout", "allow": ["repo-checks/workspace"] },
       { "from": "repo-checks/docs-site-tokens", "allow": ["repo-checks/workspace"] },
-      { "from": "docs/design-system", "allow": [] },
+      { "from": "docs/design-system", "allow": ["docs/site-metadata"] },
+      { "from": "docs/landing", "allow": ["docs/design-system", "docs/site-metadata"] },
       { "from": "docs/site-metadata", "allow": [] }
     ],
     "coverage": {

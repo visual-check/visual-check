@@ -1,0 +1,132 @@
+'use client'
+
+import { type ReactNode, useEffect, useState } from 'react'
+import { container } from './container'
+import { hasScrolledAbove, inViewAfter, lastInView } from './site-header-scroll'
+
+/**
+ * A section of the page the header bar links to.
+ */
+export interface PageSection {
+  /**
+   * The section's id, the link's target.
+   */
+  id: string
+  /**
+   * The link's text.
+   */
+  label: string
+}
+
+/**
+ * The header bar's props.
+ */
+interface SiteHeaderBarProps {
+  /**
+   * The id of the element the bar waits for: it slides down once that element has scrolled above it.
+   */
+  revealAfter: string
+  /**
+   * The sections the bar links to, in page order.
+   */
+  sections: readonly PageSection[]
+  /**
+   * The bar's logo link, rendered on the server.
+   */
+  logo: ReactNode
+  /**
+   * The bar's actions after the links, rendered on the server.
+   */
+  actions: ReactNode
+}
+
+/**
+ * The bar's height, `size-header`: the reveal waits for the element to pass under it, and the section in view is the
+ * one below it.
+ */
+function headerHeight(): string {
+  return getComputedStyle(document.documentElement).getPropertyValue('--size-header').trim()
+}
+
+/**
+ * The header bar's behaviour (bundle.css › .vc-header__bar): it slides down once `revealAfter` has scrolled above it,
+ * and back up when that comes back. While hidden it is inert and out of the accessibility tree, so a keyboard never
+ * reaches it. Its link to the section in view gets `aria-current`. Two observers, nothing on scroll.
+ */
+export function SiteHeaderBar({ revealAfter, sections, logo, actions }: SiteHeaderBarProps) {
+  const [shown, setShown] = useState(false)
+  const [current, setCurrent] = useState<string | null>(null)
+
+  useEffect(() => {
+    const target = document.getElementById(revealAfter)
+
+    if (target === null) {
+      return
+    }
+
+    // The area under the bar: the element has gone once it has left that area upwards.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const latest = entries.at(-1)
+
+        if (latest !== undefined) {
+          setShown(hasScrolledAbove(latest))
+        }
+      },
+      { rootMargin: `-${headerHeight()} 0% 0% 0%` },
+    )
+
+    observer.observe(target)
+
+    return () => observer.disconnect()
+  }, [revealAfter])
+
+  useEffect(() => {
+    const sectionIds = sections.map((section) => section.id)
+    let inView = new Set<string>()
+    // The sections in the top half of the page, below the bar. The last of them is the one in view.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        inView = inViewAfter(inView, entries)
+        setCurrent(lastInView(sectionIds, inView))
+      },
+      { rootMargin: `-${headerHeight()} 0% -50% 0%` },
+    )
+
+    for (const id of sectionIds) {
+      const element = document.getElementById(id)
+
+      if (element !== null) {
+        observer.observe(element)
+      }
+    }
+
+    return () => observer.disconnect()
+  }, [sections])
+
+  return (
+    <div
+      data-header-bar
+      inert={!shown}
+      aria-hidden={shown ? undefined : true}
+      className={`fixed inset-x-0 top-0 z-40 border-subtle border-b bg-page transition-transform duration-spring ease-out ${shown ? '' : '-translate-y-full'}`}
+    >
+      <div className={`${container} flex h-header items-center gap-4 lg:gap-6`}>
+        {logo}
+        <nav aria-label="On this page" className="-ml-2 hidden min-w-0 gap-1 md:flex">
+          {sections.map((section) => (
+            <a
+              key={section.id}
+              href={`#${section.id}`}
+              aria-current={section.id === current ? 'location' : undefined}
+              className="relative inline-flex min-h-icon-button items-center whitespace-nowrap rounded-md px-nav-link-pad-x text-muted no-underline type-nav-link transition-fade after:absolute after:inset-x-nav-link-pad-x after:bottom-nav-underline-inset after:h-underline-strong after:origin-left after:scale-x-0 after:rounded-pill after:bg-text-muted after:transition-transform after:duration-spring after:ease-spring hover-state:text-primary hover-state:after:scale-x-100 current:text-primary current:after:scale-x-100 current:after:bg-text-cyan"
+            >
+              {section.label}
+            </a>
+          ))}
+        </nav>
+        <div className="ml-auto flex items-center gap-1">{actions}</div>
+      </div>
+    </div>
+  )
+}

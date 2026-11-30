@@ -21,11 +21,12 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
 }
 
-// The faces of the first screen's heading and text. The bundler gives these the same URLs as site.css. A
+// The faces of the first screen's heading, text and code. The bundler gives these the same URLs as site.css. A
 // deployment ID (`?dpl=` on asset URLs) would make them differ, which the prerendered-pages test catches.
 const firstScreenFonts = [
   new URL('../design-system/fonts/BricolageGrotesque-Variable.woff2', import.meta.url),
   new URL('../design-system/fonts/AtkinsonHyperlegibleNext-Variable.woff2', import.meta.url),
+  new URL('../design-system/fonts/AtkinsonHyperlegibleMono-Variable.woff2', import.meta.url),
 ]
 
 export default function RootLayout({ children }: { children: ReactNode }) {

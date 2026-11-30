@@ -28,6 +28,10 @@ export interface CodeBlockProps {
    */
   copyLabel?: string
   /**
+   * The block's id, such as the hero command's, which the site header watches.
+   */
+  id?: string
+  /**
    * Extra classes for the block, such as a width.
    */
   className?: string
@@ -39,11 +43,12 @@ export interface CodeBlockProps {
  * flex row it sits in, and the scrolling area takes focus so a keyboard can scroll it.
  * @public
  */
-export function CodeBlock({ children, register, title, className, ...copy }: CodeBlockProps) {
+export function CodeBlock({ children, register, title, id, className, ...copy }: CodeBlockProps) {
   const titleId = useId()
 
   return (
     <figure
+      id={id}
       aria-labelledby={title === undefined ? undefined : titleId}
       className={cn(
         'overflow-hidden rounded-lg border border-code-bg bg-code text-code dark:border-subtle',
