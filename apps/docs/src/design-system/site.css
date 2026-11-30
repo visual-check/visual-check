@@ -75,7 +75,8 @@
   --background-color-neutral: var(--neutral-bg);
   --background-color-diff-added: var(--diff-added-bg);
   --background-color-diff-removed: var(--diff-removed-bg);
-  /* Text colours as fills: the header links' underlines. */
+  /* Text colours as fills: the header links' underlines, and the colour bar's ink patch. */
+  --background-color-text-primary: var(--text-primary);
   --background-color-text-muted: var(--text-muted);
   --background-color-text-cyan: var(--text-cyan);
 

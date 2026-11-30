@@ -4,6 +4,7 @@ import { Button, type ButtonProps, IconButton } from '@/design-system/button'
 import { CodeBlock, InlineCode, Prompt, Tone } from '@/design-system/code-block'
 import { ArrowIcon, CheckIcon, CopyIcon, GitHubIcon, ThemeIcon } from '@/design-system/icons'
 import { Logo } from '@/design-system/logo'
+import { ColourBar, CropMarks, MarginNote, RegistrationMark } from '@/design-system/print-marks'
 import { BadgeRow, StatusBadge } from '@/design-system/status-badge'
 import { ThemeToggle } from '@/design-system/theme-toggle'
 
@@ -171,6 +172,26 @@ export default function DesignSystemPage() {
           <Prompt />
           npx @visual-check/cli init
         </CodeBlock>
+      </Section>
+
+      <Section title="PrintMarks">
+        <div className="relative grid gap-6 p-6">
+          <CropMarks />
+          <div className="grid grid-cols-3 items-center">
+            <RegistrationMark className="col-start-2 justify-self-center" />
+            <ColourBar className="justify-self-end" />
+          </div>
+          <MarginNote figure="259 of 260">
+            hidden icons caught by counting anti-aliased pixels, against 118 when they're ignored.
+          </MarginNote>
+        </div>
+        <Caption>margin notes side by side</Caption>
+        <div className="grid gap-4 md:grid-cols-2">
+          <MarginNote figure="10.8s">108 snapshots in real CI, a GitHub-hosted runner, 4 workers.</MarginNote>
+          <MarginNote figure="80 ms">
+            to a ready story with its own browser driver, instead of 170 ms with <InlineCode>run-server</InlineCode>.
+          </MarginNote>
+        </div>
       </Section>
 
       <Section title="Logo">
