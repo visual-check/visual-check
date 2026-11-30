@@ -2,6 +2,7 @@ import { cn } from '@/design-system/class-names'
 import { StatusBadge } from '@/design-system/status-badge'
 import { heroSteps } from '@/landing/scenes/hero-steps'
 import styles from './button-plates.module.css'
+import { type Padding, paddingCss } from './padding-css'
 
 // The plates in print order: each later one lies on top.
 const plates = [styles.baseline, styles.snapshot, styles.ink]
@@ -89,15 +90,26 @@ export function ButtonPlates({ changed, allowed }: ButtonPlatesProps) {
 }
 
 /**
- * The picture's caption: what changed in the story and why it counts. It quotes the story's CSS, whose values live
- * with the picture.
+ * The caption's props: what changed in the story, and the change to the button's padding that caused it.
  * @public
  */
-export function ButtonPlatesCaption({ changed, allowed }: ButtonPlatesProps) {
+export interface ButtonPlatesCaptionProps extends ButtonPlatesProps {
+  /**
+   * The button's padding before and after the change.
+   */
+  padding: { before: Padding; after: Padding }
+}
+
+/**
+ * The picture's caption: what changed in the story and why it counts. It quotes the story's CSS, which only a picture
+ * writes out.
+ * @public
+ */
+export function ButtonPlatesCaption({ changed, allowed, padding }: ButtonPlatesCaptionProps) {
   return (
     <>
-      The button's padding changed from 10px 16px to 8px 20px, so {changed} pixels changed, more than the {allowed} the
-      tolerance allows.
+      The button's padding changed from {paddingCss(padding.before)} to {paddingCss(padding.after)}, so {changed} pixels
+      changed, more than the {allowed} the tolerance allows.
     </>
   )
 }

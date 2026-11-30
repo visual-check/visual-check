@@ -20,9 +20,14 @@ interface BandProps {
    */
   title: string
   /**
-   * One line under the heading.
+   * With `hero`, the sentence under the heading that says what the product is, set in `h3` type.
    */
-  lead?: ReactNode
+  lead?: string
+  /**
+   * Without `hero`, the blocks under the heading in prototype F's section head, such as the problem's points and its
+   * answer. The section sets them; the head stacks them `space-4` apart.
+   */
+  intro?: ReactNode
   /**
    * The section's content, below the heading.
    */
@@ -52,42 +57,49 @@ function PressMarks() {
 }
 
 /**
- * The band's heading and lead: an `h2` over a muted line, or with `hero` the page's `h1` over a sentence.
+ * The band's head, `space-12` over the content as in prototype F: an `h2` over the section's blocks, or with `hero`
+ * the page's `h1` over a sentence, `space-8` over the content on phones.
  */
-function BandHeading({ titleId, title, lead, hero }: Pick<BandProps, 'title' | 'lead' | 'hero'> & { titleId: string }) {
+function BandHeading({
+  titleId,
+  title,
+  lead,
+  intro,
+  hero,
+}: Pick<BandProps, 'title' | 'lead' | 'intro' | 'hero'> & { titleId: string }) {
   if (hero) {
     return (
-      <>
+      <div className="mb-8 md:mb-12">
         <PressMarks />
         <h1 id={titleId} className="max-w-hero-title text-balance type-hero">
           {title}
         </h1>
         {lead === undefined ? null : <p className="mt-6 max-w-measure text-pretty type-h3">{lead}</p>}
-      </>
+      </div>
     )
   }
 
   return (
-    <>
-      <h2 id={titleId} className="text-balance type-h2 md:type-h1">
+    <div className="mb-12 grid gap-4">
+      <h2 id={titleId} className="max-w-measure-heading text-balance type-h2 md:type-h1">
         {title}
       </h2>
-      {lead === undefined ? null : <p className="mt-4 text-muted type-body-lg">{lead}</p>}
-    </>
+      {intro}
+    </div>
   )
 }
 
 /**
- * One landing page section: a full-width band with its heading, an optional lead and the content, and with `marks`
- * crop marks at the content's corners. Sections are `space-18` from top and bottom on phones and `space-24` from `md`;
- * the hero is closer to the top.
+ * One landing page section: a full-width band with its heading, an optional lead or intro and the content, and with
+ * `marks` crop marks at the content's corners. Sections are `space-18` from top and bottom on phones and `space-24`
+ * from `md`; the hero is closer to the top.
  */
-export function Band({ id, tone, title, lead, children, marks, hero = false }: BandProps) {
+export function Band({ id, tone, children, marks, hero = false, ...heading }: BandProps) {
   const titleId = `${id}-title`
   const content = (
     <>
-      <BandHeading titleId={titleId} title={title} lead={lead} hero={hero} />
-      <div className="mt-8 md:mt-12">{children}</div>
+      <BandHeading {...heading} titleId={titleId} hero={hero} />
+      {children}
     </>
   )
 

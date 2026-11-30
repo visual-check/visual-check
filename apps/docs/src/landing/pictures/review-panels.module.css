@@ -1,0 +1,160 @@
+/*
+ * The problem section's two panels, in prototype F's values (f.html › .d-diffcode, .d-found, .d-thumb, .d-tb). Code
+ * review's diff is set in its own mono type. A story's snapshot shows the user's app: its content keeps the app's own
+ * colours in both site themes, its outline follows the theme, and the marks visual-check draws on what changed are
+ * brand magenta.
+ */
+
+/*
+ * A panel's three rows: the header, the content and the footer. Side by side in a grid, panels share the rows, so
+ * their footers line up; without subgrid, each panel's content row takes the room its footer leaves.
+ */
+.panel {
+  grid-template-rows: auto 1fr auto;
+}
+
+@supports (grid-template-rows: subgrid) {
+  .panel {
+    grid-template-rows: subgrid;
+  }
+}
+
+/* Code review's diff: line numbers in a 4ch gutter. */
+.diff {
+  font: 400 14px / 24px var(--font-mono);
+}
+
+.lineNumber {
+  display: inline-block;
+  width: 4ch;
+}
+
+/* A changed story: its snapshot, then its id and status. */
+.story {
+  grid-template-columns: 148px minmax(0, 1fr);
+}
+
+/*
+ * A snapshot: the story's content, greyed out, with visual-check's marks over what changed. Its content is drawn in
+ * units of F's 148px-wide snapshot, so on a phone all of it shrinks with the thumbnail, like the image it stands for.
+ */
+.snapshot {
+  position: relative;
+  height: 100px;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  overflow: hidden;
+  container-type: inline-size;
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+.content,
+.marks {
+  --u: calc(100cqw / 148);
+  position: absolute;
+  inset: 0;
+}
+
+.content {
+  opacity: 0.22;
+  filter: grayscale(1);
+}
+
+.part {
+  position: absolute;
+  font: 700 calc(100cqw / 12) / 1 var(--font-sans);
+  white-space: nowrap;
+}
+
+.button {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: calc(var(--u) * 7) calc(var(--u) * 14);
+  border-radius: calc(var(--u) * 6);
+  background: #18181b;
+  color: #fafafa;
+}
+
+.marks .button {
+  background: transparent;
+  color: transparent;
+  box-shadow:
+    calc(var(--u) * -3) 0 0 var(--brand-magenta),
+    calc(var(--u) * 3) 0 0 var(--brand-magenta);
+}
+
+.phone {
+  left: 50%;
+  top: calc(var(--u) * 8);
+  bottom: calc(var(--u) * -40);
+  width: 66%;
+  transform: translateX(-50%);
+  background: #a1a1aa;
+}
+
+.dialog {
+  left: 50%;
+  top: calc(var(--u) * 18);
+  width: 58%;
+  transform: translateX(-50%);
+  padding: calc(var(--u) * 6) calc(var(--u) * 6) calc(var(--u) * 5);
+  border-radius: calc(var(--u) * 4);
+  background: #fff;
+  color: #18181b;
+  font-size: calc(var(--u) * 6.5);
+  line-height: calc(var(--u) * 9);
+  font-weight: 400;
+  white-space: normal;
+}
+
+.dialogTitle {
+  display: block;
+  font-size: calc(var(--u) * 8);
+  font-weight: 700;
+  margin-bottom: calc(var(--u) * 3);
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--u) * 3);
+  margin-top: calc(var(--u) * 5);
+}
+
+.dialogAction {
+  font-weight: 700;
+  padding: calc(var(--u) * 3) calc(var(--u) * 5);
+  border-radius: calc(var(--u) * 3);
+  background: #18181b;
+  color: #fafafa;
+}
+
+.dialogAction:first-child {
+  background: #e4e4e7;
+  color: #18181b;
+}
+
+.marks .dialog {
+  background: transparent;
+  color: transparent;
+}
+
+.marks .dialogAction {
+  background: transparent;
+  color: var(--brand-magenta);
+  box-shadow:
+    calc(var(--u) * -2) 0 0 var(--brand-magenta),
+    calc(var(--u) * 2) 0 0 var(--brand-magenta);
+}
+
+/* Phones, below the site's 768px breakpoint: a smaller thumbnail. */
+@media (max-width: 767px) {
+  .story {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .snapshot {
+    height: 72px;
+  }
+}

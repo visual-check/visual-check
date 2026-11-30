@@ -1,54 +1,53 @@
-import { CodeBlock, Prompt, Tone } from '@/design-system/code-block'
-import { BadgeRow, StatusBadge } from '@/design-system/status-badge'
+import { CodeReviewPanel, VisualCheckPanel } from '@/landing/pictures/review-panels'
 import { Band } from './band'
+import { buttonChange } from './button-change'
 
 /**
- * What code review shows next to what visual-check shows, for the same one-line change. The output is the CLI's
- * `test` live reporter, trimmed to its failing lines and counts: its header names the version, which every release
- * would date.
+ * What code review misses, and what other tools get wrong, in the reader's words.
+ */
+const points = [
+  'A shared token or component is used by many stories. Change one line of it and every one of those stories can look different, but the review shows only that line.',
+  'Visual tests in other tools often fail in CI when nothing changed, because a laptop and a CI runner draw fonts slightly differently.',
+]
+
+/**
+ * The points and visual-check's answer, prototype F's section head under the heading. Each point has a margin note's
+ * leader line; `top-4` drops it to about the middle of the point's first `body-lg` line, where `note-leader-top` would
+ * centre it on a `small` one.
+ */
+function ProblemIntro() {
+  return (
+    <>
+      <ul className="grid max-w-measure gap-2">
+        {points.map((point) => (
+          <li
+            key={point}
+            className="relative pl-note-indent type-body-lg before:absolute before:top-4 before:left-0 before:w-note-leader before:border-t before:text-muted"
+          >
+            {point}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 max-w-measure text-pretty type-body-lg">
+        visual-check checks every one of those stories against the baseline you approved and shows you each change as a
+        picture. Its browser runs in the same Docker image on every machine, so your laptop and CI get the same
+        snapshots.
+      </p>
+    </>
+  )
+}
+
+/**
+ * The problem, prototype F's: why code review misses visual changes, then the hero's one-line change as code review
+ * shows it beside what visual-check shows.
  * @public
  */
 export function Problem() {
   return (
-    <Band
-      id="problem"
-      tone="surface"
-      title="Code review shows the code, not the pixels."
-      lead="A one-line CSS change can move dozens of stories."
-    >
-      <div className="grid gap-12 lg:grid-cols-5 lg:gap-8">
-        <div className="min-w-0 lg:col-span-2">
-          <h3 className="type-h3">What code review shows</h3>
-          <CodeBlock title="button.css" className="mt-4">
-            {' .button {\n'}
-            <Tone tone="comment">{'-  gap: var(--space-2);\n'}</Tone>
-            <Tone tone="keyword">{'+  gap: var(--space-3);\n'}</Tone>
-            {' }'}
-          </CodeBlock>
-          <BadgeRow className="mt-4">
-            <StatusBadge status="passed">approved</StatusBadge>
-          </BadgeRow>
-        </div>
-        <div className="min-w-0 lg:col-span-3">
-          <h3 className="type-h3">What visual-check shows</h3>
-          <CodeBlock title="terminal" className="mt-4">
-            <Prompt />
-            {'npx visual-check test\n'}
-            <Tone tone="keyword">✗</Tone>
-            {' web  components-button--default  '}
-            <Tone tone="keyword">{'differs: 312 differ, 20 allowed\n'}</Tone>
-            <Tone tone="keyword">✗</Tone>
-            {' web  components-modal--default  '}
-            <Tone tone="keyword">{'differs: 1904 differ, 20 allowed\n'}</Tone>
-            {'106 passed · '}
-            <Tone tone="keyword">2 differs</Tone>
-            {' · 11.4s'}
-          </CodeBlock>
-          <BadgeRow className="mt-4">
-            <StatusBadge status="passed" count={106} />
-            <StatusBadge status="changed" count={2} />
-          </BadgeRow>
-        </div>
+    <Band id="problem" tone="surface" title="Code review can't show what changed on screen" intro={<ProblemIntro />}>
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:gap-y-0">
+        <CodeReviewPanel padding={buttonChange.padding} className="min-w-0 lg:col-span-5" />
+        <VisualCheckPanel button={buttonChange.button} modal={buttonChange.modal} className="min-w-0 lg:col-span-7" />
       </div>
     </Band>
   )

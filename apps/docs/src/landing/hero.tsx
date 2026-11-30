@@ -6,6 +6,7 @@ import { ButtonPlates, ButtonPlatesCaption } from '@/landing/pictures/button-pla
 import { SceneControls } from '@/landing/scenes/scene-controls'
 import { SceneStage } from '@/landing/scenes/scene-stage'
 import { Band } from './band'
+import { buttonChange } from './button-change'
 import { ciRun } from './ci-run'
 import { cliVersion } from './cli-version'
 
@@ -16,12 +17,6 @@ import { cliVersion } from './cli-version'
 export const installCommandId = 'install'
 
 const sceneStageId = 'hero-scene'
-
-/**
- * The Button story's change in the demo: the pixels that changed, and how many its tolerance allows. The plates, their
- * caption and the example output all show it.
- */
-const buttonChange = { changed: 312, allowed: 20 }
 
 /**
  * A key to the plates' colours.
@@ -54,11 +49,11 @@ function PlatesProof() {
         id={sceneStageId}
         label="The Button story's baseline, in cyan, and its snapshot, in magenta, printed on top of each other."
       >
-        <ButtonPlates {...buttonChange} />
+        <ButtonPlates {...buttonChange.button} />
       </SceneStage>
       <SceneControls scene="hero" stage={sceneStageId} chapters={['print', 'change', 'count']} className="px-4 py-3" />
       <figcaption className="max-w-measure px-4 pb-4 text-muted type-small">
-        <ButtonPlatesCaption {...buttonChange} />
+        <ButtonPlatesCaption {...buttonChange.button} padding={buttonChange.padding} />
       </figcaption>
     </figure>
   )
@@ -68,16 +63,20 @@ function PlatesProof() {
  * What a run of the check script prints when two stories differ, under the plates, from the CLI this site documents.
  */
 function ExampleOutput() {
+  const { button, modal } = buttonChange
+
   return (
     <CodeBlock title={<PackageManagerCommand action="check" />} note="Example output" className="mt-4">
       <Tone tone="comment">{`visual-check ${cliVersion()} · test · 108 snapshots · 4 workers\n`}</Tone>
       <Tone tone="keyword">✗</Tone>
       {' web  components-button--default  '}
-      <Tone tone="keyword">{`differs: ${buttonChange.changed} differ, ${buttonChange.allowed} allowed`}</Tone>
+      <Tone tone="keyword">{`differs: ${button.changed} differ, ${button.allowed} allowed`}</Tone>
       {'\n'}
       <Tone tone="keyword">✗</Tone>
-      {' web  components-modal--default  mobile  '}
-      <Tone tone="keyword">differs: 1904 differ, 80 allowed (20 at scale 2)</Tone>
+      {` web  components-modal--default  ${modal.mode}  `}
+      <Tone tone="keyword">
+        {`differs: ${modal.changed} differ, ${modal.allowed} allowed (${modal.tolerance} at scale ${modal.scale})`}
+      </Tone>
       {'\n106 passed · '}
       <Tone tone="keyword">2 differs</Tone>
       {' · 11.4s\n'}
