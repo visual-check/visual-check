@@ -46,6 +46,10 @@ jobs:
           "$RUNNER_TEMP/actionlint" -color
       - name: Typecheck
         run: pnpm turbo run test:type
+      - name: Docs site build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+        run: pnpm turbo run build --filter @visual-check/docs
       - name: Fallow
         run: pnpm lint:fallow
       # The agent skill against the Agent Skills format. skills-ref wants the skill in a folder named after it.
