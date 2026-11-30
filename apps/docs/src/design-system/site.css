@@ -65,11 +65,16 @@
   --background-color-action-accent: var(--action-accent);
   --background-color-action-accent-hover: var(--action-accent-hover);
   --background-color-code: var(--code-bg);
+  /* A diff line's tint: bg-code-added and -removed in a code block, bg-diff-added and -removed on a page ground. */
+  --background-color-code-added: var(--code-added-bg);
+  --background-color-code-removed: var(--code-removed-bg);
   --background-color-info: var(--info-bg);
   --background-color-change: var(--change-bg);
   --background-color-danger: var(--danger-bg);
   --background-color-caution: var(--caution-bg);
   --background-color-neutral: var(--neutral-bg);
+  --background-color-diff-added: var(--diff-added-bg);
+  --background-color-diff-removed: var(--diff-removed-bg);
   /* Text colours as fills: the header links' underlines. */
   --background-color-text-muted: var(--text-muted);
   --background-color-text-cyan: var(--text-cyan);
@@ -86,11 +91,16 @@
   --text-color-code-muted: var(--code-muted);
   --text-color-code-cyan: var(--code-cyan);
   --text-color-code-magenta: var(--code-magenta);
+  /* A diff line and its sign: text-code-added and -removed in a code block, text-diff-added and -removed on a page. */
+  --text-color-code-added: var(--code-added);
+  --text-color-code-removed: var(--code-removed);
   --text-color-info: var(--info-fg);
   --text-color-change: var(--change-fg);
   --text-color-danger: var(--danger-fg);
   --text-color-caution: var(--caution-fg);
   --text-color-neutral: var(--neutral-fg);
+  --text-color-diff-added: var(--diff-added-fg);
+  --text-color-diff-removed: var(--diff-removed-fg);
   /* Paper in both themes: the labels on the landing page's plates. */
   --text-color-brand-paper: var(--brand-paper);
 
@@ -112,6 +122,8 @@
   --spacing-6: var(--space-6);
   --spacing-8: var(--space-8);
   --spacing-12: var(--space-12);
+  --spacing-16: var(--space-16);
+  --spacing-18: var(--space-18);
   --spacing-24: var(--space-24);
 
   /* Sizes: h-control (min-h-, max-h- too), size-icon, max-w-container. */
@@ -126,6 +138,15 @@
   --size-icon-lg: var(--size-icon-lg);
   --size-icon-button: var(--size-icon-button);
   --max-width-container: var(--size-container);
+  /* Line lengths and the landing page's columns: max-w-measure, max-w-hero-title, max-w-closing, min-w-copy-button. */
+  --max-width-measure: var(--size-measure);
+  --max-width-measure-narrow: var(--size-measure-narrow);
+  --max-width-measure-heading: var(--size-measure-heading);
+  --max-width-hero-title: var(--size-hero-title-width);
+  --max-width-closing: var(--size-closing-width);
+  --min-width-closing-command: var(--size-closing-command-min);
+  --max-width-closing-command: var(--size-closing-command-max);
+  --min-width-copy-button: var(--size-copy-button-min);
 
   /* One component's off-grid paddings and gaps: py-button-pad-y, pr-badge-pad-right, gap-badge, w-badge-glyph. */
   --padding-button-pad-y: var(--size-button-pad-y);
@@ -137,6 +158,7 @@
   --padding-code-copy-pad-x: var(--size-code-copy-pad-x);
   --padding-inline-code-pad-y: var(--size-inline-code-pad-y);
   --padding-inline-code-pad-x: var(--size-inline-code-pad-x);
+  --padding-table-cell-pad-y: var(--size-table-cell-pad-y);
   --gap-badge: var(--size-badge-gap);
   --width-badge-glyph: var(--size-badge-glyph);
   /* Header links: px-nav-link-pad-x, and their underline (inset-x-nav-link-pad-x, bottom-nav-underline-inset, h-underline-strong). */
@@ -146,6 +168,22 @@
   --height-underline-strong: var(--size-underline-strong);
   /* The arrow's hover nudge: translate-x-register. */
   --translate-register: var(--size-register);
+  /*
+   * Print marks, phones first. A crop mark's arm: w-crop-mark-sm md:w-crop-mark (h- for the upright one), its gap
+   * from the corner: right-crop-gap-sm md:right-crop-gap. size-reg-mark, size-colour-patch. A margin note's text:
+   * pl-note-indent; its leader: w-note-leader, top-note-leader-top.
+   */
+  --width-crop-mark: var(--size-crop-mark);
+  --width-crop-mark-sm: var(--size-crop-mark-sm);
+  --height-crop-mark: var(--size-crop-mark);
+  --height-crop-mark-sm: var(--size-crop-mark-sm);
+  --inset-crop-gap: var(--size-crop-gap);
+  --inset-crop-gap-sm: var(--size-crop-gap-sm);
+  --size-reg-mark: var(--size-reg-mark);
+  --size-colour-patch: var(--size-colour-patch);
+  --padding-note-indent: var(--size-note-indent);
+  --width-note-leader: var(--size-note-leader);
+  --inset-note-leader-top: var(--size-note-leader-top);
 
   /* Unitless values the system's components use as they are: a disabled control, a badge's glyph and count. */
   --opacity-disabled: 0.45;
@@ -165,9 +203,12 @@
   --default-font-family: var(--font-sans);
   --default-mono-font-family: var(--font-mono);
 
+  --tracking-hero: var(--tracking-hero);
   --tracking-display: var(--tracking-display);
+  --tracking-closing: var(--tracking-closing);
   --tracking-h1: var(--tracking-h1);
   --tracking-h2: var(--tracking-h2);
+  --tracking-figure: var(--tracking-figure);
   --tracking-nav-link: var(--tracking-nav-link);
   --tracking-label: var(--tracking-label);
 
@@ -185,9 +226,19 @@
 }
 
 /* One utility per type style. Each sets the whole style, so `type-h2 md:type-h1` swaps it cleanly. */
+/* The hero's size is fluid: its font size comes after the style. */
+@utility type-hero {
+  font: var(--text-hero);
+  font-size: var(--size-hero-text);
+  letter-spacing: var(--tracking-hero);
+}
 @utility type-display {
   font: var(--text-display);
   letter-spacing: var(--tracking-display);
+}
+@utility type-closing {
+  font: var(--text-closing);
+  letter-spacing: var(--tracking-closing);
 }
 @utility type-h1 {
   font: var(--text-h1);
@@ -200,6 +251,10 @@
 @utility type-h3 {
   font: var(--text-h3);
   letter-spacing: 0;
+}
+@utility type-figure {
+  font: var(--text-figure);
+  letter-spacing: var(--tracking-figure);
 }
 @utility type-nav-link {
   font: var(--text-nav-link);
@@ -235,6 +290,14 @@
 }
 @utility type-code {
   font: var(--text-code);
+  letter-spacing: 0;
+}
+@utility type-command {
+  font: var(--text-command);
+  letter-spacing: 0;
+}
+@utility type-command-lg {
+  font: var(--text-command-lg);
   letter-spacing: 0;
 }
 @utility type-code-inline {

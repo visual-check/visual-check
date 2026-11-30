@@ -56,6 +56,10 @@
   --code-cyan: #5fd6ee; /* Shell prompt and strings on `code-bg`. */
   --code-magenta: #ff7ab3; /* Keywords and the changed-count in CLI output on `code-bg`. */
   --code-border: rgba(244, 242, 255, 0.12); /* Divider under a code block's title bar (`vc-code__bar`): `brand-paper` at 12% on `code-bg`. Fixed in both themes. */
+  --code-added: #6fdc8c; /* Added lines and their `+` sign in a diff on `code-bg` (9.8:1 or more; 7.3:1 on `code-added-bg`). Fixed in both themes. Always with its `+` sign: added and removed differ by hue. */
+  --code-added-bg: rgba(111, 220, 140, 0.14); /* Tint behind an added line on `code-bg`; `code-fg` reads 11:1 or more on it. Fixed in both themes. */
+  --code-removed: #ff8f85; /* Removed lines and their `−` sign in a diff on `code-bg` (7.6:1 or more; 5.9:1 on `code-removed-bg`). Fixed in both themes. Always with its `−` sign. */
+  --code-removed-bg: rgba(255, 143, 133, 0.14); /* Tint behind a removed line on `code-bg`; `code-fg` reads 11:1 or more on it. Fixed in both themes. */
   --info-fg: #00657b; /* Passed (matches its baseline), and Note callouts. Text on `info-bg` and `bg-page` (6:1 or more). */
   --info-bg: #e3f6fa; /* Background of passed badges and Note callouts. */
   --change-fg: #b0005a; /* Changed: the snapshot differs from its baseline. Text on `change-bg` and `bg-page` (6:1 or more). */
@@ -66,6 +70,10 @@
   --caution-bg: #fff4d6; /* Background of missing and flaky badges and Warning callouts. */
   --neutral-fg: #4a4770; /* Orphan, skipped, and other states that need no action. Text on `neutral-bg` (7:1 or more). */
   --neutral-bg: #eceaf7; /* Background of neutral badges. */
+  --diff-added-fg: #11652f; /* Added lines and their `+` sign in a code diff on `bg-page`, `bg-surface`, `bg-raised` and `diff-added-bg` (6.2:1 or more in both themes). Added code only, never Passed (that is `info-fg`). Always with its `+` sign. */
+  --diff-added-bg: #dcf5e3; /* Tint behind an added line in a code diff on page grounds. */
+  --diff-removed-fg: #b42318; /* Removed lines and their `−` sign in a code diff on `bg-page`, `bg-surface`, `bg-raised` and `diff-removed-bg` (5.5:1 or more in both themes). Red, apart from the magenta `change-fg`. Always with its `−` sign. */
+  --diff-removed-bg: #fde7e4; /* Tint behind a removed line in a code diff on page grounds. */
   --shadow-register: -3px -3px 0 0 #00b4d8, 3px 3px 0 0 #ff2d87; /* The off-register plates of the mark. Springs out on the primary button's hover (with `ease-spring`), springs back on press; static on the hero code block. One element in view at a time. */
   --shadow-raised: 0 1px 2px 0 rgba(21, 19, 60, 0.08), 0 8px 24px -8px rgba(21, 19, 60, 0.12); /* Menus and popovers. Cards use a `border-subtle` outline instead. */
 }
@@ -96,6 +104,10 @@
   --caution-bg: #33280a;
   --neutral-fg: #c9c6e8;
   --neutral-bg: #25224f;
+  --diff-added-fg: #5fd38a;
+  --diff-added-bg: #0e3322;
+  --diff-removed-fg: #ff8f85;
+  --diff-removed-bg: #3f1518;
   --shadow-raised: 0 1px 2px 0 rgba(0, 0, 0, 0.5), 0 8px 24px -8px rgba(0, 0, 0, 0.6);
 }
 :root {
@@ -106,6 +118,8 @@
   --space-6: 24px; /* Card padding; page gutter on phones. */
   --space-8: 32px; /* Space above h2 in docs; page gutter on desktop. */
   --space-12: 48px; /* Space between landing blocks inside a section. */
+  --space-16: 64px; /* Gap between the columns of a landing section: the hero, the features and the FAQ. */
+  --space-18: 72px; /* Vertical padding of landing sections on phones; `space-24` from `size-breakpoint-phone` up. */
   --space-24: 96px; /* Vertical rhythm between landing page sections. */
   --radius-sm: 3px; /* Inline code, small badges inside dense tables. */
   --radius-md: 6px; /* Buttons, inputs, callouts. */
@@ -127,7 +141,24 @@
   --size-logo-sm: 20px; /* Logo height in the header bar (`vc-header__bar .vc-header__logo img`); the horizontal logo's smallest size. */
   --size-header: 48px; /* Height of the header bar (`vc-header__inner`). The bar's reveal `rootMargin` and the linked sections' `scroll-margin-top` use it too. */
   --size-container: 1200px; /* Content width. The header rows (`vc-header__top`, `vc-header__inner`) are this plus a `space-8` gutter each side: `calc(var(--size-container) + 2 * var(--space-8))`, 1264px. */
+  --size-measure: 62ch; /* Line length of landing paragraphs: the hero lead, section leads, FAQ answers and the last call's note. */
+  --size-measure-narrow: 46ch; /* Line length of text set beside a demo or a figure. */
+  --size-measure-heading: 24ch; /* Line length of landing section headings, so they break into two balanced lines. */
+  --size-hero-text: clamp(36px, 6.2vw, 92px); /* Fluid font size of the `hero` type style: 36px on the smallest phones, 92px from 1484px wide. Set it after `font: var(--text-hero)`. */
+  --size-hero-title-width: 14.5em; /* Widest line of the hero heading, about fifteen characters, so it sets in two or three lines. */
+  --size-closing-width: 820px; /* Width of the centred column of the landing page's last call. */
+  --size-closing-command-min: 320px; /* Narrowest the last call's install command gets beside its copy button. */
+  --size-closing-command-max: 520px; /* Widest the last call's install command gets. */
   --size-register: 3px; /* The plate offset: the accent button's cyan plate and the secondary button's ink plate on hover, and the arrow's hover nudge (`vc-btn__arrow`). `shadow-register` repeats it as a literal, because shadows can't read tokens: change both. */
+  --size-crop-mark: 18px; /* Length of each arm of a crop mark (`vc-crop`); `size-crop-mark-sm` on phones. */
+  --size-crop-mark-sm: 10px; /* Crop mark arm length on phones. */
+  --size-crop-gap: 8px; /* Gap between a crop mark and the corner of the trim it marks (`vc-crop`); `size-crop-gap-sm` on phones. */
+  --size-crop-gap-sm: 4px; /* Crop mark gap on phones. */
+  --size-reg-mark: 22px; /* Width and height of a registration mark (`vc-reg`). */
+  --size-colour-patch: 12px; /* Width and height of one patch of the colour bar (`vc-colour-bar`). */
+  --size-note-indent: 20px; /* Indent of a margin note's text (`vc-note`), leaving room for its leader line. */
+  --size-note-leader: 12px; /* Length of a margin note's leader line (`vc-note::before`) and of the leader before a landing list item. */
+  --size-note-leader-top: 9px; /* Drops a margin note's leader line to the middle of its first `small` line. */
   --size-button-pad-y: 10px; /* Vertical padding of the default button (`vc-btn`); horizontal is `space-4`. */
   --size-button-sm-pad-y: 6px; /* Vertical padding of the small button (`vc-btn--sm`); horizontal is `space-3`. */
   --size-button-lg-pad-x: 22px; /* Horizontal padding of the large button (`vc-btn--lg`); vertical is `space-3`. */
@@ -151,21 +182,29 @@
   --size-search-pad-right: 6px; /* Right padding of the search trigger (`vc-search`), tighter on the `vc-kbd` side. */
   --size-kbd-pad-y: 1px; /* Vertical padding of a key (`vc-kbd`). */
   --size-kbd-pad-x: 5px; /* Horizontal padding of a key (`vc-kbd`). */
+  --size-table-cell-pad-y: 14px; /* Vertical padding of table cells; horizontal is `space-4`. */
+  --size-copy-button-min: 64px; /* Narrowest a copy button gets, so its label can change to Copied without the button resizing. */
   --size-breakpoint-phone: 768px; /* Phones are below this viewport width: the header's gutters drop to `space-4` and headings step down one style. Media queries can't read custom properties, so bundle.css writes it as `@media (max-width: 767px)`. */
   --size-breakpoint-header-tight: 1024px; /* Below this width of its own, the header bar's gaps tighten to `space-4`. A container query, written `@container (max-width: 1023px)` in bundle.css. */
   --size-breakpoint-header-nav: 720px; /* Below this width of its own, the header bar hides its section links. A container query, written `@container (max-width: 719px)` in bundle.css. */
+  --tracking-hero: -0.03em; /* Same as the `hero` type style's letter spacing; change both. */
   --tracking-display: -0.02em; /* Same as the `display` type style's letter spacing; change both. */
+  --tracking-closing: -0.02em; /* Same as the `closing` type style's letter spacing; change both. */
   --tracking-h1: -0.015em; /* Same as the `h1` type style's letter spacing; change both. */
   --tracking-h2: -0.01em; /* Same as the `h2` type style's letter spacing; change both. */
+  --tracking-figure: -0.01em; /* Same as the `figure` type style's letter spacing; change both. */
   --tracking-nav-link: -0.005em; /* Same as the `nav-link` type style's letter spacing; change both. */
   --tracking-label: 0.02em; /* Same as the `label` type style's letter spacing; change both. */
   --font-display: "Bricolage Grotesque", system-ui, sans-serif;
   --font-sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --text-display: 700 64px/60px var(--font-display); /* Landing page hero heading only. One per page. */
+  --text-hero: 700 92px/0.95 var(--font-display); /* Landing page hero heading only, one per page. Its size is fluid: set `size-hero-text` after the style. Phones keep it, at the bottom of that range. */
+  --text-display: 700 64px/60px var(--font-display); /* Large headings outside the landing page, such as the 404 page. On the landing page `hero` and `closing` take its place. */
+  --text-closing: 700 56px/60px var(--font-display); /* The landing page's last call heading. Steps down to `h1` on phones. */
   --text-h1: 700 44px/48px var(--font-display); /* Docs page title; landing section headings. */
   --text-h2: 700 30px/36px var(--font-display); /* Docs section headings. */
   --text-h3: 600 21px/28px var(--font-display); /* Docs sub-sections, card titles. */
+  --text-figure: 700 30px/34px var(--font-display); /* Big numbers in the landing page's margin notes (`vc-note`), set over a `small` caption. */
   --text-nav-link: 600 16px/20px var(--font-display); /* Header nav links (`vc-header__nav a`): the display face, to match the wordmark. Letter spacing: `tracking-nav-link`. */
   --text-body-lg: 400 18px/30px var(--font-sans); /* Hero lead and landing paragraphs. */
   --text-body: 400 16px/26px var(--font-sans); /* Docs body copy. Measure 64–72 characters. */
@@ -175,14 +214,30 @@
   --text-ui-sm: 600 14px/20px var(--font-sans); /* Small buttons (`vc-btn--sm`). */
   --text-small: 400 14px/20px var(--font-sans); /* Captions, footnotes, sidebar items. */
   --text-code: 400 14px/22px var(--font-mono); /* Code blocks and terminal output. */
+  --text-command: 400 16px/24px var(--font-mono); /* The install command in the landing page's hero code block. */
+  --text-command-lg: 400 18px/26px var(--font-mono); /* The install command in the landing page's last call. */
   --text-code-inline: 400 0.875em/1 var(--font-mono); /* Inline code (`vc-inline-code`): 0.875em of the text around it, line height 1, so it never opens up the line. */
   --text-label: 500 12px/16px var(--font-mono); /* Status badges, eyebrows over headings, code block titles. */
   --text-keycap: 500 11px/16px var(--font-mono); /* Keys in the search trigger (`vc-kbd`). */
   --text-callout-glyph: 700 13px/1 var(--font-mono); /* The glyph in a callout's disc (`vc-callout__glyph`): i, ! or ✕. */
 }
+.hero {
+  font-family: var(--font-display);
+  font-size: 92px;
+  line-height: 0.95;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
 .display {
   font-family: var(--font-display);
   font-size: 64px;
+  line-height: 60px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.closing {
+  font-family: var(--font-display);
+  font-size: 56px;
   line-height: 60px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -207,6 +262,13 @@
   line-height: 28px;
   font-weight: 600;
   letter-spacing: 0;
+}
+.figure {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 .nav-link {
   font-family: var(--font-display);
@@ -268,6 +330,20 @@
   font-family: var(--font-mono);
   font-size: 14px;
   line-height: 22px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.command {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.command-lg {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  line-height: 26px;
   font-weight: 400;
   letter-spacing: 0;
 }

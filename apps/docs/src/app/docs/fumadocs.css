@@ -69,11 +69,11 @@
   --color-fd-error: var(--danger-fg);
   --color-fd-success: var(--info-fg);
   --color-fd-idea: var(--text-magenta);
-  /* Added and removed lines in a code block, on code-bg: the baseline's cyan and the snapshot's magenta. */
-  --color-fd-diff-add: color-mix(in srgb, var(--code-cyan) 12%, transparent);
-  --color-fd-diff-add-symbol: var(--code-cyan);
-  --color-fd-diff-remove: color-mix(in srgb, var(--code-magenta) 12%, transparent);
-  --color-fd-diff-remove-symbol: var(--code-magenta);
+  /* Added and removed lines in a code block, on code-bg: the code diff's green and red. Fumadocs adds the `+` and `-`. */
+  --color-fd-diff-add: var(--code-added-bg);
+  --color-fd-diff-add-symbol: var(--code-added);
+  --color-fd-diff-remove: var(--code-removed-bg);
+  --color-fd-diff-remove-symbol: var(--code-removed);
 }
 
 /* Fumadocs' skip link goes to its article, which the page names #main for the root layout's skip link. One is enough. */

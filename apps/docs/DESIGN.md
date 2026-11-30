@@ -10,14 +10,17 @@ The site is built only from the visual-check design system. Its brand book, the 
 - Bare-number utilities for lengths and times (`border-2`, `p-px`, `duration-300`…) skip the tokens. Use only `border`, `outline-2`, `outline-offset-2` and `ring-2`, for the hairline and the focus ring, and `-outline-offset-2` to draw the ring inside a box that clips it. Counts such as `grid-cols-2` are fine.
 - A utility is the property's prefix plus the token's name, without a repeated family word: `--bg-page` → `bg-page`, `--text-muted` → `text-muted`, `--info-bg` → `bg-info`, `--info-fg` → `text-info`.
 - A selected item, such as the docs sidebar's current page, sits on `bg-raised`, the selected-item tint.
-- Space `--space-N` is `p-N`, `m-N`, `gap-N` and the rest, for N = 1, 2, 3, 4, 6, 8, 12, 24. Sizes: `--size-control` → `h-control` (`min-h-control` too), `--size-icon` → `size-icon`, `--size-container` → `max-w-container`, `--size-button-pad-y` → `py-button-pad-y`. Radius, shadow, font, easing, duration and tracking keep the token's name: `rounded-md`, `shadow-register`, `font-display`, `ease-spring`, `duration-spring`, `tracking-label`.
-- Type: one utility per type style, `type-<style>` (`type-body`, `type-h1`). Set type with these only, never with `leading-*` or font-size utilities. `font-bold` is only for a bold part inside a style, such as a badge's count. Never use tokens.css's type classes (`.h1`, `.body`…); use `type-*`. On phones headings step down one style: `type-h1 md:type-display`.
+- Space `--space-N` is `p-N`, `m-N`, `gap-N` and the rest, for N = 1, 2, 3, 4, 6, 8, 12, 16, 18, 24. Sizes: `--size-control` → `h-control` (`min-h-control` too), `--size-icon` → `size-icon`, `--size-container` → `max-w-container`, `--size-button-pad-y` → `py-button-pad-y`. Radius, shadow, font, easing, duration and tracking keep the token's name: `rounded-md`, `shadow-register`, `font-display`, `ease-spring`, `duration-spring`, `tracking-label`.
+- Landing layout: sections `py-18 md:py-24`, a section's columns `gap-16`. Paragraphs run to `max-w-measure`, text beside a demo to `max-w-measure-narrow`, section headings to `max-w-measure-heading`. The hero heading is `max-w-hero-title`, the last call's column `max-w-closing`, its command `min-w-closing-command max-w-closing-command`.
+- Type: one utility per type style, `type-<style>` (`type-body`, `type-h1`). Set type with these only, never with `leading-*` or font-size utilities. `font-bold` is only for a bold part inside a style, such as a badge's count. Never use tokens.css's type classes (`.h1`, `.body`…); use `type-*`. On phones headings step down one style: `type-h2 md:type-h1`.
+- The landing page's own type: `type-hero` for the hero heading, one per page, with a fluid size, so it never steps down. `type-closing` for the last call's heading, `type-h1 md:type-closing`. `type-figure` for a margin note's number, `type-command` and `type-command-lg` for the install command in the hero and the last call. `type-display` is never on the landing page.
 - Fumadocs' chrome (`src/app/docs/fumadocs.css`) keeps Tailwind's default spacing and type sizes and its own layout widths; every colour, radius, shadow, font and easing there is a token.
 - The Open Graph image (`src/site-metadata/social-image.tsx`) is the one place with unitless pixel sizes: Satori needs numbers.
 - Breakpoints: `md:` (768px, phones below it) and `lg:`.
 - Token colours switch with the theme on their own. next-themes sets `class="dark"` and `data-theme` on `<html>`.
 - A value is missing? Add it to the design system first, as a token. Then copy the new `tokens.css` here unchanged and map it in `site.css`.
 - A token at an opacity (`bg-page/50`, or `color-mix(in srgb, var(--token) N%, transparent)`) is allowed; any other new colour goes to the design system first.
+- Diffs: green and red are for code diffs only, never a status. In a code block a changed line is `bg-code-added` with its sign in `text-code-added` (`-removed` for removed lines); on a page ground, `text-diff-added` on `bg-diff-added`. Every changed line keeps its `+` or `−` sign. fumadocs.css maps Fumadocs' diffs (`// [!code ++]`) to the same tokens.
 
 ## Components
 
@@ -25,6 +28,7 @@ The site is built only from the visual-check design system. Its brand book, the 
 - It is done when it looks the same as its design-system preview, in light and in dark. Check a component on `/design-system`: add it there in every variant, size and forced state. The page is never linked and never in the sitemap.
 - Components render on the server. A client island holds only behaviour, such as `copy-button.tsx` and `theme-switch.tsx`. A `'use client'` file may hold plain class strings but never imports `cn`, `cva` or Slot, so they never reach the browser: a server component wraps the island to give it its look.
 - A component the design system lacks is designed there first.
+- The landing page's ornament is the design system's PrintMarks: crop marks, the registration mark, the colour bar and margin notes. Not ported yet. They are `aria-hidden`, never coloured or animated, and never on docs pages. Their sizes are mapped, phones first: `w-crop-mark-sm md:w-crop-mark`, `right-crop-gap-sm md:right-crop-gap`, `size-reg-mark`, `size-colour-patch`, `pl-note-indent`, `w-note-leader`, `top-note-leader-top`.
 
 ## Pages
 
@@ -51,8 +55,9 @@ The site is built only from the visual-check design system. Its brand book, the 
 - Hovers spring: plates spring out on `ease-spring` over `duration-spring`. Presses spring back. Buttons never move.
 - Colours fade on `ease-out` over `duration-fade`: `transition-fade`. `transition-colors` would fade the focus ring too.
 - Style hover and press with `hover-state:` and `active-state:`, not `hover:` and `active:`. They also match `.is-hover` and `.is-active`, the forced states.
-- Nothing moves on its own. Movement answers the reader: a hover, a press, a scroll.
-- The landing page's header bar sliding down once the hero has scrolled past is the one movement that isn't a hover or a press.
+- Movement answers the reader: a hover, a press, a scroll. Nothing loops or moves on its own, with two exceptions:
+  - The landing page's header bar slides down once the hero has scrolled past.
+  - A product demo plays once when it first comes into view. It never loops, has pause and replay buttons, and shows its end state under reduced motion and without JavaScript.
 - Reduced motion drops it all. `site.css` turns transitions and animations off for every element. Put a hover's movement (a nudge, a pop) behind `motion-safe:` so it doesn't jump.
 
 ## Accessibility
