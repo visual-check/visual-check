@@ -76,8 +76,14 @@ The site is built only from the visual-check design system. Its brand book, the 
 - Every status gets a word and a glyph, never colour alone.
 - Every icon button gets an `aria-label`.
 
-## Content voice
+## Writing
 
 - Follow the brand book's Content fundamentals.
-- Few words, simple English. If two words say it, don't write a sentence.
+- Write complete, natural sentences that a newcomer understands without context. Short is good; cryptic is not.
+- A word or a number gets the sentence that explains it. Not "Same pixels", but what it means. Not "10.8s", but what took 10.8 seconds, on what.
+- Every number says what was measured, where and how.
+- Never follow a short claim with a shorter sentence that props it up with a negation, such as "Finds your Storybooks and sets them up. Never edits a story." or "A person approves baselines. The agent never does."
+- Never use "No X. No Y. Just Z.", "It's X, not Y" or "X, not Y", colon reveals, or lists of three for rhythm.
+- The first screen doesn't brag. Facts such as free and MIT belong in the comparison, the FAQ and the footer. The one exception is the hero's sentence that says visual-check is a free, open-source library for visual regression testing of Storybook.
 - Examples use the `visualCheck(...)` helper, and never branch on `process.env` in the config.
+- Review copy as it reads on the rendered page against the taste-skill's `references/copy.md`, and run its `scripts/lint.mjs` on the changed files. The skill lives at `~/.claude/skills/taste-skill`.
