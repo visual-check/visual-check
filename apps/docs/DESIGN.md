@@ -38,6 +38,12 @@ The site is built only from the visual-check design system. Its brand book, the 
 - Fumadocs' chrome is styled only in `src/app/docs/fumadocs.css`. That sheet loads after site.css and repeats plain utilities such as `hidden` and `px-4`, so on a docs page a site component can't undo one with `md:` or `dark:`.
 - Links between the docs and the rest of the site load the page in full: after a client-side navigation fumadocs.css would stay in the page and override site.css. The docs' own links do it through `src/docs-source/docs-link.tsx`. On a site page, link into `/docs` with a plain `<a>`, never next/link.
 
+## Deploys
+
+- Production deploys only from release-please's release commit (`vercel.json` › `ignoreCommand`, `scripts/should-deploy.mjs`).
+- Production deploys when the release PR merges, a few minutes before the npm publish finishes. If the release workflow fails, re-run it, or redeploy the previous production deployment in Vercel.
+- Every PR gets a preview, never indexed (`src/site-metadata/indexing.ts`).
+
 ## Motion
 
 - Hovers spring: plates spring out on `ease-spring` over `duration-spring`. Presses spring back. Buttons never move.

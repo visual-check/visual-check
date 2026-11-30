@@ -10,6 +10,7 @@
     "declarationMap": false,
     "sourceMap": false,
     "allowJs": true,
+    "checkJs": true,
     "incremental": true,
     "plugins": [{ "name": "next" }],
     "paths": {
@@ -23,6 +24,7 @@
     "source.config.ts",
     "vitest.config.ts",
     "vitest.site.config.ts",
+    "scripts",
     "src",
     "test",
     ".next/types/**/*.ts"
