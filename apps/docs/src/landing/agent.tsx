@@ -1,4 +1,4 @@
-import { CodeBlock, InlineCode, Prompt } from '../design-system/code-block'
+import { CodeBlock, InlineCode, Prompt } from '@/design-system/code-block'
 import { Band } from './band'
 
 /**

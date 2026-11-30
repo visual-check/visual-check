@@ -25,6 +25,7 @@ Review covers the rest.
 - An export is private to its folder and that folder's subfolders. Tag the exports that form the module's interface with `@public` in their JSDoc block. _Enforced: Biome `noPrivateImports` with `defaultVisibility: "package"`._
 - Import a symbol from the file that defines it. No file re-exports, types included. A package's `src/index.ts` imports the `@public` symbols it publishes, then exports them. _Enforced: Biome `noBarrelFile` and `noReExportAll`, plus the source-layout check for type re-exports._
 - `.fallowrc.json` › `boundaries` names which module may import which. _Enforced: Fallow `boundary-violation`; import cycles fail too. The source-layout check fails on a module folder without a zone, on a zone without a rule, and on any other zone shape._
+- An app imports across folders through its `@/` alias, as in `@/design-system/button`; packages keep relative imports. _Enforced: Biome `noRestrictedImports` bans `../` in `apps/docs/`._
 - A dynamic `import()` skips Biome's `@public` check, so point it only at a `@public` symbol's file. Fallow's zones still apply.
 - Fix a layout error by moving, tagging or allowing. Never suppress it. _Enforced: the source-layout check fails on a `biome-ignore` for these rules and on a `fallow-ignore` for `boundary-violation`, `boundary-coverage`, `boundary-call-violation` or `circular-dependency`._
 

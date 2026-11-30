@@ -24,6 +24,7 @@ The site is built only from the visual-check design system. Its brand book, the 
 
 ## Components
 
+- Import across folders through the `@/` alias, as in `@/design-system/button` (`@/scripts/…` is `scripts/`), and within a folder with `./x`. Biome bans `../`.
 - Add a shadcn component with `shadcn add <name>`. It imports `cn` from the `cn` package and Slot from `radix-ui`, and adds both packages: import `cn` from `class-names.ts` and Slot from `@radix-ui/react-slot` instead, remove the two packages, and undo anything it writes to `site.css`. Restyle it to the design system's spec before anything uses it.
 - It is done when it looks the same as its design-system preview, in light and in dark. Check a component on `/design-system`: add it there in every variant, size and forced state. The page is never linked and never in the sitemap.
 - Components render on the server. A client island holds only behaviour, such as `copy-button.tsx` and `theme-switch.tsx`. A `'use client'` file may hold plain class strings but never imports `cn`, `cva` or Slot, so they never reach the browser: a server component wraps the island to give it its look.

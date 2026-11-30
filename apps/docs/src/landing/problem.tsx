@@ -1,5 +1,5 @@
-import { CodeBlock, Prompt, Tone } from '../design-system/code-block'
-import { BadgeRow, StatusBadge } from '../design-system/status-badge'
+import { CodeBlock, Prompt, Tone } from '@/design-system/code-block'
+import { BadgeRow, StatusBadge } from '@/design-system/status-badge'
 import { Band } from './band'
 
 /**

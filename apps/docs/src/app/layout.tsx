@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { preload } from 'react-dom'
-import { ThemeProvider } from '../design-system/theme-provider'
-import { robotsMeta } from '../site-metadata/indexing'
-import { siteDescription, siteName, siteTitle, siteUrl } from '../site-metadata/site'
-import '../design-system/site.css'
+import { ThemeProvider } from '@/design-system/theme-provider'
+import { robotsMeta } from '@/site-metadata/indexing'
+import { siteDescription, siteName, siteTitle, siteUrl } from '@/site-metadata/site'
+import '@/design-system/site.css'
 
 // What every page shares. Next replaces each key a page sets, whole, so:
 // - the canonical address is in each page's metadata: here, a page that forgot its own would point at the home page;

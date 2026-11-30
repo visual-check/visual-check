@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Button } from '../design-system/button'
+import { Button } from '@/design-system/button'
 
 // It shows at any address that has no page, so it has no canonical address of its own.
 export const metadata: Metadata = {

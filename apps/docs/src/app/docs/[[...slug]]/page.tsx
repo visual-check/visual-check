@@ -3,7 +3,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from '@fumadocs/base-u
 import defaultMdxComponents from '@fumadocs/base-ui/mdx'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { source } from '../../../docs-source/source'
+import { source } from '@/docs-source/source'
 
 interface DocsRouteProps {
   /**

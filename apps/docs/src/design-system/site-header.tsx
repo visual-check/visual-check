@@ -1,4 +1,4 @@
-import { githubUrl } from '../site-metadata/site'
+import { githubUrl } from '@/site-metadata/site'
 import { Button, IconButton } from './button'
 import { cn } from './class-names'
 import { container } from './container'

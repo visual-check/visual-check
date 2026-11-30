@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
-import { Button, type ButtonProps, IconButton } from '../../design-system/button'
-import { CodeBlock, InlineCode, Prompt, Tone } from '../../design-system/code-block'
-import { ArrowIcon, CheckIcon, CopyIcon, GitHubIcon, ThemeIcon } from '../../design-system/icons'
-import { Logo } from '../../design-system/logo'
-import { BadgeRow, StatusBadge } from '../../design-system/status-badge'
-import { ThemeToggle } from '../../design-system/theme-toggle'
+import { Button, type ButtonProps, IconButton } from '@/design-system/button'
+import { CodeBlock, InlineCode, Prompt, Tone } from '@/design-system/code-block'
+import { ArrowIcon, CheckIcon, CopyIcon, GitHubIcon, ThemeIcon } from '@/design-system/icons'
+import { Logo } from '@/design-system/logo'
+import { BadgeRow, StatusBadge } from '@/design-system/status-badge'
+import { ThemeToggle } from '@/design-system/theme-toggle'
 
 // A page to check each component against its design-system preview, in light and in dark. Never linked, never in
 // the sitemap, never indexed.

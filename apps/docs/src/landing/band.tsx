@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { cn } from '../design-system/class-names'
-import { container } from '../design-system/container'
+import { cn } from '@/design-system/class-names'
+import { container } from '@/design-system/container'
 
 /**
  * A band's props.

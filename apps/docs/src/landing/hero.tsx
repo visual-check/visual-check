@@ -1,9 +1,9 @@
-import { Button } from '../design-system/button'
-import { cn } from '../design-system/class-names'
-import { CodeBlock, Prompt } from '../design-system/code-block'
-import { container } from '../design-system/container'
-import { StatusBadge } from '../design-system/status-badge'
-import { githubUrl } from '../site-metadata/site'
+import { Button } from '@/design-system/button'
+import { cn } from '@/design-system/class-names'
+import { CodeBlock, Prompt } from '@/design-system/code-block'
+import { container } from '@/design-system/container'
+import { StatusBadge } from '@/design-system/status-badge'
+import { githubUrl } from '@/site-metadata/site'
 
 /**
  * The id of the hero's install command. The header bar slides down once it has scrolled past.

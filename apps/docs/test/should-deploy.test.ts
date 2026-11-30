@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { releaseSubject as releasePrefix, shouldBuild } from '../scripts/should-deploy.mjs'
+import { releaseSubject as releasePrefix, shouldBuild } from '@/scripts/should-deploy.mjs'
 
 const releaseSubject = `${releasePrefix} (#123)`
 const script = fileURLToPath(new URL('../scripts/should-deploy.mjs', import.meta.url))

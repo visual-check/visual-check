@@ -1,4 +1,4 @@
-import { CodeBlock, InlineCode, Tone } from '../design-system/code-block'
+import { CodeBlock, InlineCode, Tone } from '@/design-system/code-block'
 import { Band } from './band'
 
 const commands = [

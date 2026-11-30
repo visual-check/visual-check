@@ -1,4 +1,4 @@
-import { cn } from '../design-system/class-names'
+import { cn } from '@/design-system/class-names'
 import { Band } from './band'
 
 const alternatives = [

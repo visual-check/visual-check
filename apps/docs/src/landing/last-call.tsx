@@ -1,5 +1,5 @@
-import { Button } from '../design-system/button'
-import { CodeBlock, Prompt } from '../design-system/code-block'
+import { Button } from '@/design-system/button'
+import { CodeBlock, Prompt } from '@/design-system/code-block'
 import { Band } from './band'
 import { installCommand } from './hero'
 

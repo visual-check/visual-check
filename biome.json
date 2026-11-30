@@ -360,6 +360,31 @@
       "formatter": { "enabled": false }
     },
     {
+      "includes": ["apps/docs/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "pixelmatch": "Only packages/cli/src/visual-diff/ compares images, through pixelmatch.",
+                  "sharp": "Only packages/cli/src/visual-diff/ decodes and encodes images, through sharp.",
+                  "yauzl": "Only packages/cli/src/browser-download/ unzips, through yauzl."
+                },
+                "patterns": [
+                  {
+                    "group": ["..", "../**", "./../**"],
+                    "message": "The docs app imports across folders through the @/ alias, as in @/design-system/button."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/docs/**/*.css"],
       "css": { "parser": { "tailwindDirectives": true } }
     }

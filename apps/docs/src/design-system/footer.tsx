@@ -1,4 +1,4 @@
-import { githubUrl, npmUrl } from '../site-metadata/site'
+import { githubUrl, npmUrl } from '@/site-metadata/site'
 import { cn } from './class-names'
 import { container } from './container'
 import { Logo } from './logo'

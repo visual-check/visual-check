@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
-import { InlineCode } from '../design-system/code-block'
-import { faqPageJsonLd } from '../site-metadata/json-ld'
-import { JsonLdScript } from '../site-metadata/json-ld-script'
+import { InlineCode } from '@/design-system/code-block'
+import { faqPageJsonLd } from '@/site-metadata/json-ld'
+import { JsonLdScript } from '@/site-metadata/json-ld-script'
 import { Band } from './band'
 
 /**
