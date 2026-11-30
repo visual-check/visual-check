@@ -35,6 +35,11 @@ interface PageExpectation {
    * The `@type` of each JSON-LD block, in page order.
    */
   jsonLdTypes: string[]
+  /**
+   * The element with `id="main"`, the skip link's target: the page's `<main>`, or on a docs page the article inside
+   * Fumadocs' `<main>`, which also holds the page's header bar.
+   */
+  skipTarget: 'main' | 'article'
 }
 
 const pages: PageExpectation[] = [
@@ -47,6 +52,28 @@ const pages: PageExpectation[] = [
     canonical: siteUrl,
     indexed: true,
     jsonLdTypes: ['FAQPage', 'WebSite', 'SoftwareApplication'],
+    skipTarget: 'main',
+  },
+  {
+    path: '/docs',
+    file: 'docs.html',
+    title: `Docs · ${siteName}`,
+    description: 'How to set up and use visual-check, free and open-source visual regression testing for Storybook.',
+    canonical: `${siteUrl}/docs`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/getting-started',
+    file: 'docs/getting-started.html',
+    title: `Getting started · ${siteName}`,
+    description:
+      'Set up visual regression testing for Storybook with one command, write the first baselines, then check every story against them.',
+    canonical: `${siteUrl}/docs/getting-started`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
   },
   {
     path: '/design-system',
@@ -56,6 +83,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/design-system`,
     indexed: false,
     jsonLdTypes: [],
+    skipTarget: 'main',
   },
   {
     path: '/404',
@@ -65,6 +93,7 @@ const pages: PageExpectation[] = [
     canonical: null,
     indexed: false,
     jsonLdTypes: [],
+    skipTarget: 'main',
   },
 ]
 
@@ -152,6 +181,22 @@ function stylesheetFonts(stylesheetPath: string): string[] {
 const withoutQuery = (url: string) => url.split('?')[0]
 
 /**
+ * A built asset's text, from its site path such as `/_next/static/chunks/a.js?dpl=1`.
+ */
+function readAsset(path: string): string {
+  return readBuilt(path.replace(/^\/_next\//, '').replace(/\?.*$/, ''))
+}
+
+/**
+ * The site path of every script the HTML loads.
+ */
+function scriptSources(html: string): string[] {
+  return tags(html, 'script')
+    .map((script) => script.src ?? '')
+    .filter((src) => src !== '')
+}
+
+/**
  * An element's text: its inner HTML without tags and React's text separators, entities decoded.
  */
 function textOf(innerHtml: string): string {
@@ -185,9 +230,11 @@ describe.each(pages)('the prerendered $path page', (page) => {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
   })
 
-  it('has a skip link to its main landmark', () => {
+  it('has one main landmark, and a skip link to its content', () => {
     expect(tags(html, 'a').some((link) => link.href === '#main')).toBe(true)
-    expect(tags(html, 'main').some((main) => main.id === 'main')).toBe(true)
+    expect(tags(html, 'main')).toHaveLength(1)
+    expect(html.match(/\sid="main"/g)).toHaveLength(1)
+    expect(tags(html, page.skipTarget).some((element) => element.id === 'main')).toBe(true)
   })
 
   it('has its title and description', () => {
@@ -259,15 +306,32 @@ describe('the prerendered home page', () => {
 
   // The docs' Fumadocs UI is heavy: the landing page loads none of it, by name or in its scripts.
   it('loads no Fumadocs code', () => {
-    const scripts = tags(html, 'script')
-      .map((script) => script.src ?? '')
-      .filter((src) => src !== '')
+    const scripts = scriptSources(html)
     const assets = [...scripts, ...tags(html, 'link').map((link) => link.href ?? '')]
 
     expect(assets.filter((asset) => /fumadocs/i.test(asset))).toEqual([])
-    expect(
-      scripts.filter((src) => /fumadocs/i.test(readBuilt(src.replace(/^\/_next\//, '').replace(/\?.*$/, '')))),
-    ).toEqual([])
+    expect(scripts.filter((src) => /fumadocs/i.test(readAsset(src)))).toEqual([])
+  })
+})
+
+describe('the prerendered docs pages', () => {
+  const home = readBuilt('server/app/index.html')
+  const docs = readBuilt('server/app/docs.html')
+
+  it("load Fumadocs' code, which the home page doesn't", () => {
+    const fumadocsScripts = scriptSources(docs).filter((src) => /fumadocs/i.test(readAsset(src)))
+
+    expect(fumadocsScripts).not.toHaveLength(0)
+    expect(scriptSources(home).filter((src) => fumadocsScripts.includes(src))).toEqual([])
+  })
+
+  it("load fumadocs.css, which the home page doesn't", () => {
+    const fumadocsStylesheets = linkHrefs(docs, 'stylesheet').filter((href) =>
+      readAsset(href).includes('--color-fd-background'),
+    )
+
+    expect(fumadocsStylesheets).toHaveLength(1)
+    expect(linkHrefs(home, 'stylesheet').filter((href) => fumadocsStylesheets.includes(href))).toEqual([])
   })
 })
 
@@ -279,7 +343,8 @@ describe('the sitemap', () => {
       .filter((page) => page.indexed)
       .map((page) => (page.canonical === null ? null : new URL(page.canonical).href))
 
-    expect(addresses).toEqual(canonicals)
+    // In any order: the docs pages come in the order Fumadocs reads their files.
+    expect(addresses.sort()).toEqual(canonicals.sort())
   })
 })
 

@@ -13,12 +13,14 @@
     "incremental": true,
     "plugins": [{ "name": "next" }],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "collections/*": ["./.source/*"]
     }
   },
   "include": [
     "next-env.d.ts",
     "next.config.ts",
+    "source.config.ts",
     "vitest.config.ts",
     "vitest.site.config.ts",
     "src",

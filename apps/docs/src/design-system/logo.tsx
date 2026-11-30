@@ -33,7 +33,8 @@ export function Logo({
   className,
 }: {
   /**
-   * `default` is `h-logo`, for the header's top row. `sm` is `h-logo-sm`, the smallest, for the header bar.
+   * `default` is `h-logo`, for the header's top row. `sm` is `h-logo-sm`, the smallest, for the header bar and the
+   * docs sidebar.
    */
   size?: 'default' | 'sm'
   /**
@@ -43,10 +44,12 @@ export function Logo({
 }) {
   const height = size === 'sm' ? 'h-logo-sm' : 'h-logo'
 
+  // Each image hides in the other theme. No plain `hidden` for `dark:` to undo: on docs pages, fumadocs.css repeats
+  // `hidden` after site.css, and it would win.
   return (
     <span className={cn('inline-flex', className)}>
       <LogoImage src="/logo-horizontal.svg" className={cn(height, 'dark:hidden')} />
-      <LogoImage src="/logo-horizontal-dark.svg" className={cn(height, 'hidden dark:inline')} />
+      <LogoImage src="/logo-horizontal-dark.svg" className={cn(height, 'not-dark:hidden')} />
     </span>
   )
 }
