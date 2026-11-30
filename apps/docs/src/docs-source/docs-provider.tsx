@@ -5,6 +5,7 @@ import { FrameworkProvider } from 'fumadocs-core/framework'
 import { useParams, usePathname, useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { DocsLink } from './docs-link'
+import { LazySearchDialog } from './search-dialog'
 import { uiStrings } from './ui-strings'
 
 /**
@@ -18,9 +19,10 @@ export function DocsProvider({ children }: { children: ReactNode }) {
     <FrameworkProvider usePathname={usePathname} useRouter={useRouter} useParams={useParams} Link={DocsLink}>
       <RootProvider
         theme={{ enabled: false }}
-        // Deprecated in favour of a dialog of one's own, but this one loads the search engine only when someone
-        // searches. The index is the static file the build exports at /api/search.
-        search={{ options: { type: 'static' } }}
+        // The dialog downloads, search engine included, when the reader first opens it. `type: 'static'`, deprecated in
+        // favour of a dialog of one's own, has Fumadocs' dialog search in the browser, in the index the build exports
+        // at /api/search.
+        search={{ SearchDialog: LazySearchDialog, options: { type: 'static' } }}
         i18n={{ translations: uiStrings }}
       >
         {children}
