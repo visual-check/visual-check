@@ -12,6 +12,8 @@ The site is built only from the visual-check design system. Its brand book, the 
 - A selected item, such as the docs sidebar's current page, sits on `bg-raised`, the selected-item tint.
 - Space `--space-N` is `p-N`, `m-N`, `gap-N` and the rest, for N = 1, 2, 3, 4, 6, 8, 12, 24. Sizes: `--size-control` → `h-control` (`min-h-control` too), `--size-icon` → `size-icon`, `--size-container` → `max-w-container`, `--size-button-pad-y` → `py-button-pad-y`. Radius, shadow, font, easing, duration and tracking keep the token's name: `rounded-md`, `shadow-register`, `font-display`, `ease-spring`, `duration-spring`, `tracking-label`.
 - Type: one utility per type style, `type-<style>` (`type-body`, `type-h1`). Set type with these only, never with `leading-*` or font-size utilities. `font-bold` is only for a bold part inside a style, such as a badge's count. Never use tokens.css's type classes (`.h1`, `.body`…); use `type-*`. On phones headings step down one style: `type-h1 md:type-display`.
+- Fumadocs' chrome (`src/app/docs/fumadocs.css`) keeps Tailwind's default spacing and type sizes and its own layout widths; every colour, radius, shadow, font and easing there is a token.
+- The Open Graph image (`src/site-metadata/social-image.tsx`) is the one place with unitless pixel sizes: Satori needs numbers.
 - Breakpoints: `md:` (768px, phones below it) and `lg:`.
 - Token colours switch with the theme on their own. next-themes sets `class="dark"` and `data-theme` on `<html>`.
 - A value is missing? Add it to the design system first, as a token. Then copy the new `tokens.css` here unchanged and map it in `site.css`.
@@ -27,7 +29,7 @@ The site is built only from the visual-check design system. Its brand book, the 
 ## Pages
 
 - Every page is static. Check the build's route table: `○` or `●` only.
-- One `h1`. The page's `main` has `id="main"`, the skip link's target.
+- One `h1`. The page's `main` has `id="main"`, the skip link's target. On docs pages the article has it.
 - Set `title`, `description` and `alternates.canonical` in the page's metadata. Never `openGraph` or `twitter`: Next replaces the layout's whole key, image included. They take the page's title and description.
 - Add an indexed page to `src/app/sitemap.ts`, and every page to the `pages` table in `test/prerendered-pages.test.ts`.
 - The site's address, names and JSON-LD come from `src/site-metadata/`.
@@ -40,8 +42,8 @@ The site is built only from the visual-check design system. Its brand book, the 
 
 ## Deploys
 
-- Production deploys only from release-please's release commit (`vercel.json` › `ignoreCommand`, `scripts/should-deploy.mjs`).
-- Production deploys when the release PR merges, a few minutes before the npm publish finishes. If the release workflow fails, re-run it, or redeploy the previous production deployment in Vercel.
+- Production deploys only from release-please's release commit (`vercel.json` › `ignoreCommand`, `scripts/should-deploy.mjs`), when the release PR merges, a few minutes before the npm publish finishes. If the release workflow fails, re-run it, or redeploy the previous production deployment in Vercel.
+- Merging to main never deploys production. To ship between releases, redeploy in Vercel with "Use project's Ignore Build Step" unchecked.
 - Every PR gets a preview, never indexed (`src/site-metadata/indexing.ts`).
 
 ## Motion
@@ -64,4 +66,4 @@ The site is built only from the visual-check design system. Its brand book, the 
 
 - Follow the brand book's Content fundamentals.
 - Few words, simple English. If two words say it, don't write a sentence.
-- Examples use the `visualCheck(...)` helper.
+- Examples use the `visualCheck(...)` helper, and never branch on `process.env` in the config.

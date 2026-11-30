@@ -57,10 +57,14 @@ export function CopyButton({ text, label }: CopyButtonProps) {
 
   async function copy() {
     // Without clipboard access (an insecure page, or the reader said no) the reader can still select the code.
-    const result = await navigator.clipboard.writeText(text).then(
-      () => 'copied' as const,
-      () => 'failed' as const,
-    )
+    let result: Notice['result']
+
+    try {
+      await navigator.clipboard.writeText(text)
+      result = 'copied'
+    } catch {
+      result = 'failed'
+    }
 
     setNotice((previous) => ({ result, attempt: (previous?.attempt ?? 0) + 1 }))
   }

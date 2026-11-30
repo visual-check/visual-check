@@ -10,6 +10,8 @@
 @import "./shadcn-variables.css" layer(base);
 
 @source "../";
+/* The `container` constant in container.ts is an identifier, not a class. */
+@source not inline("container");
 
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant hover-state (&:hover, &.is-hover);
@@ -112,7 +114,7 @@
   --spacing-12: var(--space-12);
   --spacing-24: var(--space-24);
 
-  /* Sizes: h-control (min-h-, max-h- too), size-icon, max-w-container, scroll-mt-header. */
+  /* Sizes: h-control (min-h-, max-h- too), size-icon, max-w-container. */
   --height-control: var(--size-control);
   --height-control-sm: var(--size-control-sm);
   --height-control-lg: var(--size-control-lg);
@@ -124,7 +126,6 @@
   --size-icon-lg: var(--size-icon-lg);
   --size-icon-button: var(--size-icon-button);
   --max-width-container: var(--size-container);
-  --scroll-margin-header: var(--size-header);
 
   /* One component's off-grid paddings and gaps: py-button-pad-y, pr-badge-pad-right, gap-badge, w-badge-glyph. */
   --padding-button-pad-y: var(--size-button-pad-y);

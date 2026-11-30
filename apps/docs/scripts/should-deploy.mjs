@@ -4,6 +4,7 @@
 //
 // It runs before the install, so it must stay plain JavaScript that imports only Node's built-in modules.
 
+import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 /**
@@ -33,7 +34,7 @@ export function shouldBuild({ vercelEnv, commitMessage }) {
     : { build: false, reason: 'production, and the commit is not a release' }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { build, reason } = shouldBuild({
     vercelEnv: process.env.VERCEL_ENV,
     commitMessage: process.env.VERCEL_GIT_COMMIT_MESSAGE,
