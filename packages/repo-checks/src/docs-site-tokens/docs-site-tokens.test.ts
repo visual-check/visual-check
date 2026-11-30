@@ -206,6 +206,8 @@ describe('findAdHocValues', () => {
     it.each([
       'outline-2',
       'outline-offset-2',
+      '-outline-offset-2',
+      'focus-visible:-outline-offset-2',
       'ring-2',
       'border-0',
       'ring-0',

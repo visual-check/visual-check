@@ -1,0 +1,198 @@
+import type { Metadata } from 'next'
+import type { ReactNode } from 'react'
+import { Button, type ButtonProps, IconButton } from '../../design-system/button'
+import { CodeBlock, InlineCode, Prompt, Tone } from '../../design-system/code-block'
+import { ArrowIcon, CheckIcon, CopyIcon, GitHubIcon, ThemeIcon } from '../../design-system/icons'
+import { Logo } from '../../design-system/logo'
+import { BadgeRow, StatusBadge } from '../../design-system/status-badge'
+import { ThemeToggle } from '../../design-system/theme-toggle'
+
+// A page to check each component against its design-system preview, in light and in dark. Never linked, never in
+// the sitemap, never indexed.
+export const metadata: Metadata = {
+  title: 'Design system',
+  robots: { index: false, follow: false },
+}
+
+const weights = ['primary', 'accent', 'secondary', 'ghost'] as const
+const sizes = ['sm', 'default', 'lg'] as const
+const states = [
+  { name: 'rest', className: '' },
+  { name: 'is-hover', className: 'is-hover' },
+  { name: 'is-active', className: 'is-hover is-active' },
+] as const
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-12">
+      <h2 className="type-h2">{title}</h2>
+      <div className="mt-6">{children}</div>
+    </section>
+  )
+}
+
+function Caption({ children }: { children: ReactNode }) {
+  return <p className="mt-6 mb-2 text-muted type-label">{children}</p>
+}
+
+function Row({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-center gap-4">{children}</div>
+}
+
+function StateRow({ className }: { className: string }) {
+  return (
+    <Row>
+      {weights.map((weight) =>
+        sizes.map((size) => (
+          <WeightButton key={`${weight}-${size}`} variant={weight} size={size} className={className} />
+        )),
+      )}
+      <IconButton aria-label="Theme" className={className}>
+        <ThemeIcon />
+      </IconButton>
+      <IconButton aria-label="GitHub" className={className}>
+        <GitHubIcon />
+      </IconButton>
+    </Row>
+  )
+}
+
+function WeightButton({ variant, size, className }: Pick<ButtonProps, 'variant' | 'size'> & { className: string }) {
+  return (
+    <Button arrow variant={variant} size={size} className={className}>
+      {variant} {size}
+    </Button>
+  )
+}
+
+export default function DesignSystemPage() {
+  return (
+    <main id="main" className="mx-auto max-w-container px-6 py-12 md:px-8">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="type-h1">Design system</h1>
+        <ThemeToggle />
+      </div>
+      <p className="mt-2 text-muted type-body">
+        Each component next to its design-system preview should look the same, in light and in dark.
+      </p>
+
+      <Section title="Button">
+        <Row>
+          <Button asChild arrow size="lg">
+            <a href="#main">Get started</a>
+          </Button>
+          <Button asChild variant="accent" size="lg">
+            <a href="#main">Try it on your Storybook</a>
+          </Button>
+          <Button asChild variant="secondary" size="lg">
+            <a href="#main">View on GitHub</a>
+          </Button>
+          <Button variant="ghost" size="lg">
+            Read the docs
+          </Button>
+        </Row>
+        <div className="mt-6">
+          <Row>
+            <Button size="sm">
+              <CopyIcon />
+              Copy
+            </Button>
+            <Button variant="secondary" size="sm">
+              Next page
+            </Button>
+            <Button disabled variant="secondary" size="sm">
+              Disabled
+            </Button>
+            <ThemeToggle />
+          </Row>
+        </div>
+        {states.map((state) => (
+          <div key={state.name}>
+            <Caption>{state.name}</Caption>
+            <StateRow className={state.className} />
+          </div>
+        ))}
+      </Section>
+
+      <Section title="StatusBadge">
+        <BadgeRow>
+          <StatusBadge status="passed" />
+          <StatusBadge status="changed" />
+          <StatusBadge status="missing" />
+          <StatusBadge status="flaky" />
+          <StatusBadge status="failed" />
+          <StatusBadge status="orphan" />
+        </BadgeRow>
+        <Caption>run summary</Caption>
+        <BadgeRow>
+          <StatusBadge status="passed" count={412} />
+          <StatusBadge status="changed" count={3} />
+          <StatusBadge status="missing" count={1} />
+          <StatusBadge status="orphan" count={2}>
+            orphans
+          </StatusBadge>
+        </BadgeRow>
+      </Section>
+
+      <Section title="CodeBlock">
+        <div className="grid items-start gap-6 md:grid-cols-2">
+          <CodeBlock
+            register
+            title="terminal"
+            copyText={'npx visual-check init\nnpx visual-check update\nnpx visual-check test'}
+            copyLabel="Copy the commands"
+          >
+            <Prompt />
+            {'npx visual-check init\n'}
+            <Prompt />
+            {'npx visual-check update\n'}
+            <Prompt />
+            {'npx visual-check test\n'}
+            <Tone tone="comment">{'  412 passed · '}</Tone>
+            <Tone tone="keyword">3 changed</Tone>
+            <Tone tone="comment"> · 0 missing</Tone>
+          </CodeBlock>
+          <CodeBlock
+            title="Button.stories.tsx"
+            copyText={"export const Primary = {\n  parameters: visualCheck({ modes: ['phone'] }),\n};"}
+          >
+            <Tone tone="keyword">export const</Tone>
+            {' Primary = {\n  parameters: visualCheck({ modes: ['}
+            <Tone tone="string">'phone'</Tone>
+            {'] }),\n};'}
+          </CodeBlock>
+        </div>
+        <p className="mt-6 type-body">
+          Set <InlineCode>retries</InlineCode> to rerun a flaky snapshot before it fails.
+        </p>
+        <Caption>no bar</Caption>
+        <CodeBlock>
+          <Prompt />
+          npx @visual-check/cli init
+        </CodeBlock>
+      </Section>
+
+      <Section title="Logo">
+        <Row>
+          <Logo />
+          <Logo size="sm" />
+        </Row>
+      </Section>
+
+      <Section title="Icons">
+        <Row>
+          <ArrowIcon />
+          <CopyIcon />
+          <CheckIcon />
+          <GitHubIcon size="default" />
+          <ThemeIcon size="default" />
+          <ArrowIcon size="lg" />
+          <CopyIcon size="lg" />
+          <CheckIcon size="lg" />
+          <GitHubIcon />
+          <ThemeIcon />
+        </Row>
+      </Section>
+    </main>
+  )
+}

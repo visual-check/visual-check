@@ -96,8 +96,9 @@ const bareNumberUtilities = [
   /^-?leading-[\w-]+$/,
   /^-?text-(?:xs|sm|base|lg|xl|\d?xl)$/,
 ]
-// The only bare-number utilities DESIGN.md allows: the hairline and the focus ring.
-const allowedBareNumbers = new Set(['outline-2', 'outline-offset-2', 'ring-2'])
+// The only bare-number utilities DESIGN.md allows: the hairline and the focus ring, drawn inward inside a box that
+// clips it.
+const allowedBareNumbers = new Set(['outline-2', 'outline-offset-2', '-outline-offset-2', 'ring-2'])
 
 // A hex colour is a colour unless `#` follows `href` or `url(` with any quote or brace between, `&` (an HTML entity),
 // `](` (a Markdown link) or a path such as `/docs`: an anchor, a URL fragment or an entity.

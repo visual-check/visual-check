@@ -1,0 +1,52 @@
+import { cn } from './class-names'
+
+/**
+ * One version of the horizontal logo. The width and height attributes are its viewBox, rounded: with the CSS height
+ * and `w-auto`, they reserve its box before it loads.
+ */
+function LogoImage({
+  src,
+  className,
+}: {
+  /**
+   * The SVG's path in `public/`.
+   */
+  src: string
+  /**
+   * The height and the theme it shows in.
+   */
+  className: string
+}) {
+  return (
+    // biome-ignore lint/performance/noImgElement: an SVG needs no resizing, and next/image would ship client code.
+    <img src={src} alt="visual-check" width={374} height={64} className={cn('w-auto', className)} />
+  )
+}
+
+/**
+ * The horizontal logo, in the light or the dark version to match the theme. Both images have the alt text: the
+ * hidden one is out of the accessibility tree, so screen readers announce the logo once.
+ * @public
+ */
+export function Logo({
+  size = 'default',
+  className,
+}: {
+  /**
+   * `default` is `h-logo`, for the header's top row. `sm` is `h-logo-sm`, the smallest, for the header bar.
+   */
+  size?: 'default' | 'sm'
+  /**
+   * Extra classes, such as a margin.
+   */
+  className?: string
+}) {
+  const height = size === 'sm' ? 'h-logo-sm' : 'h-logo'
+
+  return (
+    <span className={cn('inline-flex', className)}>
+      <LogoImage src="/logo-horizontal.svg" className={cn(height, 'dark:hidden')} />
+      <LogoImage src="/logo-horizontal-dark.svg" className={cn(height, 'hidden dark:inline')} />
+    </span>
+  )
+}

@@ -7,6 +7,7 @@
 @import "tailwindcss" source(none);
 /* In the base layer, so its type classes (.h1, .body …) sit below every utility. */
 @import "./tokens.css" layer(base);
+@import "./shadcn-variables.css" layer(base);
 
 @source "../";
 
@@ -20,7 +21,10 @@
  * token (`--radius-md: var(--radius-md)`) never shadows the token's value.
  */
 @theme inline reference {
-  /* Tailwind's defaults off. Type is set with the type-* utilities below, never with font sizes or weights. */
+  /*
+   * Tailwind's defaults off. Type is set with the type-* utilities below, never with font sizes or weights.
+   * The one weight, font-bold, is for the bold parts inside a component's type style, such as a badge's count.
+   */
   --color-*: initial;
   --spacing-*: initial;
   --spacing: initial;
@@ -83,6 +87,8 @@
   --border-color-subtle: var(--border-subtle);
   --border-color-strong: var(--border-strong);
   --border-color-code: var(--code-border);
+  --border-color-code-bg: var(--code-bg);
+  --border-color-text-primary: var(--text-primary);
   --outline-color-focus: var(--focus);
   --ring-color-focus: var(--focus);
 
@@ -111,6 +117,25 @@
   --max-width-container: var(--size-container);
   --scroll-margin-header: var(--size-header);
 
+  /* One component's off-grid paddings and gaps: py-button-pad-y, pr-badge-pad-right, gap-badge, w-badge-glyph. */
+  --padding-button-pad-y: var(--size-button-pad-y);
+  --padding-button-sm-pad-y: var(--size-button-sm-pad-y);
+  --padding-button-lg-pad-x: var(--size-button-lg-pad-x);
+  --padding-badge-pad-y: var(--size-badge-pad-y);
+  --padding-badge-pad-right: var(--size-badge-pad-right);
+  --padding-code-copy-pad-y: var(--size-code-copy-pad-y);
+  --padding-code-copy-pad-x: var(--size-code-copy-pad-x);
+  --padding-inline-code-pad-y: var(--size-inline-code-pad-y);
+  --padding-inline-code-pad-x: var(--size-inline-code-pad-x);
+  --gap-badge: var(--size-badge-gap);
+  --width-badge-glyph: var(--size-badge-glyph);
+  /* The arrow's hover nudge: translate-x-register. */
+  --translate-register: var(--size-register);
+
+  /* Unitless values the system's components use as they are: a disabled control, a badge's glyph and count. */
+  --opacity-disabled: 0.45;
+  --font-weight-bold: 700;
+
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
@@ -137,9 +162,11 @@
   --transition-duration-spring: var(--duration-spring);
   --transition-duration-snap: var(--duration-snap);
   --transition-duration-fade: var(--duration-fade);
-  /* A bare `transition-colors` fades like the system's colour changes. */
+  /* A bare `transition-*` fades like the system's colour changes. */
   --default-transition-duration: var(--duration-fade);
   --default-transition-timing-function: var(--ease-out);
+  /* transition-fade: text, background and border colours fade. Unlike transition-colors, the focus ring doesn't. */
+  --transition-property-fade: color, background-color, border-color;
 }
 
 /* One utility per type style. Each sets the whole style, so `type-h2 md:type-h1` swaps it cleanly. */
@@ -210,6 +237,53 @@
 @utility type-callout-glyph {
   font: var(--text-callout-glyph);
   letter-spacing: 0;
+}
+
+/*
+ * Button plates (bundle.css › .vc-btn--*). At rest they sit in register under the button, as zero offsets in
+ * the plates' colours, so hover springs between two lists of the same shape and only the offsets move.
+ */
+@utility plates-primary {
+  box-shadow:
+    0 0 0 0 var(--brand-cyan),
+    0 0 0 0 var(--brand-magenta);
+}
+@utility plates-primary-out {
+  box-shadow: var(--shadow-register);
+}
+@utility plates-accent {
+  box-shadow:
+    0 0 0 0 var(--brand-cyan),
+    0 0 0 0 transparent;
+}
+@utility plates-accent-out {
+  box-shadow:
+    calc(-1 * var(--size-register)) calc(-1 * var(--size-register)) 0 0 var(--brand-cyan),
+    0 0 0 0 transparent;
+}
+@utility plates-secondary {
+  box-shadow:
+    0 0 0 0 var(--text-primary),
+    0 0 0 0 transparent;
+}
+@utility plates-secondary-out {
+  box-shadow:
+    var(--size-register) var(--size-register) 0 0 var(--text-primary),
+    0 0 0 0 transparent;
+}
+/* A button's two timings: plates spring, colours fade. */
+@utility transition-plates {
+  transition:
+    box-shadow var(--duration-spring) var(--ease-spring),
+    background-color var(--duration-fade) var(--ease-out),
+    border-color var(--duration-fade) var(--ease-out);
+}
+/* The icon button's icon (bundle.css › .vc-icon-btn .vc-icon): pops and tilts on hover, shrinks on press. */
+@utility icon-pop {
+  transform: scale(1.15) rotate(-8deg);
+}
+@utility icon-press {
+  transform: scale(0.88);
 }
 
 @layer base {
