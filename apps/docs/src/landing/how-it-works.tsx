@@ -4,7 +4,7 @@ import { Band } from './band'
 const commands = [
   { command: 'init', does: 'Finds your Storybooks and sets them up. Never edits a story.' },
   { command: 'update', does: 'Writes the baselines. Run it when a change is intended.' },
-  { command: 'test', does: 'Compares each story with its baseline. Exits 1 when one changed, so CI fails.' },
+  { command: 'test', does: 'Compares each story with its baseline. Fails CI when one changed.' },
 ]
 
 // The Action README's minimal job, with the trigger a workflow file needs.

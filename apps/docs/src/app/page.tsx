@@ -4,7 +4,6 @@ import { SiteHeader } from '../design-system/site-header'
 import { Agent } from '../landing/agent'
 import { Compared } from '../landing/compared'
 import { Faq } from '../landing/faq'
-import { Features } from '../landing/features'
 import { Hero, installCommandId } from '../landing/hero'
 import { HowItWorks } from '../landing/how-it-works'
 import { LastCall } from '../landing/last-call'
@@ -20,7 +19,7 @@ export const metadata: Metadata = {
 const sections = [
   { id: 'problem', label: 'Problem' },
   { id: 'how-it-works', label: 'How it works' },
-  { id: 'agent', label: 'Agent' },
+  { id: 'agent', label: 'Coding agent' },
   { id: 'faq', label: 'FAQ' },
 ]
 
@@ -32,7 +31,6 @@ export default function HomePage() {
         <Hero />
         <Problem />
         <HowItWorks />
-        <Features />
         <Compared />
         <Agent />
         <Faq />

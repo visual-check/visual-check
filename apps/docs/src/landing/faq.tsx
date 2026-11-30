@@ -23,12 +23,12 @@ const questions: Question[] = [
   {
     question: 'Do I need Docker?',
     answer:
-      "Yes, by default: that's how pixels match on every machine. Without Docker, the `host` platform uses a local browser, and baselines match only on the same OS.",
+      "Yes, by default. It makes pixels match on every machine. Without Docker, set `platform: 'host'`, and baselines match only on the same OS.",
   },
   {
     question: 'Is it slow on an Apple silicon Mac?',
     answer:
-      "The default `linux/amd64` image runs emulated, so it's slower. The `linux/arm64` platform is faster, and the default tolerance absorbs the difference.",
+      'A little: the default `linux/amd64` image runs emulated. The `linux/arm64` platform is faster, and the default tolerance covers its small pixel differences.',
   },
   {
     question: 'Will it be flaky?',
@@ -37,15 +37,11 @@ const questions: Question[] = [
   },
   {
     question: 'Who writes the baselines?',
-    answer: 'You, with the `update` command. CI never writes them: `update` exits 2 when `CI` is set.',
+    answer: 'You run `update`. It refuses to run in CI.',
   },
   {
-    question: 'Which Storybooks and CIs?',
-    answer: 'Storybook 9.1, 10 and 11. GitHub Actions has a ready-made Action, and the CLI runs anywhere Docker runs.',
-  },
-  {
-    question: 'What does it cost?',
-    answer: "Nothing. It's MIT licensed.",
+    question: 'What does it support?',
+    answer: 'Storybook 9.1, 10 and 11, on any CI that runs Docker. GitHub Actions has a ready-made Action.',
   },
 ]
 
@@ -113,7 +109,7 @@ function Answer({
  */
 export function Faq() {
   return (
-    <Band id="faq" tone="page" title="FAQ">
+    <Band id="faq" tone="surface" title="FAQ">
       <div className="border-subtle border-b lg:w-2/3">
         {questions.map(({ question, answer }) => (
           <details key={question} className="group border-subtle border-t">

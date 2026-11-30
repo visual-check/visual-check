@@ -23,7 +23,7 @@ export const siteTitle = 'visual-check: visual regression testing for Storybook'
  * @public
  */
 export const siteDescription =
-  'Free, open-source visual regression testing for Storybook. Snapshot every story, compare it with the approved baseline and see what changed.'
+  'Free, open-source visual regression testing for Storybook. It snapshots every story and shows what changed.'
 
 /**
  * The repository on GitHub.

@@ -6,6 +6,7 @@ import { cn } from './class-names'
  */
 function LogoImage({
   src,
+  alt,
   className,
 }: {
   /**
@@ -13,13 +14,17 @@ function LogoImage({
    */
   src: string
   /**
+   * The text alternative.
+   */
+  alt: string
+  /**
    * The height and the theme it shows in.
    */
   className: string
 }) {
   return (
     // biome-ignore lint/performance/noImgElement: an SVG needs no resizing, and next/image would ship client code.
-    <img src={src} alt="visual-check" width={374} height={64} className={cn('w-auto', className)} />
+    <img src={src} alt={alt} width={374} height={64} className={cn('w-auto', className)} />
   )
 }
 
@@ -30,6 +35,7 @@ function LogoImage({
  */
 export function Logo({
   size = 'default',
+  alt = 'visual-check',
   className,
 }: {
   /**
@@ -37,6 +43,10 @@ export function Logo({
    * docs sidebar.
    */
   size?: 'default' | 'sm'
+  /**
+   * The text alternative, for a logo that is a link's only content: it names the link.
+   */
+  alt?: string
   /**
    * Extra classes, such as a margin.
    */
@@ -48,8 +58,8 @@ export function Logo({
   // `hidden` after site.css, and it would win.
   return (
     <span className={cn('inline-flex', className)}>
-      <LogoImage src="/logo-horizontal.svg" className={cn(height, 'dark:hidden')} />
-      <LogoImage src="/logo-horizontal-dark.svg" className={cn(height, 'not-dark:hidden')} />
+      <LogoImage src="/logo-horizontal.svg" alt={alt} className={cn(height, 'dark:hidden')} />
+      <LogoImage src="/logo-horizontal-dark.svg" alt={alt} className={cn(height, 'not-dark:hidden')} />
     </span>
   )
 }

@@ -14,7 +14,7 @@ export function Problem() {
       id="problem"
       tone="surface"
       title="Code review shows the code, not the pixels."
-      lead="A one-line change to a shared token can move dozens of stories."
+      lead="A one-line CSS change can move dozens of stories."
     >
       <div className="grid gap-12 lg:grid-cols-5 lg:gap-8">
         <div className="min-w-0 lg:col-span-2">

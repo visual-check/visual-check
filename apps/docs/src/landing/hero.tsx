@@ -1,6 +1,6 @@
 import { Button } from '../design-system/button'
 import { cn } from '../design-system/class-names'
-import { CodeBlock, InlineCode, Prompt } from '../design-system/code-block'
+import { CodeBlock, Prompt } from '../design-system/code-block'
 import { container } from '../design-system/container'
 import { StatusBadge } from '../design-system/status-badge'
 import { githubUrl } from '../site-metadata/site'
@@ -17,9 +17,9 @@ export const installCommandId = 'install'
 export const installCommand = 'npx @visual-check/cli init'
 
 const proofs = [
-  { figure: '10.8s', detail: '108 snapshots, real CI run' },
+  { figure: '10.8s', detail: '108 snapshots in CI' },
   { figure: 'Same pixels', detail: 'On Mac, Linux and Windows' },
-  { figure: 'Free', detail: 'MIT licence, no account' },
+  { figure: 'Free', detail: 'Open source, no account' },
 ]
 
 /**
@@ -50,7 +50,7 @@ function PlatesArt() {
         </span>
         <span className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="size-3 bg-brand-magenta" />
-          snapshot
+          new
         </span>
       </div>
       <div aria-hidden="true" className="grid flex-1 place-items-center py-6">
@@ -85,13 +85,11 @@ export function Hero() {
         </h1>
         <div className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-2 lg:gap-y-12">
           <div className="min-w-0">
-            <p className="text-muted type-body-lg">
-              visual-check snapshots every story and shows what changed. Free and open source.
-            </p>
+            <p className="text-muted type-body-lg">visual-check snapshots every story and shows what changed.</p>
             <CodeBlock
               register
               id={installCommandId}
-              title="Run in your repo"
+              title="Set up in one command"
               copyText={installCommand}
               copyLabel="Copy the command"
               className="mt-6"
@@ -99,10 +97,6 @@ export function Hero() {
               <Prompt />
               {installCommand}
             </CodeBlock>
-            <p className="mt-2 text-muted type-small">
-              Also <InlineCode>pnpm dlx</InlineCode>, <InlineCode>yarn dlx</InlineCode> or <InlineCode>bunx</InlineCode>
-              .
-            </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Button asChild arrow variant="accent" size="lg">
                 <a href="/docs/getting-started">Get started</a>

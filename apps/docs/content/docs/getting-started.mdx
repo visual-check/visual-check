@@ -1,32 +1,27 @@
 ---
 title: Getting started
-description: Set up visual regression testing for Storybook with one command, write the first baselines, then check every story against them.
+description: Set up visual-check in one command, write the first baselines, then check every Storybook story.
 ---
 
-## You need
-
-- Node.js 22.17 or later
-- Docker
-
-## Steps
+You need Node.js 22.17 or later and Docker.
 
 <Steps>
 <Step>
 
-### Set up
+## Set up
 
 ```bash
 npx @visual-check/cli init
 ```
 
-It finds your Storybooks and sets them up.
+It finds your Storybooks, sets them up and adds two npm scripts: `visual:update` and `visual:check`.
 
 </Step>
 <Step>
 
-### Write the first baselines
+## Write the first baselines
 
-Start Storybook, and keep it running. Then:
+Start Storybook and keep it running. Then run:
 
 ```bash
 npm run visual:update
@@ -35,7 +30,7 @@ npm run visual:update
 </Step>
 <Step>
 
-### Check the stories against the baselines
+## Check the stories
 
 ```bash
 npm run visual:check

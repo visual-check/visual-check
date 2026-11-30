@@ -7,14 +7,14 @@ import { Band } from './band'
  */
 export function Agent() {
   return (
-    <Band id="agent" tone="surface" title="Your coding agent can't see the UI.">
+    <Band id="agent" tone="page" title="Your coding agent can't see the UI.">
       <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
         <p className="text-muted type-body-lg">
           <InlineCode>init</InlineCode> adds an agent skill. After a UI change, your agent runs{' '}
           <span className="whitespace-nowrap">visual-check</span> and tells you which stories changed. It updates
           baselines only when you ask.
         </p>
-        <CodeBlock title="terminal">
+        <CodeBlock title="What your agent runs">
           <Prompt />
           node .agents/skills/visual-check/scripts/run.mjs test
         </CodeBlock>

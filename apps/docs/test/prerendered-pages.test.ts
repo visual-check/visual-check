@@ -58,7 +58,7 @@ const pages: PageExpectation[] = [
     path: '/docs',
     file: 'docs.html',
     title: `Docs · ${siteName}`,
-    description: 'How to set up and use visual-check, free and open-source visual regression testing for Storybook.',
+    description: 'Set up and use visual-check, visual regression testing for Storybook.',
     canonical: `${siteUrl}/docs`,
     indexed: true,
     jsonLdTypes: [],
@@ -68,8 +68,7 @@ const pages: PageExpectation[] = [
     path: '/docs/getting-started',
     file: 'docs/getting-started.html',
     title: `Getting started · ${siteName}`,
-    description:
-      'Set up visual regression testing for Storybook with one command, write the first baselines, then check every story against them.',
+    description: 'Set up visual-check in one command, write the first baselines, then check every Storybook story.',
     canonical: `${siteUrl}/docs/getting-started`,
     indexed: true,
     jsonLdTypes: [],
