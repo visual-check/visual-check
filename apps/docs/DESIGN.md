@@ -67,6 +67,7 @@ The site is built only from the visual-check design system. Its brand book, the 
 - Movement answers the reader: a hover, a press, a scroll. Nothing loops or moves on its own, with two exceptions:
   - The landing page's header bar slides down once the hero has scrolled past.
   - A product demo plays once when it first comes into view. It never loops, has pause and replay buttons, and shows its end state under reduced motion and without JavaScript.
+- Build a demo on the scene runtime in `src/landing/scenes/`. Its `SceneStage` holds the end state, rendered on the server at a fixed height, and only server markup: a replay puts the stage's markup back, which would break a client island in it. Its script, `defineScene({ reset, run })`, gets a name in `scene-loaders.ts` and loads only as the stage nears the viewport. Its `SceneControls` sits beside the stage, never around it, so React never re-renders what the script changes. The head script and site.css keep the stage's content hidden until the scene has rewound it, and give up after 3 seconds.
 - Reduced motion drops it all. `site.css` turns transitions and animations off for every element. Put a hover's movement (a nudge, a pop) behind `motion-safe:` so it doesn't jump.
 
 ## Accessibility

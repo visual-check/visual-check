@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { preload } from 'react-dom'
 import { ThemeProvider } from '@/design-system/theme-provider'
+import { motionScript } from '@/landing/scenes/motion-script'
 import { robotsMeta } from '@/site-metadata/indexing'
 import { siteDescription, siteName, siteTitle, siteUrl } from '@/site-metadata/site'
 import '@/design-system/site.css'
@@ -36,6 +37,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
   return (
     <html lang="en-GB" suppressHydrationWarning>
+      <head>
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a constant script that must run before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: motionScript }} />
+      </head>
       <body>
         <a
           href="#main"

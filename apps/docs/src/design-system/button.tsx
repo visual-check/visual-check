@@ -33,6 +33,15 @@ const buttonVariants = cva(
 )
 
 /**
+ * The classes of a button with the given look, for a client island whose buttons a server component styles. Never
+ * import `button.tsx` into a client island: the island gets the string as a prop.
+ * @public
+ */
+export function buttonClasses(look: VariantProps<typeof buttonVariants>): string {
+  return buttonVariants(look)
+}
+
+/**
  * A button's props: a `<button>`'s (`type` is `button` unless given), or with `asChild` its one child's, such as a
  * link.
  * @public

@@ -116,6 +116,7 @@
       { "name": "repo-checks/docs-links", "patterns": ["packages/repo-checks/src/docs-links/**"] },
       { "name": "docs/design-system", "patterns": ["apps/docs/src/design-system/**"] },
       { "name": "docs/docs-source", "patterns": ["apps/docs/src/docs-source/**"] },
+      { "name": "docs/landing/scenes", "patterns": ["apps/docs/src/landing/scenes/**"] },
       { "name": "docs/landing", "patterns": ["apps/docs/src/landing/**"] },
       { "name": "docs/site-metadata", "patterns": ["apps/docs/src/site-metadata/**"] }
     ],
@@ -214,7 +215,8 @@
       { "from": "repo-checks/docs-links", "allow": ["repo-checks/workspace"] },
       { "from": "docs/design-system", "allow": ["docs/site-metadata"] },
       { "from": "docs/docs-source", "allow": ["docs/design-system", "docs/site-metadata"] },
-      { "from": "docs/landing", "allow": ["docs/design-system", "docs/site-metadata"] },
+      { "from": "docs/landing/scenes", "allow": ["docs/design-system"] },
+      { "from": "docs/landing", "allow": ["docs/design-system", "docs/landing/scenes", "docs/site-metadata"] },
       { "from": "docs/site-metadata", "allow": [] }
     ],
     "coverage": {

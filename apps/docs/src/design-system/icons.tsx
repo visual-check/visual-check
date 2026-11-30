@@ -104,3 +104,39 @@ export function ThemeIcon({ size = 'lg', ...props }: IconProps) {
     </Icon>
   )
 }
+
+/**
+ * A filled triangle: play, or resume, a demo.
+ * @public
+ */
+export function PlayIcon(props: IconProps) {
+  return (
+    <Icon viewBox="0 0 16 16" {...props}>
+      <path d="M5 3.5v9l7-4.5z" fill="currentColor" />
+    </Icon>
+  )
+}
+
+/**
+ * Two bars: pause a demo.
+ * @public
+ */
+export function PauseIcon(props: IconProps) {
+  return (
+    <Icon viewBox="0 0 16 16" {...props}>
+      <path d="M5.5 3.5v9M10.5 3.5v9" />
+    </Icon>
+  )
+}
+
+/**
+ * An arrow round a circle: replay a demo.
+ * @public
+ */
+export function ReplayIcon(props: IconProps) {
+  return (
+    <Icon viewBox="0 0 16 16" {...props}>
+      <path d="M3 8a5 5 0 1 0 1.5-3.5M3 2.5v2.5h2.5" />
+    </Icon>
+  )
+}

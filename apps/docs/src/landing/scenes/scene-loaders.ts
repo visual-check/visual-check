@@ -1,0 +1,19 @@
+import type { Scene } from './scene'
+
+/**
+ * Loads a scene's script, which is its own chunk.
+ */
+export type SceneLoader = () => Promise<{ default: Scene }>
+
+/**
+ * Every scene on the site, by name. The island loads one only when its stage nears the viewport.
+ */
+export const sceneLoaders = {
+  'sample-terminal': () => import('./sample-scene'),
+} satisfies Record<string, SceneLoader>
+
+/**
+ * A scene's name.
+ * @public
+ */
+export type SceneName = keyof typeof sceneLoaders

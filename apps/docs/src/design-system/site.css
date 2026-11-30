@@ -389,3 +389,23 @@
     transition: none;
   }
 }
+
+/*
+ * Demo scenes (src/landing/scenes/). A stage is server-rendered in its end state. Unless the reader asked for reduced
+ * motion, the head script sets data-motion="play" on <html>, and a stage's content stays hidden in place until its
+ * scene claims the stage, in its start state or, when it won't play, its end state. Without JavaScript, or when the
+ * runtime isn't ready within 3 seconds, the attribute is gone and the end state shows. Outside the layers, like the
+ * rule above, so no utility shows the content early.
+ */
+html[data-motion="play"] [data-scene-stage]:not([data-scene-claimed]) > * {
+  visibility: hidden;
+}
+
+/*
+ * The caret after the text a scene is typing: the element's end border, with a negative margin as wide, so nothing
+ * after it moves when the caret comes and goes.
+ */
+[data-typing] {
+  border-inline-end: var(--size-underline-strong) solid var(--code-cyan);
+  margin-inline-end: calc(-1 * var(--size-underline-strong));
+}

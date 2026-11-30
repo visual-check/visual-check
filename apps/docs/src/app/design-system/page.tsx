@@ -2,11 +2,21 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { Button, type ButtonProps, IconButton } from '@/design-system/button'
 import { CodeBlock, InlineCode, Prompt, Tone } from '@/design-system/code-block'
-import { ArrowIcon, CheckIcon, CopyIcon, GitHubIcon, ThemeIcon } from '@/design-system/icons'
+import {
+  ArrowIcon,
+  CheckIcon,
+  CopyIcon,
+  GitHubIcon,
+  PauseIcon,
+  PlayIcon,
+  ReplayIcon,
+  ThemeIcon,
+} from '@/design-system/icons'
 import { Logo } from '@/design-system/logo'
 import { ColourBar, CropMarks, MarginNote, RegistrationMark } from '@/design-system/print-marks'
 import { BadgeRow, StatusBadge } from '@/design-system/status-badge'
 import { ThemeToggle } from '@/design-system/theme-toggle'
+import { SampleTerminal } from '@/landing/scenes/sample-terminal'
 
 // A page to check each component against its design-system preview, in light and in dark. Never linked, never in
 // the sitemap, never indexed.
@@ -194,6 +204,14 @@ export default function DesignSystemPage() {
         </div>
       </Section>
 
+      <Section title="Demo scene">
+        <p className="mb-6 max-w-measure text-muted type-body">
+          A sample scene on the real runtime. It plays once when half of it is in view, never loops, and shows its end
+          state under reduced motion and without JavaScript.
+        </p>
+        <SampleTerminal />
+      </Section>
+
       <Section title="Logo">
         <Row>
           <Logo />
@@ -213,6 +231,9 @@ export default function DesignSystemPage() {
           <CheckIcon size="lg" />
           <GitHubIcon />
           <ThemeIcon />
+          <PlayIcon />
+          <PauseIcon />
+          <ReplayIcon />
         </Row>
       </Section>
     </main>
