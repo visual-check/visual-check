@@ -1,7 +1,7 @@
 /*
  * The site's stylesheet. Every value comes from tokens.css, a copy of the design system's tokens.
  * Tailwind's default colour, spacing, radius, shadow, font, type, easing, blur and perspective scales are
- * off, and the tokens are mapped below. Tailwind's bare-number utilities (`border-2`, `duration-300`) still
+ * off, and the tokens are mapped below. Tailwind's bare-number utilities for borders and durations still
  * exist: DESIGN.md says which to use. Naming rule: DESIGN.md › Tokens.
  */
 @import "tailwindcss" source(none);

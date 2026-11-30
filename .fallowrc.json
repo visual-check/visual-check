@@ -112,6 +112,7 @@
       { "name": "repo-checks/no-playwright", "patterns": ["packages/repo-checks/src/no-playwright/**"] },
       { "name": "repo-checks/public-types", "patterns": ["packages/repo-checks/src/public-types/**"] },
       { "name": "repo-checks/source-layout", "patterns": ["packages/repo-checks/src/source-layout/**"] },
+      { "name": "repo-checks/docs-site-tokens", "patterns": ["packages/repo-checks/src/docs-site-tokens/**"] },
       { "name": "docs/design-system", "patterns": ["apps/docs/src/design-system/**"] }
     ],
     "rules": [
@@ -205,6 +206,7 @@
       { "from": "repo-checks/no-playwright", "allow": ["repo-checks/workspace"] },
       { "from": "repo-checks/public-types", "allow": ["repo-checks/workspace"] },
       { "from": "repo-checks/source-layout", "allow": ["repo-checks/workspace"] },
+      { "from": "repo-checks/docs-site-tokens", "allow": ["repo-checks/workspace"] },
       { "from": "docs/design-system", "allow": [] }
     ],
     "coverage": {
