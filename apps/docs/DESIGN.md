@@ -34,7 +34,7 @@ The site is built only from the visual-check design system. Its brand book, the 
 ## Pictures
 
 - A picture is a landing demo of someone else's UI: a story's content (the user's app), Storybook's chrome, GitHub's pull-request page or a coding agent's chat.
-- Pictures live in `src/landing/pictures/`. They may use literal values copied from the prototype: the token check skips that folder, and only that folder.
+- Pictures live in `src/landing/pictures/`. They may use literal values copied from prototype F (`landing/f.html` on the `prototype/docs-site` branch): the token check skips that folder, and only that folder.
 - visual-check's own parts inside a picture still use tokens and the design-system components: status badges, code blocks and terminal output, buttons, diff lines.
 - A picture's root carries `data-ui`, the taste-skill's mark for a UI fragment, and real text or an `aria-label`.
 - Nothing outside `src/landing/pictures/` imports a value from it.
@@ -80,6 +80,7 @@ The site is built only from the visual-check design system. Its brand book, the 
 
 - Follow the brand book's Content fundamentals.
 - Write complete, natural sentences that a newcomer understands without context. Short is good; cryptic is not.
+- Page copy is not a chat reply: never compress it to save words.
 - A word or a number gets the sentence that explains it. Not "Same pixels", but what it means. Not "10.8s", but what took 10.8 seconds, on what.
 - Every number says what was measured, where and how.
 - Never follow a short claim with a shorter sentence that props it up with a negation, such as "Finds your Storybooks and sets them up. Never edits a story." or "A person approves baselines. The agent never does."
