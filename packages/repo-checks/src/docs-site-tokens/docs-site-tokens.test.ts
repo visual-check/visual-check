@@ -279,9 +279,10 @@ describe('readDocsSiteFiles', () => {
   })
 
   /**
-   * Writes the files under `apps/docs/src/` of a temporary repo root and returns the root.
+   * Writes the files under `apps/docs/src/` of a temporary repo root and returns the root. Each file holds the given
+   * content, or its own path.
    */
-  const fixtureRoot = (paths: string[]) => {
+  const fixtureRoot = (paths: string[], content?: string) => {
     const folder = mkdtempSync(join(tmpdir(), 'docs-site-tokens-'))
 
     folders.push(folder)
@@ -290,7 +291,7 @@ describe('readDocsSiteFiles', () => {
       const fullPath = join(folder, 'apps/docs/src', path)
 
       mkdirSync(dirname(fullPath), { recursive: true })
-      writeFileSync(fullPath, `content of ${path}`)
+      writeFileSync(fullPath, content ?? `content of ${path}`)
     }
 
     return pathToFileURL(`${folder}/`)
@@ -319,6 +320,20 @@ describe('readDocsSiteFiles', () => {
       'apps/docs/src/app/notes.mdx',
       'apps/docs/src/app/page.tsx',
       'apps/docs/src/design-system/site.css',
+    ])
+  })
+
+  it('leaves out the landing pictures, and only them: they keep the values of the UI they depict', () => {
+    const root = fixtureRoot(
+      ['landing/pictures/pull-request.tsx', 'landing/hero.tsx', 'app/pictures/page.tsx'],
+      "<div style={{ color: '#fff', margin: '12px' }} />",
+    )
+
+    expect(findAdHocValues(readDocsSiteFiles(root))).toEqual([
+      'apps/docs/src/app/pictures/page.tsx:1: colour literal `#fff`: use a colour token',
+      'apps/docs/src/app/pictures/page.tsx:1: raw length `12px`: use a size or space token',
+      'apps/docs/src/landing/hero.tsx:1: colour literal `#fff`: use a colour token',
+      'apps/docs/src/landing/hero.tsx:1: raw length `12px`: use a size or space token',
     ])
   })
 

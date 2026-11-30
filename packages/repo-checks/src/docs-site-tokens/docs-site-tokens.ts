@@ -23,10 +23,12 @@ const sourceExtensions = /\.(?:tsx?|css|mdx?)$/
 // The design system's own files: the one place the raw values live, and the font binaries.
 const tokensFile = 'apps/docs/src/design-system/tokens.css'
 const fontsFolder = 'apps/docs/src/design-system/fonts/'
+// Pictures of other people's UI (a story's content, Storybook, GitHub, an agent's chat) keep the prototype's values.
+const picturesFolder = 'apps/docs/src/landing/pictures/'
 
 /**
- * Reads every `.ts`, `.tsx`, `.css`, `.mdx` and `.md` file under `apps/docs/src/`, recursively, except `tokens.css`
- * and the fonts.
+ * Reads every `.ts`, `.tsx`, `.css`, `.mdx` and `.md` file under `apps/docs/src/`, recursively, except `tokens.css`,
+ * the fonts and the landing page's pictures.
  *
  * @public
  */
@@ -43,7 +45,7 @@ export function readDocsSiteFiles(root: URL): DocsSiteFile[] {
     const pathInSource = relative(sourcePath, fullPath).split(sep).join('/')
     const path = `${docsSiteSource}${pathInSource}`
 
-    if (path !== tokensFile && !path.startsWith(fontsFolder)) {
+    if (path !== tokensFile && !path.startsWith(fontsFolder) && !path.startsWith(picturesFolder)) {
       files.push({ path, content: readFileSync(fullPath, 'utf8') })
     }
   }

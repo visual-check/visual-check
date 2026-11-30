@@ -5,7 +5,7 @@ The site is built only from the visual-check design system. Its brand book, the 
 ## Tokens
 
 - `src/design-system/tokens.css` and `src/design-system/fonts/` are copies of the design system's files. Never edit them by hand.
-- Use token values only. Anywhere in `src/` outside those copies: no colour literals (`#fff`, `rgb()`, `oklch()`), no lengths (`12px`, `1rem`), no arbitrary Tailwind values (`p-[13px]`, `w-(--x)`). `0`, unitless numbers and percentages are fine.
+- Use token values only. Anywhere in `src/` outside those copies and the pictures: no colour literals (`#fff`, `rgb()`, `oklch()`), no lengths (`12px`, `1rem`), no arbitrary Tailwind values (`p-[13px]`, `w-(--x)`). `0`, unitless numbers and percentages are fine.
 - `src/design-system/site.css` turns off Tailwind's own colours, spacing, radii, shadows, fonts, type sizes and easings, and maps each token to a utility.
 - Bare-number utilities for lengths and times (`border-2`, `p-px`, `duration-300`…) skip the tokens. Use only `border`, `outline-2`, `outline-offset-2` and `ring-2`, for the hairline and the focus ring, and `-outline-offset-2` to draw the ring inside a box that clips it. Counts such as `grid-cols-2` are fine.
 - A utility is the property's prefix plus the token's name, without a repeated family word: `--bg-page` → `bg-page`, `--text-muted` → `text-muted`, `--info-bg` → `bg-info`, `--info-fg` → `text-info`.
@@ -29,6 +29,14 @@ The site is built only from the visual-check design system. Its brand book, the 
 - Components render on the server. A client island holds only behaviour, such as `copy-button.tsx` and `theme-switch.tsx`. A `'use client'` file may hold plain class strings but never imports `cn`, `cva` or Slot, so they never reach the browser: a server component wraps the island to give it its look.
 - A component the design system lacks is designed there first.
 - The landing page's ornament is the design system's PrintMarks: crop marks, the registration mark, the colour bar and margin notes. Not ported yet. They are `aria-hidden`, never coloured or animated, and never on docs pages. Their sizes are mapped, phones first: `w-crop-mark-sm md:w-crop-mark`, `right-crop-gap-sm md:right-crop-gap`, `size-reg-mark`, `size-colour-patch`, `pl-note-indent`, `w-note-leader`, `top-note-leader-top`.
+
+## Pictures
+
+- A picture is a landing demo of someone else's UI: a story's content (the user's app), Storybook's chrome, GitHub's pull-request page or a coding agent's chat.
+- Pictures live in `src/landing/pictures/`. They may use literal values copied from the prototype: the token check skips that folder, and only that folder.
+- visual-check's own parts inside a picture still use tokens and the design-system components: status badges, code blocks and terminal output, buttons, diff lines.
+- A picture's root carries `data-ui`, the taste-skill's mark for a UI fragment, and real text or an `aria-label`.
+- Nothing outside `src/landing/pictures/` imports a value from it.
 
 ## Pages
 
