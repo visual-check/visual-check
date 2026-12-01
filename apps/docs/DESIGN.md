@@ -92,6 +92,6 @@ The site is built only from the visual-check design system. Its brand book, the 
 - Every number says what was measured, where and how.
 - Never follow a short claim with a shorter sentence that props it up with a negation, such as "Finds your Storybooks and sets them up. Never edits a story." or "A person approves baselines. The agent never does."
 - Never use "No X. No Y. Just Z.", "It's X, not Y" or "X, not Y", colon reveals, or lists of three for rhythm.
-- The first screen doesn't brag. Facts such as free and MIT belong in the comparison, the FAQ and the footer. The one exception is the hero's sentence that says visual-check is a free, open-source library for visual regression testing of Storybook.
+- The first screen doesn't brag. Facts such as free and MIT belong in the comparison, the FAQ and the footer. The one exception is the hero's sentence that says visual-check is free, open-source visual regression testing for Storybook.
 - Examples use the `visualCheck(...)` helper, and never branch on `process.env` in the config.
 - Review copy as it reads on the rendered page against the taste-skill's `references/copy.md`, and run its `scripts/lint.mjs` on the changed files. The skill lives at `~/.claude/skills/taste-skill`.

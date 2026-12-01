@@ -13,10 +13,7 @@ const stageId = 'sample-terminal'
 export function SampleTerminal() {
   return (
     <div className="grid grid-cols-1 gap-3">
-      <SceneStage
-        id={stageId}
-        label="A terminal runs the visual:check script: 106 snapshots pass and 2 differ from their baselines."
-      >
+      <SceneStage id={stageId} label="A terminal runs the visual:check script: 106 snapshots pass and 2 changed.">
         <CodeBlock title="terminal">
           <span data-lines="" className="grid grid-rows-3">
             <span>

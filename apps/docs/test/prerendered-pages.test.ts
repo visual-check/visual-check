@@ -286,9 +286,7 @@ describe('the prerendered home page', () => {
     const lead = /<\/h1>\s*<p\b[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1]
 
     expect(elements(html, 'h1').map((heading) => textOf(heading.inner))).toEqual(['Proof every story before it ships.'])
-    expect(textOf(lead ?? '')).toBe(
-      'visual-check is a free, open-source library for visual regression testing of Storybook.',
-    )
+    expect(textOf(lead ?? '')).toBe('visual-check is free, open-source visual regression testing for Storybook.')
   })
 
   // Production deploys only from release commits, so the example output names the CLI on npm.

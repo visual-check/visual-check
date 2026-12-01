@@ -68,7 +68,7 @@ const questions: readonly Question[] = [
     question: 'Do I need Docker?',
     answer: [
       [
-        "By default, yes. Docker keeps the browser and its fonts identical on every machine. If you can't use Docker, set ",
+        'By default, yes. Docker keeps the browser and its fonts identical on every machine. If you can’t use Docker, set ',
         code("platform: 'host'"),
         ' to run the same browser directly on your machine; baselines then only match on the same operating system.',
       ],
@@ -78,17 +78,13 @@ const questions: readonly Question[] = [
     question: 'Which platform should I choose on an Apple silicon Mac?',
     answer: [
       [
-        'There are three platforms. ',
+        'The platform setting says where the browser runs, and there are three. ',
         code('linux/amd64'),
         `, the default, renders exactly like a standard Linux CI runner, so your baselines match CI. On an Apple silicon Mac, Docker emulates it, which makes local runs slower. In our tests on an M4 Pro, checking ${macRun.passed} stories took ${seconds(macRun.amd64)} seconds and writing their baselines took ${seconds(macRun.amd64Update)} seconds.`,
       ],
       [
         code('linux/arm64'),
-        ` runs natively and took ${seconds(macRun.arm64)} and ${seconds(macRun.arm64Update)} seconds. Its pixels can differ very slightly from amd64, but all ${macRun.passed} stories still passed against amd64 baselines with the default tolerance. Your config sets one platform for your machine and CI alike, so choose it when your CI runs on arm64 too.`,
-      ],
-      [
-        code('host'),
-        ' runs the browser directly on your Mac and needs no Docker, but baselines then only match on the same operating system.',
+        ` runs natively, so checking took ${seconds(macRun.arm64)} seconds and writing the baselines ${seconds(macRun.arm64Update)}. Its pixels can come out very slightly different from amd64’s, but all ${macRun.passed} stories still passed against amd64 baselines with the default tolerance. Your config sets one platform for your machine and CI alike, so choose it when your CI runs on arm64 too.`,
       ],
     ],
   },
@@ -96,7 +92,7 @@ const questions: readonly Question[] = [
     question: 'Will it be flaky?',
     answer: [
       [
-        'It waits for fonts and images before each snapshot and captures animations at their last frame (looping ones at their first). A snapshot that differs is retried once, and one that differs only sometimes is reported as flaky instead of failing the run.',
+        'It waits for fonts and images before each snapshot and captures animations at their last frame (looping ones at their first). A snapshot that changed is retried once, and one that changes only sometimes is reported as flaky instead of failing the run.',
       ],
     ],
   },
@@ -106,7 +102,7 @@ const questions: readonly Question[] = [
       [
         'You do, by running ',
         command('update'),
-        " and committing the PNG files. CI can't write them, because ",
+        ' and committing the PNG files. CI can’t write them, because ',
         code('update'),
         ' stops with an error when the ',
         code('CI'),
@@ -115,10 +111,10 @@ const questions: readonly Question[] = [
     ],
   },
   {
-    question: 'Which Storybooks and CIs?',
+    question: 'Which Storybook versions and CI services does it support?',
     answer: [
       [
-        `Storybook ${listText(supportedStorybooks)}; the Storybook addon needs 10. There's a GitHub Action, and the CLI runs in any CI that has Docker.`,
+        `Storybook ${listText(supportedStorybooks)}; the Storybook addon needs 10. There’s a GitHub Action, and the CLI runs in any other CI that has Docker.`,
       ],
     ],
   },

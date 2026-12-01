@@ -4,6 +4,7 @@ import { PackageManagerTabs } from '@/design-system/package-manager-tabs'
 import { textLink } from '@/design-system/text-link'
 import { ButtonPlates, ButtonPlatesCaption } from '@/landing/pictures/button-plates'
 import { RunOutput } from '@/landing/pictures/check-terminal'
+import { heroChapters } from '@/landing/scenes/hero-steps'
 import { SceneControls } from '@/landing/scenes/scene-controls'
 import { SceneStage } from '@/landing/scenes/scene-stage'
 import { Band } from './band'
@@ -44,7 +45,7 @@ function PlatesProof() {
             </span>
           ))}
         </span>
-        <span>components-button--default, shown at 3×</span>
+        <span>components-button--default, enlarged 3×</span>
       </div>
       <SceneStage
         id={sceneStageId}
@@ -52,7 +53,7 @@ function PlatesProof() {
       >
         <ButtonPlates {...buttonChange.button} />
       </SceneStage>
-      <SceneControls scene="hero" stage={sceneStageId} chapters={['print', 'change', 'count']} className="px-4 py-3" />
+      <SceneControls scene="hero" stage={sceneStageId} chapters={heroChapters} className="px-4 py-3" />
       <figcaption className="max-w-measure px-4 pb-4 text-muted type-small">
         <ButtonPlatesCaption {...buttonChange.button} padding={buttonChange.padding} />
       </figcaption>
@@ -84,13 +85,13 @@ export function Hero() {
       id="hero"
       tone="page"
       title="Proof every story before it ships."
-      lead="visual-check is a free, open-source library for visual regression testing of Storybook."
+      lead="visual-check is free, open-source visual regression testing for Storybook."
     >
       <div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:gap-x-16">
         <div className="grid min-w-0 content-start gap-6 lg:flex-5">
           <p className="max-w-measure text-pretty type-body-lg">
-            A one-line change to a shared component can move dozens of stories, and code review shows only the code.
-            visual-check snapshots every story and shows exactly what moved.
+            A one-line change to a shared component can change how dozens of stories look, and code review shows only
+            the code. visual-check snapshots every story and shows you exactly what changed.
           </p>
           <div className="grid gap-3">
             <PackageManagerTabs />

@@ -52,12 +52,12 @@ describe('the agent scene on the chat the server renders', () => {
       'Reused Storybook web, which was already running at http://127.0.0.1:6006.',
       'exit 1',
     ])
-    expect(report).toContain('visual-check ran on 108 affected snapshots: 106 passed and 2 differ.')
+    expect(report).toContain('visual-check ran on 108 affected snapshots: 106 passed and 2 changed.')
     expect(report).toContain(
-      'components-button--default (default capture): 312 pixels differ. Diff: .visual-check/report/images/web/components-button--default.diff.png',
+      'components-button--default (no mode): 312 pixels changed. Diff: .visual-check/report/images/web/components-button--default.diff.png',
     )
     expect(report).toContain(
-      'components-modal--default (mobile): 1904 pixels differ. Diff: …/components-modal--default.mobile.diff.png',
+      'components-modal--default (mobile): 1,904 pixels changed. Diff: …/components-modal--default.mobile.diff.png',
     )
     expect(report).toContain('I reused Storybook web at http://127.0.0.1:6006.')
     expect(stage.querySelector('[data-pm-variant="pnpm"]')?.textContent).toBe(commandFor('pnpm', 'update'))

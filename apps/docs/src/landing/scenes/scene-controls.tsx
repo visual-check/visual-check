@@ -18,7 +18,7 @@ export interface SceneControlsProps {
    */
   stage: string
   /**
-   * The chapters' names, in order, such as `['print', 'change', 'count']`: one button each, which plays from that
+   * The chapters' names, in order, such as `['snapshot', 'change', 'count']`: one button each, which plays from that
    * chapter.
    */
   chapters?: readonly string[]

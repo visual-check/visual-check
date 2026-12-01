@@ -12,11 +12,10 @@ const stageId = 'agent-stage'
 
 /**
  * What the skill tells the agent, from `packages/cli/skill/SKILL.md`: its rules on tolerance, disabled stories and
- * `update`, on images, and on fixes.
+ * `update`, and on fixes.
  */
 const rules = [
   'Ask you before raising a tolerance, disabling a story or updating baselines to make a failure pass.',
-  'Report the paths of snapshots, baselines and visual diffs instead of opening the images.',
   'Propose each fix with its code, and apply it only once you agree.',
 ]
 
@@ -29,7 +28,7 @@ function AgentIntro() {
     <>
       <p className="max-w-measure text-pretty type-body-lg">
         <InlineCode>init</InlineCode>
-        <ProductText text=" can add a skill for your coding agent. After it changes UI code, the agent runs visual-check before it calls the work done, and tells you which stories moved and where their visual diffs are." />
+        <ProductText text=" can add a skill, a set of instructions for your coding agent. After the agent changes UI code, the skill has it run visual-check before it calls the work done, and tell you which stories changed and where their visual diffs are." />
       </p>
       <div className="grid gap-4">
         <h3 className="type-h3">What the skill tells your agent</h3>
@@ -58,7 +57,7 @@ function AgentDemo() {
     <div className="grid grid-cols-1 gap-3">
       <SceneStage
         id={stageId}
-        label="A coding agent changes the buttons' padding, runs visual-check through its skill and reports the two stories that differ."
+        label="A coding agent changes the buttons' padding, runs visual-check through its skill and reports the two stories that changed."
       >
         <AgentChat run={exampleRun()} storybook={firstRun().storybook} change={buttonChange} />
       </SceneStage>
@@ -70,7 +69,7 @@ function AgentDemo() {
 /**
  * The coding agent, prototype F's agent section: the heading, what the skill `init` can add does and what it tells
  * the agent, beside a chat in which an agent changes the Button, runs visual-check through the skill and reports the
- * stories that moved.
+ * stories that changed.
  * @public
  */
 export function Agent() {
@@ -79,7 +78,7 @@ export function Agent() {
       besideFirst
       id="agent"
       tone="page"
-      title="Your agent can't see the UI it changes"
+      title="Your agent can’t see the UI it changes"
       intro={<AgentIntro />}
       beside={<AgentDemo />}
     />

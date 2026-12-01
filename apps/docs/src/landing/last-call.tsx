@@ -25,7 +25,7 @@ export function LastCall() {
         </div>
       </div>
       <p className="max-w-measure text-muted type-small">
-        You need Node 22.17 or later and Docker.{' '}
+        You need Node 22.17 or later and, by default, Docker.{' '}
         <a href="/docs/getting-started" className={textLink}>
           Read the guide
         </a>

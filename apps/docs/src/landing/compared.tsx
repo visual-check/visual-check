@@ -122,8 +122,8 @@ const comparisons: readonly Comparison[] = [
     detail: 'Hosted, by the Storybook team',
     what: 'Chromatic is a hosted service, from the team behind Storybook, that snapshots your stories in its own cloud and bills by the number of snapshots.',
     ours: [
-      `You'd rather not count snapshots. Chromatic's free plan pauses ${chromatic.plans.pausesAtLimit} once you've used its ${countText(chromatic.plans.free)} ${chromatic.plans.unit} in a month, and visual-check has no limit because it runs on your own machines.`,
-      "You want your baselines in your repo as PNG files, so every change to them shows in the pull request's diff.",
+      `You’d rather not count snapshots. Chromatic’s free plan pauses ${chromatic.plans.pausesAtLimit} once you’ve used its ${countText(chromatic.plans.free)} ${chromatic.plans.unit} in a month, and visual-check has no limit because it runs on your own machines.`,
+      'You want your baselines in your repo as PNG files, so every change to them shows in the pull request’s diff.',
       'You want checks that run without an account or an internet connection, on your laptop and in any CI that runs Docker.',
     ],
     theirs: {
@@ -138,10 +138,10 @@ const comparisons: readonly Comparison[] = [
     key: 'percy',
     tool: percy,
     detail: 'Hosted, by BrowserStack',
-    what: "Percy is BrowserStack's hosted service, which renders your stories on its own servers and bills by the number of screenshots.",
+    what: 'Percy is BrowserStack’s hosted service, which renders your stories on its own servers and bills by the number of screenshots.',
     ours: [
-      `You'd rather pay nothing as your stories grow. Percy's free plan takes ${countText(percy.plans.free)} ${percy.plans.unit} a month, and its cheapest paid plan costs $${countText(percy.plans.entry.dollarsAMonth)} a month, billed yearly, for ${countText(percy.plans.entry.included)}.`,
-      `You want to keep the history of every baseline. Baselines in your repo keep git's history, and Percy's free plan shows ${percy.freeBuildHistory} of build history.`,
+      `You’d rather pay nothing as your stories grow. Percy’s free plan takes ${countText(percy.plans.free)} ${percy.plans.unit} a month, and its cheapest paid plan costs $${countText(percy.plans.entry.dollarsAMonth)} a month, billed yearly, for ${countText(percy.plans.entry.included)}.`,
+      `You want to keep the history of every baseline. Baselines in your repo keep git’s history, and Percy’s free plan shows ${percy.freeBuildHistory} of build history.`,
       'You want checks that run without an account or an internet connection, on your laptop and in any CI that runs Docker.',
     ],
     theirs: {
@@ -160,7 +160,7 @@ const comparisons: readonly Comparison[] = [
     ours: [
       'You want every snapshot taken in one pinned browser that is the same on every machine. Argos compares the screenshots from whichever browser your tests ran in.',
       'You want your baselines in your repo, and checks that work without an internet connection. Argos keeps the screenshots in its cloud and compares them there.',
-      `You'd rather not sign up or watch an allowance. Argos's free plan is for ${argos.plans.freeFor}, and it pauses ${argos.plans.pausesAtLimit} at ${countText(argos.plans.free)} ${argos.plans.unit} a month.`,
+      `You’d rather not sign up or watch an allowance. Argos’s free plan is for ${argos.plans.freeFor}, and it pauses ${argos.plans.pausesAtLimit} at ${countText(argos.plans.free)} ${argos.plans.unit} a month.`,
     ],
     theirs: {
       heading: 'Choose Argos if…',
@@ -175,16 +175,13 @@ const comparisons: readonly Comparison[] = [
     tool: lostPixel,
     detail: `Sunset in ${yearText(lostPixel.sunsetOn)}`,
     what: `Lost Pixel was an open-source visual testing tool, sunset in ${monthText(lostPixel.sunsetOn)} when ${lostPixel.sunsetBecause}.`,
-    ours: [
-      'You want a tool that is still maintained, so it keeps up with new Storybook releases.',
-      'You want the stories you already have snapshotted, without writing a test for each one.',
-    ],
+    ours: ['You want a tool that is still maintained, so it keeps up with new Storybook releases.'],
     theirs: {
       heading: 'Moving from Lost Pixel',
-      happened: `Lost Pixel's repository is ${lostPixel.repository}, and its last release came out in ${monthText(lostPixel.lastReleaseOn)}.`,
+      happened: `Lost Pixel’s repository is ${lostPixel.repository}, and its last release came out in ${monthText(lostPixel.lastReleaseOn)}.`,
       steps: [
         `visual-check needs Storybook ${supportedStorybooks[0]} or later, so upgrade an older Storybook first. Then run`,
-        "in the same repo. It sets visual-check up beside Lost Pixel and leaves Lost Pixel's files alone, so you can save visual-check's baselines before you remove Lost Pixel. Set your masks, waits and breakpoints again in visual-check's story helper, where a breakpoint becomes a mode.",
+        'in the same repo. It sets visual-check up beside Lost Pixel and leaves Lost Pixel’s files alone, so you can save visual-check’s baselines before you remove Lost Pixel. Set your masks, waits and breakpoints again in visual-check’s story helper, where a breakpoint becomes a mode.',
       ],
     },
   },
@@ -194,15 +191,15 @@ const comparisons: readonly Comparison[] = [
     detail: `Last release in ${yearText(loki.lastReleaseOn)}`,
     what: 'Loki is an open-source tool that snapshots Storybook stories, and it recommends running its Chrome in Docker.',
     ours: [
-      `You're on Storybook ${listText(supportedStorybooks, 'or')}, or about to upgrade to one of them.`,
+      `You’re on Storybook ${listText(supportedStorybooks, 'or')}, or about to upgrade to one of them.`,
       'You chose Loki for its browser in Docker. visual-check runs its browser in Docker too, in an image pinned to an exact Chromium version.',
     ],
     theirs: {
       heading: 'Moving from Loki',
-      happened: `Loki's npm package supports Storybook ${loki.storybooks.oldest} to ${loki.storybooks.newest}, and it has had no release since ${monthText(loki.lastReleaseOn)}.`,
+      happened: `Loki’s npm package supports Storybook ${loki.storybooks.oldest} to ${loki.storybooks.newest}, and it has had no release since ${monthText(loki.lastReleaseOn)}.`,
       steps: [
         'Run Loki one last time to check that nothing has changed. Then upgrade Storybook, run',
-        "in the same repo, and save visual-check's baselines before you remove Loki.",
+        'in the same repo, and save visual-check’s baselines before you remove Loki.',
       ],
     },
   },
@@ -210,7 +207,7 @@ const comparisons: readonly Comparison[] = [
     key: 'playwright-vitest',
     tool: playwrightAndVitest,
     detail: 'Screenshot assertions',
-    what: `Playwright and Vitest ${playwrightAndVitest.vitestSince}+ each have a screenshot assertion that you call in tests you write.`,
+    what: `Playwright and Vitest ${playwrightAndVitest.vitestSince} and later each have a screenshot assertion that you call in tests you write.`,
     ours: [
       'You want every story checked without writing a test for each one.',
       'You want one set of baselines for every computer. Playwright and Vitest save a baseline per operating system, so one saved on a Mac fails in Linux CI.',
@@ -425,9 +422,9 @@ const rows: readonly Row[] = [
     label: 'Where snapshots are stored',
     cells: {
       visualCheck: 'PNG files in your repo',
-      chromatic: "On Chromatic's servers",
-      percy: "On Percy's servers",
-      argos: "On Argos's servers",
+      chromatic: 'On Chromatic’s servers',
+      percy: 'On Percy’s servers',
+      argos: 'On Argos’s servers',
       playwrightVitest: 'PNG files in your repo',
     },
   },
@@ -515,9 +512,9 @@ function CellText({
 }
 
 /**
- * What the summary is and when it was true, its caption.
+ * What the summary is, its caption. The date line under the section's lead says when it was true.
  */
-const summaryCaption = `visual-check beside four alternatives, as their pricing pages and docs stood on ${dayText(checkedOn)}.`
+const summaryCaption = 'visual-check beside four alternatives.'
 
 /**
  * The summary as a table, from `lg`: a column per tool, visual-check's first, raised and under the strong rule as a
@@ -616,7 +613,7 @@ function Sources() {
   return (
     <details className="group">
       <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-muted type-small details-marker:hidden">
-        Sources, checked on {dayText(checkedOn)}
+        Sources
         <span aria-hidden="true" className="group-open:hidden">
           +
         </span>
@@ -646,7 +643,7 @@ function Sources() {
           ))}
         </dl>
         <p className="text-muted">
-          <ProductText text="Product names belong to their owners. visual-check isn't affiliated with any of them." />
+          <ProductText text="Product names belong to their owners. visual-check isn’t affiliated with any of them." />
         </p>
       </div>
     </details>
@@ -669,7 +666,7 @@ export function Compared() {
       intro={
         <>
           <p className="max-w-measure text-pretty type-body-lg">
-            <ProductText text="Chromatic, Percy and Argos are hosted services. visual-check runs on your own machine and in your own CI instead, so there's no account to create and no bill per snapshot." />
+            <ProductText text="Chromatic, Percy and Argos are hosted services. visual-check runs on your own machine and in your own CI instead, so there’s no account to create and no bill per snapshot." />
           </p>
           <p className="text-muted type-small">The prices and facts in this section are as of {dayText(checkedOn)}.</p>
         </>

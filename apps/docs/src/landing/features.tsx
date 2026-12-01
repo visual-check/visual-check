@@ -47,7 +47,9 @@ function SameSnapshotsFigure() {
   return (
     <figure className="grid min-w-0 grid-cols-1 gap-4 rounded-lg border border-subtle bg-raised p-6">
       <ButtonPlatesInRegister />
-      <MarginNote figure={`${matched} of ${ciRun.stories}`}>stories matched on all three</MarginNote>
+      <MarginNote figure={`${matched} of ${ciRun.stories}`}>
+        stories matched their baselines on all three computers
+      </MarginNote>
       {/* Safari drops a list's semantics with `list-style: none`, so the role puts them back. */}
       {/* biome-ignore lint/a11y/noRedundantRoles: Safari needs it on a list without markers. */}
       <ul role="list" className="grid">
@@ -66,9 +68,8 @@ function SameSnapshotsFigure() {
         ))}
       </ul>
       <figcaption className="text-muted type-small">
-        Each computer checked the same {ciRun.stories} stories against baselines written in Linux CI, and on the default
-        platform the Mac writes byte-identical ones. The Mac's time is the median of {macRun.runs} runs with{' '}
-        {macRun.workers} workers, and the CI run's jobs used {ciRun.workers} workers and ran once each.{' '}
+        Each computer checked the same {ciRun.stories} stories against baselines written in Linux CI. The Mac’s time is
+        the median of {macRun.runs} runs with {macRun.workers} workers; each CI job ran once with {ciRun.workers}.{' '}
         <a href={ciRun.url} className={textLink}>
           See the CI run
         </a>
@@ -179,8 +180,9 @@ const features: readonly Feature[] = [
     heading: 'Fast enough for every pull request',
     text: (
       <>
-        With <Code>--affected</Code> it only snapshots the stories your change can reach, and <Code>--shard</Code>{' '}
-        splits a large Storybook across several CI jobs.
+        On your machine it snapshots only the stories your changes can affect. In CI it checks every story, and{' '}
+        <Code>--shard</Code> splits a large Storybook across several jobs. Checking the {ciRun.stories} stories of our
+        test Storybook takes {ciRun.linux.seconds} seconds on a GitHub-hosted runner.
       </>
     ),
     notes: [
@@ -190,7 +192,7 @@ const features: readonly Feature[] = [
       },
       {
         figure: '80 ms',
-        text: "until a story is ready, against 170 ms the usual way, in our tests on 300 stories. We use Storybook's test path, which skips a fixed 100 ms wait.",
+        text: 'until a story is ready in our tests on 300 stories, against 170 ms the usual way, because Storybook’s test path skips a fixed 100 ms wait.',
       },
     ],
   },
@@ -200,7 +202,7 @@ const features: readonly Feature[] = [
     notes: [
       {
         figure: '1 retry',
-        text: 'for a snapshot that differs. One that differs only sometimes is reported as flaky instead of failing the run.',
+        text: 'for a snapshot that changed. One that changes only sometimes is reported as flaky instead of failing the run.',
       },
     ],
     example: <StoryExample />,
@@ -209,18 +211,19 @@ const features: readonly Feature[] = [
     heading: 'A tolerance that still catches small changes',
     text: (
       <>
-        The default tolerance, <Code>{'{ color: 0.01, pixels: 20 }'}</Code>, absorbs an arm64 browser's small
-        differences from amd64, mostly on anti-aliased edges, and the few pixels of noise between runs.
+        By default a snapshot passes when no more than 20 of its pixels changed colour by more than 1% (
+        <Code>{'{ color: 0.01, pixels: 20 }'}</Code>). That absorbs the few pixels of noise between runs and the slight
+        differences between an Apple silicon Mac and a Linux runner.
       </>
     ),
     notes: [
       {
         figure: '89–100%',
-        text: 'of small deliberate changes caught in our tests across 606 real stories, from a 1-pixel shift to a background 4 of 255 levels lighter or darker.',
+        text: 'of small deliberate changes were caught in our tests on 606 real stories, such as a 1-pixel shift or a background made a shade lighter or darker.',
       },
       {
         figure: '259 of 260',
-        text: 'stories with their smallest icon removed on purpose were caught in our tests by counting anti-aliased pixels, against 118 without them.',
+        text: 'stories were caught when we removed their smallest icon. Without counting anti-aliased pixels, 118 would have been.',
       },
       {
         figure: '98–99%',
@@ -234,7 +237,7 @@ const features: readonly Feature[] = [
     notes: [
       {
         figure: `${ciRun.dndKit.seconds.toFixed(1)}s`,
-        text: `to check the five Storybooks in dnd-kit's repo, ${ciRun.dndKit.passed} stories, in one CI run on a Linux runner.`,
+        text: `to check the five Storybooks in dnd-kit’s repo, ${ciRun.dndKit.passed} stories, in one CI run on a Linux runner.`,
       },
     ],
   },

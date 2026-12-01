@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/design-system/class-names'
+import { PackageManagerCommand } from '@/design-system/code-block'
 import { StatusBadge } from '@/design-system/status-badge'
 import type { ModalChange, StoryChange } from './check-run'
 import { type Padding, paddingCss } from './padding-css'
@@ -59,9 +60,9 @@ interface PanelProps extends ReviewPanelProps {
    */
   title: string
   /**
-   * A short mono note at the header's right, such as the diff's line counts.
+   * A short mono note at the header's right, such as the diff's line counts or the command that checked the stories.
    */
-  meta: string
+  meta: ReactNode
   /**
    * The footer's line: a caption or status badges.
    */
@@ -217,8 +218,8 @@ function changedStories({ button, modal }: Pick<VisualCheckPanelProps, 'button' 
 
 /**
  * What visual-check shows, prototype F's right panel: the stories the same change moved, each a snapshot with the
- * change marked, its id and what changed, over the run's counts in visual-check's status badges. The snapshots are
- * decorative; the ids and sentences are real text.
+ * change marked, its id and what changed, over the run's counts in visual-check's status badges. Its header names the
+ * check script in the reader's package manager. The snapshots are decorative; the ids and sentences are real text.
  * @public
  */
 export function VisualCheckPanel({ button, modal, passed, ...frame }: VisualCheckPanelProps) {
@@ -228,7 +229,7 @@ export function VisualCheckPanel({ button, modal, passed, ...frame }: VisualChec
     <Panel
       {...frame}
       title="What visual-check shows"
-      meta="visual-check test"
+      meta={<PackageManagerCommand action="check" />}
       footer={
         <>
           <StatusBadge status="passed" count={passed} />

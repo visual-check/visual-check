@@ -54,7 +54,9 @@ describe('the FAQ', () => {
 
     expect(answer).toContain(`checking ${macRun.passed} stories took ${macRun.amd64} seconds`)
     expect(answer).toContain(`writing their baselines took ${Math.round(macRun.amd64Update)} seconds`)
-    expect(answer).toContain(`took ${macRun.arm64} and ${Math.round(macRun.arm64Update)} seconds`)
+    expect(answer).toContain(
+      `checking took ${macRun.arm64} seconds and writing the baselines ${Math.round(macRun.arm64Update)}.`,
+    )
   })
 
   it('links the moving steps of the comparison, whose panels have those ids', () => {

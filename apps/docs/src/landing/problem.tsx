@@ -30,9 +30,8 @@ function ProblemIntro() {
         ))}
       </ul>
       <p className="mt-2 max-w-measure text-pretty type-body-lg">
-        visual-check checks every one of those stories against the baseline you approved and shows you each change as a
-        picture. Its browser runs in the same Docker image on every machine, so your laptop and CI get the same
-        snapshots.
+        visual-check compares every one of those stories with its baseline, a snapshot you approved earlier, and shows
+        you each change as a picture.
       </p>
     </>
   )
@@ -45,7 +44,7 @@ function ProblemIntro() {
  */
 export function Problem() {
   return (
-    <Band id="problem" tone="surface" title="Code review can't show what changed on screen" intro={<ProblemIntro />}>
+    <Band id="problem" tone="surface" title="Code review can’t show what changed on screen" intro={<ProblemIntro />}>
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:gap-y-0">
         <CodeReviewPanel file={buttonChange.file} padding={buttonChange.padding} className="min-w-0 lg:col-span-5" />
         <VisualCheckPanel

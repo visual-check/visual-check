@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/design-system/button'
-import { InlineCode } from '@/design-system/code-block'
 import { BadgeRow, StatusBadge } from '@/design-system/status-badge'
 import { CheckTerminal } from '@/landing/pictures/check-terminal'
 import { PullRequestPage } from '@/landing/pictures/pull-request-page'
@@ -81,9 +80,9 @@ function demos(): Demo[] {
     {
       key: 'terminal',
       name: 'Terminal',
-      detail: 'visual-check test',
+      detail: 'The check script',
       heading: 'In your terminal',
-      text: 'It lists only the stories that changed, then exits with code 1 so CI fails.',
+      text: 'The check script lists only the stories that changed, then exits with code 1, which fails a CI job.',
       aside: (
         <BadgeRow>
           <StatusBadge status="passed" count={run.passed} />
@@ -91,7 +90,7 @@ function demos(): Demo[] {
         </BadgeRow>
       ),
       picture: <CheckTerminal run={run} />,
-      label: 'The check script in a terminal lists the two stories that differ from their baselines.',
+      label: 'The check script in a terminal lists the two stories that changed.',
       scene: 'terminal',
       chapters: [],
     },
@@ -100,7 +99,9 @@ function demos(): Demo[] {
       name: 'Storybook',
       detail: 'The Visual check panel',
       heading: 'In Storybook',
-      text: 'Press Check to compare the open story with its baselines in every mode, and Update when the change is intended. The addon works only with Storybook 10.',
+      text: (
+        <ProductText text="The visual-check addon adds a Visual check panel to Storybook 10. Press Check to compare the open story with its baselines in each of its modes, such as dark or mobile, and Update when the change is intended." />
+      ),
       picture: <StorybookAddon />,
       label: 'The Storybook addon finds two visual diffs in a story, then writes their baselines.',
       scene: 'storybook',
@@ -109,20 +110,11 @@ function demos(): Demo[] {
     {
       key: 'pull-request',
       name: 'Pull request',
-      detail: "The reusable workflow's checks",
+      detail: 'The checks on the pull request',
       heading: 'In the pull request',
-      text: (
-        <>
-          The reusable workflow in{' '}
-          <span className="whitespace-nowrap">
-            <InlineCode>visual-check/action</InlineCode>
-          </span>{' '}
-          checks the stories in shards that run side by side, and a failing shard's step summary links the report.
-          Baselines change only when you update and commit them, so each change shows in the pull request's diff.
-        </>
-      ),
+      text: 'When a story changed, the check on your pull request fails, and its step summary lists the story and links the report. With the Action’s reusable workflow, as here, the stories are split into shards that run side by side.',
       picture: <PullRequestPage run={run} />,
-      label: "A pull request's visual-check shard fails, and its step summary lists the two stories that differ.",
+      label: "A pull request's visual-check shard fails, and its step summary lists the two stories that changed.",
       scene: 'pull-request',
       chapters: ['Checks', 'Step summary'],
     },
@@ -201,7 +193,7 @@ export function Results() {
       title="See the results where you work"
       intro={
         <p className="max-w-measure text-pretty type-body-lg">
-          <ProductText text="These demos are rebuilt in HTML from the text visual-check really prints." />
+          <ProductText text="visual-check reports each change in your terminal, in Storybook and on the pull request. The demos below are rebuilt from its real output." />
         </p>
       }
     >

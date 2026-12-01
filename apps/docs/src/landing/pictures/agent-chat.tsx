@@ -52,6 +52,8 @@ const ask = 'Make the buttons a bit wider and a little shorter.'
  */
 const runnerCommand = 'node .agents/skills/visual-check/scripts/run.mjs test'
 
+const pixels = new Intl.NumberFormat('en-GB')
+
 /**
  * Code inside a message.
  */
@@ -122,8 +124,9 @@ function Tool({
 }
 
 /**
- * A failure as the agent reports it, in the shape `SKILL.md` asks for: the story, its mode or the default capture,
- * the pixels that differ and the visual diff's path. After the first, a path is shortened to its file name, as a
+ * A failure as the agent reports it, in the shape `SKILL.md` asks for: the story, its mode or "no mode" for the
+ * default capture, the pixels that changed, with a thousands separator as the problem section writes them, and the
+ * visual diff's path. After the first, a path is shortened to its file name, as a
  * person writes the second of two paths in the same folder.
  */
 function FailureItem({
@@ -143,8 +146,8 @@ function FailureItem({
 
   return (
     <li>
-      <Code>{failure.story}</Code> ({failure.mode === '' ? 'default capture' : failure.mode}): {failure.pixels} pixels
-      differ. Diff: <Code>{diff}</Code>
+      <Code>{failure.story}</Code> ({failure.mode === '' ? 'no mode' : failure.mode}): {pixels.format(failure.pixels)}{' '}
+      pixels changed. Diff: <Code>{diff}</Code>
     </li>
   )
 }
@@ -200,7 +203,7 @@ export function AgentChat({ run, storybook, change }: AgentChatProps) {
         <Message from="Agent">
           <p>
             visual-check ran on {run.snapshots} affected snapshots: {run.passed} passed and {run.failures.length}{' '}
-            differ.
+            changed.
           </p>
           <ul>
             {run.failures.map((failure, index) => (

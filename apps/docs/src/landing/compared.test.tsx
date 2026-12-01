@@ -52,9 +52,9 @@ describe('the comparison', () => {
     expect(markup.match(/npx @visual-check\/cli init/g)).toHaveLength(2)
   })
 
-  it('dates its facts over the tools, and again over the summary', () => {
+  it('dates its facts once, under the lead', () => {
     expect(textsOf('p')).toContain('The prices and facts in this section are as of 30 November 2026.')
-    expect(markup).toContain('as their pricing pages and docs stood on 30 November 2026')
+    expect(markup.match(/30 November 2026/g)).toHaveLength(1)
   })
 
   it("puts the summary under its own heading, visual-check's column first, then the tools it is compared with", () => {
@@ -104,7 +104,7 @@ describe('the comparison', () => {
 
   it("says visual-check isn't affiliated with the tools it names", () => {
     expect(textsOf('p')).toContain(
-      "Product names belong to their owners. visual-check isn't affiliated with any of them.",
+      'Product names belong to their owners. visual-check isn’t affiliated with any of them.',
     )
   })
 })

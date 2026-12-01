@@ -23,10 +23,10 @@ function show(plates: Element, step: HeroStep) {
 }
 
 /**
- * The hero's scene (`ButtonPlates`), prototype F's, with its timings and chapters. Print: the baseline plate prints,
- * the snapshot plate slides into register over it, and the ink prints where both do. Change: the snapshot's new
- * padding reshapes its button. Count: a ring marks the change and the counter counts the pixels that changed, then
- * the `changed` badge shows.
+ * The hero's scene (`ButtonPlates`), prototype F's, with its timings and chapters (`heroChapters`). Snapshot: the
+ * baseline plate prints, the snapshot plate slides into register over it, and the ink prints where both do. Change: the
+ * snapshot's new padding reshapes its button. Count: a ring marks the change and the counter counts the pixels that
+ * changed, then the `changed` badge shows.
  * @public
  */
 const heroScene = defineScene({

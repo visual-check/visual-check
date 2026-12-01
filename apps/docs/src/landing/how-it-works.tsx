@@ -62,9 +62,10 @@ const steps: Step[] = [
     text: (
       <>
         The init command finds the Storybooks in your repo and asks a few questions. Then it writes{' '}
-        <Code>visual-check.config.ts</Code> and a few other files, adds two scripts to <Code>package.json</Code> and
-        installs visual-check. You run it once. To add a Storybook later, list it in <Code>visual-check.config.ts</Code>
-        .
+        <Code>visual-check.config.ts</Code> and a few other files, adds the <Code>visual:update</Code> and{' '}
+        <Code>visual:check</Code> scripts to <Code>package.json</Code> and installs{' '}
+        <span className="whitespace-nowrap">visual-check</span>. To add a Storybook later, list it in{' '}
+        <Code>visual-check.config.ts</Code>.
       </>
     ),
   },
@@ -74,20 +75,20 @@ const steps: Step[] = [
     text: (
       <>
         With Storybook running, the first run snapshots every story and saves each snapshot as a baseline, a PNG file in
-        your Storybook's <Code>.visual-check/baselines/</Code> folder. Commit the baselines with your code. When you
-        change a story on purpose, run it again. It snapshots the stories your changes can affect and saves new
-        baselines for the ones that changed. Commit them too.
+        your Storybook’s <Code>.visual-check/baselines/</Code> folder. Commit the baselines with your code. When you
+        change a story on purpose, run it again to save new baselines for the stories that changed, and commit those
+        too.
       </>
     ),
   },
   {
     heading: 'Check every change',
     chapter: 'check',
-    text: 'This snapshots every story your changes can affect and compares each one with its baseline. If a story changed, you get its name, how many pixels differ and a visual diff image, and the command fails.',
+    text: 'With Storybook running, this snapshots every story your changes can affect and compares each one with its baseline. If a story changed, you get its name, how many pixels changed and a visual diff image, and the command fails.',
   },
   {
     heading: 'Run it in CI',
-    text: 'Add the GitHub Action and every pull request gets checked. The run fails when a story changed, and its report shows which ones.',
+    text: 'Add this workflow and every pull request gets checked. It builds and serves your Storybook, then runs the check. The run fails when a story changed, and its report shows which ones.',
   },
 ]
 
@@ -261,8 +262,8 @@ export function HowItWorks() {
       title="How it works"
       intro={
         <p className="max-w-measure text-pretty type-body-lg">
-          You set visual-check up once. After that you use two commands: one saves how your stories look, and the other
-          checks every change against it.
+          You set <span className="whitespace-nowrap">visual-check</span> up once, with <Code>init</Code>. After that,
+          one command saves how your stories look as baselines, and another compares your changes with them.
         </p>
       }
     >

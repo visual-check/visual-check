@@ -177,7 +177,7 @@ export interface ButtonPlatesCaptionProps extends ButtonPlatesProps {
 export function ButtonPlatesCaption({ changed, allowed, padding }: ButtonPlatesCaptionProps) {
   return (
     <>
-      The button's padding changed from {paddingCss(padding.before)} to {paddingCss(padding.after)}, so {changed} pixels
+      The button’s padding changed from {paddingCss(padding.before)} to {paddingCss(padding.after)}, so {changed} pixels
       changed, more than the {allowed} the tolerance allows.
     </>
   )
