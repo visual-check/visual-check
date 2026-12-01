@@ -66,7 +66,9 @@ const cannotFind = (resolution: string, specifier: string): unknown =>
     new RegExp(`^${resolution}: Cannot find module '${specifier}' or its corresponding type declarations\\.`),
   )
 
-describe('findPublicTypeProblems', () => {
+// Every test compiles an importer with TypeScript, and the first pays its cold start: 2–6 s on a CI runner, past
+// vitest's 5 s default.
+describe('findPublicTypeProblems', { timeout: 30_000 }, () => {
   it('returns no problems when types and typesVersions match the exports', () => {
     const [workspacePackage, importer] = install(withNode10Types)
 
