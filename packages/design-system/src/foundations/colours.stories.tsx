@@ -34,6 +34,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * Every colour token, read from the page. Switch the theme in the toolbar to see the dark values.
+ * Every colour token, read from tokens.css. Switch the theme in the toolbar to see the dark values.
  */
 export const Default: Story = {}

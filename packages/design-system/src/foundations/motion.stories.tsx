@@ -1,17 +1,28 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { foundationTokens } from './design-tokens'
+import { type DesignToken, foundationTokens } from './design-tokens'
 import { tokenValue } from './token-value'
 
-// The motion tokens' notes, by name.
-const notes = new Map(
-  [...foundationTokens.easings(), ...foundationTokens.durations()].map((token) => [token.name, token.note]),
-)
+// The motion tokens.
+const tokens = [...foundationTokens.easings(), ...foundationTokens.durations()]
+
+/**
+ * The motion token named `name`, which tokens.css declares.
+ */
+function motionToken(name: string): DesignToken {
+  const token = tokens.find((candidate) => candidate.name === name)
+
+  if (token === undefined) {
+    throw new Error(`tokens.css declares no ${name}`)
+  }
+
+  return token
+}
 
 // Each easing goes with one duration, as DESIGN.md › Motion pairs them: hovers spring, presses snap, colours fade.
 const motions = [
-  { easing: '--ease-spring', duration: '--duration-spring' },
-  { easing: '--ease-snap', duration: '--duration-snap' },
-  { easing: '--ease-out', duration: '--duration-fade' },
+  { easing: motionToken('--ease-spring'), duration: motionToken('--duration-spring') },
+  { easing: motionToken('--ease-snap'), duration: motionToken('--duration-snap') },
+  { easing: motionToken('--ease-out'), duration: motionToken('--duration-fade') },
 ]
 
 /**
@@ -22,21 +33,21 @@ function MotionSamples() {
   return (
     <div className="grid gap-6">
       {motions.map(({ easing, duration }) => (
-        <div key={easing} className="group grid gap-2">
+        <div key={easing.name} className="group grid gap-2">
           <div className="rounded-md bg-surface p-2">
             <span
               className="block size-icon rounded-sm bg-brand-magenta transition-transform motion-safe:group-hover:translate-x-24"
-              style={{ transitionTimingFunction: `var(${easing})`, transitionDuration: `var(${duration})` }}
+              style={{ transitionTimingFunction: `var(${easing.name})`, transitionDuration: `var(${duration.name})` }}
             />
           </div>
           <code className="type-code">
-            {easing} with {duration}
+            {easing.name} with {duration.name}
           </code>
           <span className="text-muted type-label">
             {tokenValue(easing)}, {tokenValue(duration)}
           </span>
           <p className="text-muted type-small">
-            {notes.get(easing)} {notes.get(duration)}
+            {easing.note} {duration.note}
           </p>
         </div>
       ))}

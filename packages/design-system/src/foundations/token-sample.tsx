@@ -23,7 +23,7 @@ export function TokenSample({
       {children}
       <div className="grid gap-1">
         <code className="type-code">{token.name}</code>
-        <span className="text-muted type-label">{tokenValue(token.name)}</span>
+        <span className="text-muted type-label">{tokenValue(token)}</span>
         <p className="text-muted type-small">{token.note}</p>
       </div>
     </div>
