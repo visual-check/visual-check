@@ -48,13 +48,13 @@ export function Problem() {
   return (
     <Band id="problem" tone="surface" title="Code review can’t show what changed on screen" intro={<ProblemIntro />}>
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:gap-y-0">
-        <CodeReviewPanel file={buttonChange.file} className="min-w-0 lg:col-span-5" />
+        <CodeReviewPanel file={buttonChange.file} className="min-w-0 lg:col-span-7" />
         <VisualCheckPanel
           button={buttonChange.button}
           variants={buttonChange.variants}
           passed={run.passed}
           changed={run.failures.length}
-          className="min-w-0 lg:col-span-7"
+          className="min-w-0 lg:col-span-5"
         />
       </div>
     </Band>
