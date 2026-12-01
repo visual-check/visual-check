@@ -369,7 +369,7 @@ describe('attachScene', () => {
     await vi.advanceTimersByTimeAsync(5000)
     expect(claimed()).toBe(true)
     expect(log).toEqual(['reset'])
-    expect(snapshots).toEqual([])
+    expect(snapshots).toEqual([{ playback: 'idle', chapter: -1, played: false, rewound: true }])
 
     // Its tab again: the scene plays.
     see(400)

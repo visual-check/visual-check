@@ -1,6 +1,6 @@
 /*
  * The first-run terminal (how-it-works.tsx), inside the design system's code block. The screen is `--rows` lines
- * tall, a line being the code type's line height (`1lh`), so the stage keeps its height while the session plays, and
+ * tall (`--phone-rows` on phones), a line being the code type's line height (`1lh`), so the stage keeps its height while the session plays, and
  * as wide as its longest line, so the code block scrolls sideways over all of it.
  *
  * The session's box is the screen's, and its lines sit at its bottom and run up out of it, as a terminal shows them
@@ -14,6 +14,13 @@
   min-width: 100%;
   height: calc(var(--rows) * 1lh);
   overflow: hidden;
+}
+
+/* Phones, below the site's 768px breakpoint: fewer lines, so the start state is never a screen of empty terminal. */
+@media (max-width: 767px) {
+  .screen {
+    height: calc(var(--phone-rows, var(--rows)) * 1lh);
+  }
 }
 
 .session {

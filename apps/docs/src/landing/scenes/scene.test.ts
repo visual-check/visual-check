@@ -87,7 +87,7 @@ describe('createSceneController', () => {
 
     expect(log).toEqual([])
     expect(markupWrites).toEqual([])
-    expect(controller.snapshot).toEqual({ playback: 'idle', chapter: -1, played: false })
+    expect(controller.snapshot).toEqual({ playback: 'idle', chapter: -1, played: false, rewound: false })
     expect(snapshots).toEqual([])
   })
 
@@ -96,7 +96,7 @@ describe('createSceneController', () => {
     const { stage, markupWrites, controller } = control(threeChapters(log))
 
     controller.play()
-    expect(controller.snapshot).toEqual({ playback: 'playing', chapter: 0, played: true })
+    expect(controller.snapshot).toEqual({ playback: 'playing', chapter: 0, played: true, rewound: false })
     expect(stage.getAttribute('aria-busy')).toBe('true')
 
     await vi.advanceTimersByTimeAsync(150)
@@ -105,7 +105,7 @@ describe('createSceneController', () => {
     await vi.advanceTimersByTimeAsync(10_000)
 
     expect(log).toEqual(['0 reset', '0 chapter 0', '100 chapter 1', '200 chapter 2', '300 end'])
-    expect(controller.snapshot).toEqual({ playback: 'ended', chapter: 2, played: true })
+    expect(controller.snapshot).toEqual({ playback: 'ended', chapter: 2, played: true, rewound: false })
     expect(stage.hasAttribute('aria-busy')).toBe(false)
     // The server's nodes are reset in place: nothing is written back on the first play.
     expect(markupWrites).toEqual([])
@@ -179,7 +179,7 @@ describe('createSceneController', () => {
       '350 chapter 2',
       '450 end',
     ])
-    expect(controller.snapshot).toEqual({ playback: 'ended', chapter: 2, played: true })
+    expect(controller.snapshot).toEqual({ playback: 'ended', chapter: 2, played: true, rewound: false })
   })
 
   it('jumps to a chapter by running the ones before it at once, then plays at normal speed', async () => {
@@ -188,7 +188,7 @@ describe('createSceneController', () => {
 
     controller.jump(2)
     await vi.advanceTimersByTimeAsync(0)
-    expect(controller.snapshot).toEqual({ playback: 'playing', chapter: 2, played: true })
+    expect(controller.snapshot).toEqual({ playback: 'playing', chapter: 2, played: true, rewound: false })
 
     await vi.advanceTimersByTimeAsync(1000)
 
@@ -204,7 +204,7 @@ describe('createSceneController', () => {
     await vi.advanceTimersByTimeAsync(1000)
 
     expect(log).toEqual(['0 reset', '0 chapter 0', '0 chapter 1'])
-    expect(controller.snapshot).toEqual({ playback: 'ended', chapter: 1, played: false })
+    expect(controller.snapshot).toEqual({ playback: 'ended', chapter: 1, played: false, rewound: false })
   })
 
   it('lets the scene settle the stage on the chapter it showed, also the last one, and never after a play', async () => {
@@ -266,10 +266,11 @@ describe('createSceneController', () => {
     controller.rewind()
     controller.rewind()
     expect(log).toEqual(['0 reset'])
-    expect(controller.snapshot.playback).toBe('idle')
+    expect(controller.snapshot).toEqual({ playback: 'idle', chapter: -1, played: false, rewound: true })
 
     await vi.advanceTimersByTimeAsync(500)
     controller.play()
+    expect(controller.snapshot.rewound).toBe(false)
     await vi.advanceTimersByTimeAsync(1000)
 
     expect(log).toEqual(['0 reset', '500 chapter 0', '600 chapter 1', '700 chapter 2', '800 end'])
@@ -341,7 +342,7 @@ describe('createSceneController', () => {
 
     expect(error).toHaveBeenCalledWith(new Error("The scene's stage has no .missing"))
     expect(markupWrites).toEqual([endMarkup])
-    expect(controller.snapshot).toEqual({ playback: 'ended', chapter: -1, played: true })
+    expect(controller.snapshot).toEqual({ playback: 'ended', chapter: -1, played: true, rewound: false })
   })
 })
 

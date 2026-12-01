@@ -7,7 +7,7 @@ import { createAutoplay } from './scene-autoplay'
  */
 function fakeController() {
   const calls: string[] = []
-  let snapshot: SceneSnapshot = { playback: 'idle', chapter: -1, played: false }
+  let snapshot: SceneSnapshot = { playback: 'idle', chapter: -1, played: false, rewound: false }
   const to = (playback: ScenePlayback, played = snapshot.played) => {
     snapshot = { ...snapshot, playback, played }
   }

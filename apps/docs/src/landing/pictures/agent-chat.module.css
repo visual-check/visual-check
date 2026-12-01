@@ -116,6 +116,19 @@
   overflow-wrap: anywhere;
 }
 
+/* A diff, as code review shows one (review-panels.module.css): its rule in the chat's colour, each line's tint across. */
+.diff .toolHead {
+  border-bottom-color: var(--border-subtle);
+}
+
+.diff .toolOutput {
+  padding: 8px 0;
+}
+
+.diff .toolOutput > span {
+  padding: 0 12px;
+}
+
 /* The field the reader types in, and its button. */
 .compose {
   display: flex;

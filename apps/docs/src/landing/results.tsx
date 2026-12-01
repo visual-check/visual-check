@@ -204,7 +204,7 @@ export function Results() {
 
           return { id: tab, panel, name: demo.name, detail: demo.detail }
         })}
-        looks={{ list: 'mb-6 grid scroll-mt-6 grid-cols-2 gap-2 md:grid-cols-3', ...tabLook }}
+        looks={{ list: 'mb-6 grid scroll-mt-6 grid-cols-1 gap-2 md:grid-cols-3', ...tabLook }}
       />
       <div className="grid grid-cols-1 gap-12">
         {all.map((demo, index) => (

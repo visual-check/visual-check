@@ -56,6 +56,13 @@ export interface CodeBlockProps {
   className?: string
 }
 
+/**
+ * The scrolling area: `space-3` in from the block's sides with `space-1` of padding, so the code starts `space-4` in,
+ * a long line stops short of the edge, and the focus ring, drawn inside it as the block clips its corners, clears the
+ * code.
+ */
+const scrollingArea = 'mx-3 overflow-x-auto px-1 py-4 focus-visible:-outline-offset-2'
+
 const typeStyles = {
   code: 'type-code',
   command: 'type-command',
@@ -65,7 +72,8 @@ const typeStyles = {
 /**
  * The system's code block (bundle.css › .vc-code): terminal commands or a file excerpt on `code-bg` in both
  * themes, with a bar for the title and the copy button. Long lines scroll inside it, never widening the grid or
- * flex row it sits in, and the scrolling area takes focus so a keyboard can scroll it. It carries `data-ui`, the
+ * flex row it sits in, and the scrolling area takes focus so a keyboard can scroll it. A long line stops short of the
+ * block's edge instead of running into it. It carries `data-ui`, the
  * taste-skill's mark for a product fragment, whose dense type is the product's own.
  * @public
  */
@@ -86,7 +94,7 @@ export function CodeBlock({ children, register, title, typeStyle = 'code', id, c
       {title === undefined ? null : <CodeBar title={title} titleId={titleId} {...bar} />}
       {/* The block clips its corners, so the focus ring is drawn inside the scrolling area. */}
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling area must take focus, so a keyboard can scroll it. */}
-      <pre tabIndex={0} className={cn('overflow-x-auto p-4 focus-visible:-outline-offset-2', typeStyles[typeStyle])}>
+      <pre tabIndex={0} className={cn(scrollingArea, typeStyles[typeStyle])}>
         {children}
       </pre>
     </figure>

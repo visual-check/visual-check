@@ -25,6 +25,11 @@ export interface SceneSnapshot {
    * Whether it has been played or jumped into: from then on the controls offer a replay.
    */
   played: boolean
+  /**
+   * Whether the stage waits in its start state, rewound for its first play. Otherwise, while nothing plays, it shows an
+   * end state: the server's, or where the last run or jump without motion ended.
+   */
+  rewound: boolean
 }
 
 /**
@@ -259,7 +264,7 @@ export function createSceneController(
   onChange: (snapshot: SceneSnapshot) => void,
 ): SceneController {
   const endMarkup = endStateOf(stage)
-  let snapshot: SceneSnapshot = { playback: 'idle', chapter: -1, played: false }
+  let snapshot: SceneSnapshot = { playback: 'idle', chapter: -1, played: false, rewound: false }
   let currentRun = 0
   let paused = false
   let waitingForResume: (() => void)[] = []
@@ -268,8 +273,8 @@ export function createSceneController(
   // Whether the stage is in its start state and nothing has played on it since.
   let rewound = false
 
-  function update(change: Partial<SceneSnapshot>) {
-    snapshot = { ...snapshot, ...change }
+  function update(change: Partial<Omit<SceneSnapshot, 'rewound'>>) {
+    snapshot = { ...snapshot, ...change, rewound }
 
     if (snapshot.playback === 'playing') {
       stage.setAttribute('aria-busy', 'true')
@@ -530,6 +535,7 @@ export function createSceneController(
       try {
         toStartState()
         rewound = true
+        update({})
       } catch (error) {
         fail(error)
       }

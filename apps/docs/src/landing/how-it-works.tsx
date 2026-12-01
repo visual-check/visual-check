@@ -19,6 +19,12 @@ const stageId = `${sectionId}-stage`
 const terminalRows = 16
 
 /**
+ * How many it shows on phones, where the stage follows the steps and its start state, a prompt over empty lines, would
+ * otherwise leave a screen of empty terminal.
+ */
+const phoneTerminalRows = 10
+
+/**
  * Inline code on the section's `surface` ground, raised off it as in prototype F. A path never breaks at its hyphens.
  */
 function Code({
@@ -201,7 +207,9 @@ function WorkflowBlock() {
 
 /**
  * A step's button that plays its chapter in the terminal, in the scene controls' chapter look. The controls wire it
- * up, show it once they run, and mark it `aria-current` while its chapter plays (`data-scene-chapter`).
+ * up, show it once they run, and mark it `aria-current` while its chapter plays (`data-scene-chapter`). Only from
+ * `lg`, where the terminal sticks beside the steps: on phones it follows them, and its own chapter buttons play each
+ * command.
  */
 function PlayStep({
   chapter,
@@ -217,7 +225,7 @@ function PlayStep({
       data-scene-chapter={firstRunChapters.indexOf(chapter)}
       aria-controls={stageId}
       aria-label={`Play ${chapter} in the terminal`}
-      className={cn(chapterButtonLook, 'gap-2')}
+      className={cn(chapterButtonLook, 'hidden gap-2 lg:inline-flex')}
     >
       <PlayIcon />
       Play
@@ -251,7 +259,7 @@ function StepItem({
 
 /**
  * How it works, prototype F's commands section: what you run once, the two commands you use after it and the CI job,
- * as steps beside a terminal that plays the three commands, a chapter each.
+ * as steps beside a terminal that plays the three commands, a chapter each, with its controls over it from `lg`.
  * @public
  */
 export function HowItWorks() {
@@ -275,14 +283,21 @@ export function HowItWorks() {
             <StepItem key={step.heading} step={step} />
           ))}
         </ol>
-        <div className="grid min-w-0 grid-cols-1 gap-3">
+        {/* From `lg` the terminal sticks under the header bar beside the steps, its controls over it, so they stay in
+            view however short the window. Below `lg` it follows the steps, its controls under it as in every section. */}
+        <div className="grid min-w-0 grid-cols-1 gap-3 lg:sticky lg:top-below-header lg:self-start">
+          <SceneControls
+            scene="first-run"
+            stage={stageId}
+            chapters={firstRunChapters}
+            className="order-last lg:order-none"
+          />
           <SceneStage
             id={stageId}
             label="A terminal sets visual-check up with init, saves the baselines with the update script, then checks the stories."
           >
-            <FirstRunTerminal rows={terminalRows} {...firstRun()} />
+            <FirstRunTerminal rows={terminalRows} phoneRows={phoneTerminalRows} {...firstRun()} />
           </SceneStage>
-          <SceneControls scene="first-run" stage={stageId} chapters={firstRunChapters} />
         </div>
       </div>
     </Band>

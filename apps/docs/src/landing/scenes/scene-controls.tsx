@@ -31,15 +31,16 @@ export interface SceneControlsProps {
 /**
  * The look of a button that plays one of a scene's chapters: the controls' own, and a step's beside the stage
  * (`data-scene-chapter`). Its hover tints it with the text colour, so it shows on the `page` and the `surface` ground
- * alike, and the chapter playing (`aria-current`) gets a border.
+ * alike, and the chapter playing (`aria-current`) gets a border, as does the one the stage shows while nothing plays
+ * (`data-resting`).
  * @public
  */
 export const chapterButtonLook =
-  'inline-flex h-control-sm cursor-pointer items-center rounded-md border border-transparent px-3 text-muted type-label transition-fade hover-state:bg-text-primary/10 hover-state:text-primary current:border-strong current:text-primary'
+  'inline-flex h-control-sm cursor-pointer items-center rounded-md border border-transparent px-3 text-muted type-label transition-fade hover-state:bg-text-primary/10 hover-state:text-primary current:border-strong current:text-primary data-resting:border-strong data-resting:text-primary'
 
 /**
- * A demo scene's controls, as in prototype F: play, pause, resume and replay as small secondary buttons, then a
- * button per chapter, on a line of their own on phones. Put it beside the stage, never around it. It also runs the
+ * A demo scene's controls, as in prototype F: play, pause and resume as a small secondary button, then a button per
+ * chapter, on a line of their own on phones, then replay while the scene plays. Put it beside the stage, never around it. It also runs the
  * scene: the script loads as the stage nears the viewport, and the scene plays once when half of the stage is in view.
  * The controls never change size while the scene plays, so nothing below them moves. Rendered on the server; only
  * `SceneIsland` runs in the browser.

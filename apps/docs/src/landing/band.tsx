@@ -81,8 +81,9 @@ interface SectionBand extends BandBase {
    */
   beside?: ReactNode
   /**
-   * Puts the figure before the heading and intro from `lg`, `space-12` apart and centred on each other, as in prototype
-   * F's agent section, where the figure is the section's whole content.
+   * Puts the figure before the heading and intro from `lg`, `space-12` apart and both at the top, so the heading sits
+   * where every other section's does, as in prototype F's agent section, where the figure is the section's whole
+   * content.
    */
   besideFirst?: boolean
   /**
@@ -167,7 +168,8 @@ function BandHeading({
       <div
         className={cn(
           'grid grid-cols-1 gap-12 lg:grid-cols-2',
-          band.besideFirst ? 'items-center' : 'items-start lg:gap-x-16',
+          'items-start',
+          !band.besideFirst && 'lg:gap-x-16',
           band.children !== undefined && 'mb-24',
         )}
       >

@@ -87,6 +87,10 @@ export interface FirstRunTerminalProps extends FirstRun {
    * How many lines the terminal's screen shows: the session scrolls under it, as a terminal does.
    */
   rows: number
+  /**
+   * How many it shows on phones, below the site's 768px breakpoint: `rows` or fewer.
+   */
+  phoneRows?: number
 }
 
 /**
@@ -651,14 +655,21 @@ function ScriptOutput({ chapter, header, counts, children, report, ...run }: Scr
  * in a second tab, which the title says, the update script writes a baseline for each story, and the check script
  * finds that every story matches. It is a code block, visual-check's own, with the CLI's words and colours.
  *
- * Server-only markup in its end state, for a `SceneStage`: the screen is `rows` lines tall, and the session sits at its
- * bottom, as a terminal shows it once the last command has ended. So the update script's baselines are in the markup
+ * Server-only markup in its end state, for a `SceneStage`: the screen is `rows` lines tall, `phoneRows` on phones, and
+ * the session sits at its bottom, as a terminal shows it once the last command has ended. So the update script's baselines are in the markup
  * only as far as the screen shows them: the first-run scene adds the others while it plays, and takes them out again
  * at the end. It empties the commands, hides each line with `data-pending`, then types and prints them, scrolling the
  * session by transform as it fills the screen, so the stage never resizes.
  * @public
  */
-export function FirstRunTerminal({ rows, folder, headers, baselines, ...run }: FirstRunTerminalProps) {
+export function FirstRunTerminal({
+  rows,
+  phoneRows = rows,
+  folder,
+  headers,
+  baselines,
+  ...run
+}: FirstRunTerminalProps) {
   return (
     <CodeBlock
       title={
@@ -672,7 +683,12 @@ export function FirstRunTerminal({ rows, folder, headers, baselines, ...run }: F
       }
       note="zsh"
     >
-      <span data-screen="" data-rows={rows} style={{ '--rows': rows } as CSSProperties} className={styles.screen}>
+      <span
+        data-screen=""
+        data-rows={rows}
+        style={{ '--rows': rows, '--phone-rows': phoneRows } as CSSProperties}
+        className={styles.screen}
+      >
         <span data-session="" className={styles.session}>
           <InitOutput {...run} />
           <ScriptOutput chapter="update" header={headers.update} counts={`${baselines.length} written`} {...run}>

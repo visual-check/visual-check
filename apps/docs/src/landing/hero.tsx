@@ -62,11 +62,12 @@ function PlatesProof() {
 }
 
 /**
- * What a run of the check script prints when two stories differ, under the plates, from the CLI this site documents.
+ * What a run of the check script prints when two stories changed, from the CLI this site documents. It sits under the
+ * actions, after the install command, so the two columns end about level.
  */
 function ExampleOutput() {
   return (
-    <CodeBlock title={<PackageManagerCommand action="check" />} note="Example output" className="mt-4">
+    <CodeBlock title={<PackageManagerCommand action="check" />} note="Example output">
       <RunOutput run={exampleRun()} />
     </CodeBlock>
   )
@@ -74,7 +75,7 @@ function ExampleOutput() {
 
 /**
  * The first screen, prototype F's hero: the headline, what visual-check is, the install command in the reader's
- * package manager, and the plates demo over a run's output.
+ * package manager and a run's output, beside the plates demo.
  * @public
  */
 export function Hero() {
@@ -111,10 +112,10 @@ export function Hero() {
               See a real CI run
             </a>
           </div>
+          <ExampleOutput />
         </div>
         <div className="grid min-w-0 lg:flex-7">
           <PlatesProof />
-          <ExampleOutput />
         </div>
       </div>
     </Band>

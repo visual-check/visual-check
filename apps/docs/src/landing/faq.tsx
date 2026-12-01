@@ -231,16 +231,17 @@ function AnswerPart({
 }
 
 /**
- * The questions people ask before they run `init`, prototype F's FAQ: every answer shown, two columns from `md`, and
- * crop marks at the corners, with `FAQPage` JSON-LD from the same data.
+ * The questions people ask before they run `init`, prototype F's FAQ: every answer shown, in two columns from `md` that
+ * each answer flows down unbroken, so a short answer leaves no hole beside a long one, and crop marks at the corners,
+ * with `FAQPage` JSON-LD from the same data.
  * @public
  */
 export function Faq() {
   return (
     <Band marks narrowTitle id="faq" tone="surface" title="Questions before you run init">
-      <dl className="grid grid-cols-1 gap-x-16 gap-y-8 md:grid-cols-2">
+      <dl className="md:columns-2 md:gap-x-16">
         {questions.map(({ question, answer }) => (
-          <div key={question} className="grid content-start gap-2">
+          <div key={question} className="mb-8 grid break-inside-avoid content-start gap-2 last:mb-0">
             <dt className="type-h3">{question}</dt>
             <dd className="grid max-w-measure gap-3 text-pretty type-body">
               {answer.map((paragraph) => (

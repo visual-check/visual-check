@@ -72,7 +72,11 @@ interface Comparison {
    */
   tool: Tool
   /**
-   * The line under the tab's name.
+   * The tab's name, where the tool's is too long to fit on one line in a sixth of the row: the summary's.
+   */
+  tab?: string
+  /**
+   * The line under the tab's name, short enough to fit on one line in a sixth of the row.
    */
   detail: string
   /**
@@ -87,6 +91,11 @@ interface Comparison {
    * When to choose it instead, or, for a tool that has stopped, how to move from it.
    */
   theirs: Choose | Move
+  /**
+   * Its column in the summary, which its panel shows beside visual-check's below `lg`. A tool that has stopped has
+   * none.
+   */
+  column?: ToolColumn
 }
 
 /**
@@ -119,7 +128,8 @@ const comparisons: readonly Comparison[] = [
   {
     key: 'chromatic',
     tool: chromatic,
-    detail: 'Hosted, by the Storybook team',
+    column: 'chromatic',
+    detail: 'By the Storybook team',
     what: 'Chromatic is a hosted service, from the team behind Storybook, that snapshots your stories in its own cloud and bills by the number of snapshots.',
     ours: [
       `You’d rather not count snapshots. Chromatic’s free plan pauses ${chromatic.plans.pausesAtLimit} once you’ve used its ${countText(chromatic.plans.free)} ${chromatic.plans.unit} in a month, and visual-check has no limit because it runs on your own machines.`,
@@ -137,6 +147,7 @@ const comparisons: readonly Comparison[] = [
   {
     key: 'percy',
     tool: percy,
+    column: 'percy',
     detail: 'Hosted, by BrowserStack',
     what: 'Percy is BrowserStack’s hosted service, which renders your stories on its own servers and bills by the number of screenshots.',
     ours: [
@@ -155,6 +166,7 @@ const comparisons: readonly Comparison[] = [
   {
     key: 'argos',
     tool: argos,
+    column: 'argos',
     detail: 'Open source, hosted',
     what: 'Argos is an open-source platform, run as a hosted service, that stores and compares the screenshots your own tests take.',
     ours: [
@@ -206,6 +218,8 @@ const comparisons: readonly Comparison[] = [
   {
     key: 'playwright-vitest',
     tool: playwrightAndVitest,
+    column: 'playwrightVitest',
+    tab: 'Playwright / Vitest',
     detail: 'Screenshot assertions',
     what: `Playwright and Vitest ${playwrightAndVitest.vitestSince} and later each have a screenshot assertion that you call in tests you write.`,
     ours: [
@@ -250,17 +264,18 @@ function Points({
 }
 
 /**
- * One side of a panel: a rule over its heading and what it says. visual-check's side has the strong rule.
+ * A part of a panel, under the subtle rule all three share, so their tops line up.
+ */
+const ruledPart =
+  'relative grid min-w-0 content-start gap-4 pt-6 before:absolute before:inset-x-0 before:top-0 before:border-subtle before:border-t'
+
+/**
+ * One side of a panel: the rule over its heading and what it says.
  */
 function Side({
-  ours = false,
   heading,
   children,
 }: {
-  /**
-   * Whether it is visual-check's side.
-   */
-  ours?: boolean
   /**
    * The side's heading.
    */
@@ -271,12 +286,7 @@ function Side({
   children: ReactNode
 }) {
   return (
-    <div
-      className={cn(
-        'relative grid min-w-0 content-start gap-4 pt-6 before:absolute before:inset-x-0 before:top-0',
-        ours ? 'before:h-underline-strong before:bg-text-primary' : 'before:border-subtle before:border-t',
-      )}
-    >
+    <div className={ruledPart}>
       <h4 className="type-body-strong">
         <ProductText text={heading} />
       </h4>
@@ -287,8 +297,9 @@ function Side({
 
 /**
  * One tool's tab panel: what it is, when to choose visual-check over it, and when to choose it instead or how to move
- * from it. Its heading names it. `data-tab-panel` lets site.css show it when the tabs can't run (tabs-script.ts). From
- * `lg` the three parts sit side by side; from `md` what it is sits over the other two.
+ * from it, each under the same rule, then below `lg` the summary for visual-check and the tool. Its heading names it.
+ * `data-tab-panel` lets site.css show it when the tabs can't run (tabs-script.ts). From `lg` the three parts sit side
+ * by side; from `md` what it is sits over the other two.
  */
 function ComparisonPanel({
   selected,
@@ -304,13 +315,13 @@ function ComparisonPanel({
   comparison: Comparison
 }) {
   const { panel, heading } = ids(comparison.key)
-  const { tool, theirs } = comparison
+  const { tool, theirs, column } = comparison
 
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: the WAI-ARIA tabs pattern makes a tab panel focusable, so the keyboard reaches its content from the tab.
     <div role="tabpanel" id={panel} aria-labelledby={heading} tabIndex={0} hidden={!selected} data-tab-panel="">
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-16">
-        <div className="grid min-w-0 content-start gap-4 md:col-span-2 lg:col-span-1">
+        <div className={cn(ruledPart, 'md:col-span-2 lg:col-span-1')}>
           <h3 id={heading} className="type-h3">
             {tool.name}
           </h3>
@@ -318,7 +329,7 @@ function ComparisonPanel({
             <ProductText text={comparison.what} />
           </p>
         </div>
-        <Side ours heading="Choose visual-check if…">
+        <Side heading="Choose visual-check if…">
           <Points points={comparison.ours} />
         </Side>
         {'points' in theirs ? (
@@ -335,6 +346,7 @@ function ComparisonPanel({
             </p>
           </Side>
         )}
+        {column === undefined ? null : <PanelSummary column={column} />}
       </div>
     </div>
   )
@@ -387,6 +399,11 @@ const columns = [
   { key: 'argos', name: argos.name, ours: false },
   { key: 'playwrightVitest', name: 'Playwright / Vitest', ours: false },
 ] as const
+
+/**
+ * A tool's column in the summary: every column but visual-check's.
+ */
+type ToolColumn = Exclude<(typeof columns)[number]['key'], 'visualCheck'>
 
 /**
  * One row of the summary: what it compares, and a cell for each column.
@@ -563,44 +580,50 @@ function SummaryTable() {
 }
 
 /**
- * The summary below `lg`, where six columns don't fit: a card per thing compared, its label an `h4` under the
- * summary's heading, filled a tone off the section's ground, each tool's answer on its own line, two cards a row from
- * `md`. visual-check's line comes first, raised under the strong rule, as its column is in the table. Each card is a
- * description list, so a screen reader reads every answer with its tool. The table, hidden here, is out of the
- * accessibility tree.
+ * The summary below `lg`, where five tools don't fit side by side, inside a tool's panel: visual-check beside that tool
+ * alone, from the same rows, visual-check's column raised as in the table. Without JavaScript every panel shows, so
+ * every tool's does. The table, hidden here, is out of the accessibility tree.
  */
-function SummaryCards() {
+function PanelSummary({
+  column,
+}: {
+  /**
+   * The tool's column.
+   */
+  column: ToolColumn
+}) {
+  const tool = columns.find((each) => each.key === column)
+
   return (
-    <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:hidden">
-      <p className="text-muted type-small md:col-span-2">
-        <ProductText text={summaryCaption} />
-      </p>
-      {rows.map((row) => (
-        <div key={row.label} className="overflow-hidden rounded-lg bg-page">
-          <h4 className="px-4 py-3 type-body-strong">{row.label}</h4>
-          <dl>
-            {columns.map((column) => (
-              <div
-                key={column.key}
-                className={cn(
-                  'relative flex items-baseline gap-4 px-4 py-3',
-                  column.ours
-                    ? 'bg-raised before:absolute before:inset-x-0 before:top-0 before:h-underline-strong before:bg-text-primary'
-                    : 'border-subtle border-t',
-                )}
-              >
-                <dt className={cn('w-1/3 shrink-0 type-small', column.ours ? 'text-primary' : 'text-muted')}>
-                  <ProductText text={column.name} />
-                </dt>
-                <dd className="min-w-0 type-body">
-                  <CellText cell={row.cells[column.key]} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      ))}
-    </div>
+    <table className="w-full table-fixed text-left type-small md:col-span-2 lg:hidden">
+      <caption className="caption-top pb-3 text-left type-body-strong">At a glance</caption>
+      <thead>
+        <tr>
+          <td />
+          <th scope="col" className="bg-raised px-3 py-2 align-bottom">
+            <ProductText text="visual-check" />
+          </th>
+          <th scope="col" className="px-3 py-2 align-bottom">
+            {tool?.name}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label} className="border-subtle border-t">
+            <th scope="row" className="py-2 pr-3 align-top text-muted">
+              {row.label}
+            </th>
+            <td className="bg-raised px-3 py-2 align-top">
+              <CellText cell={row.cells.visualCheck} />
+            </td>
+            <td className="px-3 py-2 align-top">
+              <CellText cell={row.cells[column]} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
@@ -653,8 +676,8 @@ function Sources() {
 /**
  * How visual-check compares with the other visual testing tools for Storybook: the date its facts were true, a tab for
  * each tool, with what it is, when to choose visual-check and when to choose the tool, or how to move from one that
- * has stopped; then a summary of the hosted services and the test runners beside visual-check under its own heading,
- * and the sources behind every fact.
+ * has stopped; then, from `lg`, a summary of the hosted services and the test runners beside visual-check under its
+ * own heading, which below `lg` each tool's panel shows for that tool, and the sources behind every fact.
  * @public
  */
 export function Compared() {
@@ -676,10 +699,10 @@ export function Compared() {
         <div>
           <TabsIsland
             label="Tools to compare with visual-check"
-            tabs={comparisons.map(({ key, tool, detail }) => {
+            tabs={comparisons.map(({ key, tool, tab: name = tool.name, detail }) => {
               const { tab, panel } = ids(key)
 
-              return { id: tab, panel, name: tool.name, detail }
+              return { id: tab, panel, name, detail }
             })}
             looks={{ list: 'mb-8 grid scroll-mt-6 grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6', ...tabLook }}
           />
@@ -690,9 +713,9 @@ export function Compared() {
           </div>
         </div>
         <div className="grid grid-cols-1 gap-6">
-          <h3 className="type-h3">At a glance</h3>
+          {/* Below `lg` each tool's panel has its own summary, and the table hides. */}
+          <h3 className="hidden type-h3 lg:block">At a glance</h3>
           <SummaryTable />
-          <SummaryCards />
           <Sources />
         </div>
       </div>

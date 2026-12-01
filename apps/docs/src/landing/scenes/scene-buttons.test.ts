@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { SceneSnapshot } from './scene'
-import { playingChapterOf, sceneButtons } from './scene-buttons'
+import { playingChapterOf, sceneButtons, shownChapterOf } from './scene-buttons'
 
 const snapshot = (change: Partial<SceneSnapshot>): SceneSnapshot => ({
   playback: 'idle',
   chapter: -1,
   played: false,
+  rewound: false,
   ...change,
 })
 
@@ -48,9 +49,32 @@ describe('sceneButtons', () => {
 
 describe('playingChapterOf', () => {
   it('marks the chapter that plays or is paused, and none before the first play or after the end', () => {
-    expect(playingChapterOf({ playback: 'playing', chapter: 1, played: true })).toBe(1)
-    expect(playingChapterOf({ playback: 'paused', chapter: 2, played: true })).toBe(2)
-    expect(playingChapterOf({ playback: 'idle', chapter: -1, played: false })).toBe(-1)
-    expect(playingChapterOf({ playback: 'ended', chapter: 2, played: true })).toBe(-1)
+    expect(playingChapterOf(snapshot({ playback: 'playing', chapter: 1, played: true }))).toBe(1)
+    expect(playingChapterOf(snapshot({ playback: 'paused', chapter: 2, played: true }))).toBe(2)
+    expect(playingChapterOf(snapshot({}))).toBe(-1)
+    expect(playingChapterOf(snapshot({ playback: 'ended', chapter: 2, played: true }))).toBe(-1)
+  })
+})
+
+describe('shownChapterOf', () => {
+  it('outlines the last chapter while the stage shows its end state at rest', () => {
+    expect(shownChapterOf(snapshot({}), 3)).toBe(2)
+  })
+
+  it('outlines none while the stage waits rewound in its start state, plays or is paused', () => {
+    expect(shownChapterOf(snapshot({ rewound: true }), 3)).toBe(-1)
+    expect(shownChapterOf(snapshot({ playback: 'playing', chapter: 1, played: true }), 3)).toBe(-1)
+    expect(shownChapterOf(snapshot({ playback: 'paused', chapter: 1, played: true }), 3)).toBe(-1)
+  })
+
+  it('outlines the chapter a run or a jump without motion ended on, and the last after a failed script', () => {
+    expect(shownChapterOf(snapshot({ playback: 'ended', chapter: 2, played: true }), 3)).toBe(2)
+    expect(shownChapterOf(snapshot({ playback: 'ended', chapter: 1 }), 3)).toBe(1)
+    expect(shownChapterOf(snapshot({ playback: 'ended', chapter: -1, played: true }), 3)).toBe(2)
+  })
+
+  it('outlines none in a scene without chapters', () => {
+    expect(shownChapterOf(snapshot({ playback: 'ended', chapter: 0, played: true }), 0)).toBe(-1)
+    expect(shownChapterOf(snapshot({}), 0)).toBe(-1)
   })
 })

@@ -11,14 +11,15 @@ const links = [
 ]
 
 /**
- * The site's footer, as prototype F's: the logo, the licence, links to the docs, GitHub and npm, and the theme toggle,
- * which a keyboard reaches here as well as in the header bar. On phones the licence takes the room beside the logo,
- * and the links and the toggle wrap under it.
+ * The site's footer, as prototype F's, on the `surface` ground so the grounds keep alternating after the last call:
+ * the logo, the licence, links to the docs, GitHub and npm, and the theme toggle, which a keyboard reaches here as well
+ * as in the header bar. On phones the licence takes the room beside the logo, and the links and the toggle wrap under
+ * it.
  * @public
  */
 export function Footer() {
   return (
-    <footer className="border-subtle border-t bg-page">
+    <footer className="border-subtle border-t bg-surface">
       <div className={cn(container, 'flex flex-wrap items-center gap-4 py-8')}>
         <a href="/" aria-label="visual-check home" className="flex rounded-sm">
           <Logo size="sm" />

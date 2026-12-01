@@ -12,13 +12,13 @@ import {
 } from 'react'
 import { attachChapterTriggers, type ChapterTriggers } from './chapter-triggers'
 import type { SceneSnapshot } from './scene'
-import { playingChapterOf, sceneButtons } from './scene-buttons'
+import { playingChapterOf, sceneButtons, shownChapterOf } from './scene-buttons'
 import { type SceneName, sceneLoaders } from './scene-loaders'
 import { type AttachedScene, attachScene, browserSceneHost, type SceneStatus } from './scene-runtime'
 
 const subscribeToNothing = () => () => {}
 
-const notPlayed: SceneSnapshot = { playback: 'idle', chapter: -1, played: false }
+const notPlayed: SceneSnapshot = { playback: 'idle', chapter: -1, played: false, rewound: false }
 
 /**
  * The controls' class strings, from the server component that wraps the island.
@@ -45,7 +45,8 @@ interface SceneLooks {
    */
   chapters: string
   /**
-   * A chapter button. `aria-current` marks the chapter playing.
+   * A chapter button. `aria-current` marks the chapter playing, and `data-resting` the one whose end the stage shows
+   * while nothing plays.
    */
   chapter: string
 }
@@ -129,15 +130,47 @@ interface PlaybackButtonsProps {
 }
 
 /**
- * The main button, which plays, pauses, resumes or replays, and the replay button beside it while the scene runs.
- * Neither ever changes size: the main button stacks its three faces and shows one, and the replay button only hides.
- * The main button stays the same element, so it keeps the focus as the scene changes state, and takes it from the
- * replay button when that hides.
+ * The main button, which plays, pauses, resumes or replays. It never changes size: it stacks its three faces and
+ * shows one. It stays the same element, so it keeps the focus as the scene changes state.
  */
-function PlaybackButtons({ snapshot, pending, stage, looks, icons, mainButton, act }: PlaybackButtonsProps) {
-  const { main, replay } = sceneButtons(snapshot)
-  const replayButton = useRef<HTMLButtonElement>(null)
+function MainButton({ snapshot, pending, stage, looks, icons, mainButton, act }: PlaybackButtonsProps) {
+  const { main } = sceneButtons(snapshot)
   const face = (text: string | undefined) => (main.text === text ? looks.face : `${looks.face} invisible`)
+
+  return (
+    <button
+      ref={mainButton}
+      type="button"
+      aria-label={main.label}
+      aria-controls={stage}
+      aria-busy={pending || undefined}
+      aria-disabled={pending || undefined}
+      className={looks.button}
+      onClick={() => act(main.action)}
+    >
+      <span className="grid">
+        <span className={face('Play')}>
+          {icons.play}
+          Play
+        </span>
+        <span className={face('Replay')}>
+          {icons.replay}
+          Replay
+        </span>
+        <span className={face(undefined)}>{icons[main.icon]}</span>
+      </span>
+    </button>
+  )
+}
+
+/**
+ * The replay button, shown while the scene plays or is paused. It keeps its place hidden otherwise, after the chapter
+ * buttons, so the controls never change size and no gap opens between the main button and the chapters. When it hides
+ * with the focus, the main button takes it.
+ */
+function ReplayButton({ snapshot, stage, looks, icons, mainButton, act }: Omit<PlaybackButtonsProps, 'pending'>) {
+  const { replay } = sceneButtons(snapshot)
+  const replayButton = useRef<HTMLButtonElement>(null)
 
   // Before the browser drops the focus of a button that has just hidden.
   useLayoutEffect(() => {
@@ -147,40 +180,16 @@ function PlaybackButtons({ snapshot, pending, stage, looks, icons, mainButton, a
   }, [replay, mainButton])
 
   return (
-    <>
-      <button
-        ref={mainButton}
-        type="button"
-        aria-label={main.label}
-        aria-controls={stage}
-        aria-busy={pending || undefined}
-        aria-disabled={pending || undefined}
-        className={looks.button}
-        onClick={() => act(main.action)}
-      >
-        <span className="grid">
-          <span className={face('Play')}>
-            {icons.play}
-            Play
-          </span>
-          <span className={face('Replay')}>
-            {icons.replay}
-            Replay
-          </span>
-          <span className={face(undefined)}>{icons[main.icon]}</span>
-        </span>
-      </button>
-      <button
-        ref={replayButton}
-        type="button"
-        aria-label="Replay demo"
-        aria-controls={stage}
-        className={replay ? looks.button : `${looks.button} invisible`}
-        onClick={() => act('play')}
-      >
-        {icons.replay}
-      </button>
-    </>
+    <button
+      ref={replayButton}
+      type="button"
+      aria-label="Replay demo"
+      aria-controls={stage}
+      className={replay ? looks.button : `${looks.button} invisible`}
+      onClick={() => act('play')}
+    >
+      {icons.replay}
+    </button>
   )
 }
 
@@ -197,6 +206,10 @@ interface ChapterButtonsProps {
    */
   current: number
   /**
+   * The chapter whose end the stage shows while nothing plays, or -1.
+   */
+  shown: number
+  /**
    * The stage's id, which the buttons control.
    */
   stage: string
@@ -208,14 +221,19 @@ interface ChapterButtonsProps {
    * Plays from, or shows, a chapter.
    */
   choose: (index: number) => void
+  /**
+   * What follows the buttons in their row: the replay button.
+   */
+  children: ReactNode
 }
 
 /**
- * A button per chapter; the chapter playing, or paused, has `aria-current="step"`.
+ * A button per chapter, then the replay button; the chapter playing, or paused, has `aria-current="step"`, and the one
+ * the stage shows while nothing plays `data-resting`, which only outlines it. Without chapters, the replay button alone.
  */
-function ChapterButtons({ chapters, current, stage, looks, choose }: ChapterButtonsProps) {
+function ChapterButtons({ chapters, current, shown, stage, looks, choose, children }: ChapterButtonsProps) {
   if (chapters.length === 0) {
-    return null
+    return children
   }
 
   return (
@@ -226,6 +244,7 @@ function ChapterButtons({ chapters, current, stage, looks, choose }: ChapterButt
           type="button"
           aria-label={`Chapter: ${name}`}
           aria-current={index === current ? 'step' : undefined}
+          data-resting={index === shown ? '' : undefined}
           aria-controls={stage}
           className={looks.chapter}
           onClick={() => choose(index)}
@@ -233,6 +252,7 @@ function ChapterButtons({ chapters, current, stage, looks, choose }: ChapterButt
           {name}
         </button>
       ))}
+      {children}
     </span>
   )
 }
@@ -259,6 +279,7 @@ export function SceneIsland({ scene, stage, chapters, looks, icons }: SceneIslan
   const labelId = useId()
   const ready = hydrated && status !== 'failed'
   const playing = playingChapterOf(snapshot)
+  const act = (action: 'play' | 'pause' | 'resume') => attached.current?.[action]()
 
   useEffect(() => {
     const element = document.getElementById(stage)
@@ -315,22 +336,32 @@ export function SceneIsland({ scene, stage, chapters, looks, icons }: SceneIslan
         Demo controls:
       </span>
       <div className={looks.row}>
-        <PlaybackButtons
+        <MainButton
           snapshot={snapshot}
           pending={status === 'pending'}
           stage={stage}
           looks={looks}
           icons={icons}
           mainButton={mainButton}
-          act={(action) => attached.current?.[action]()}
+          act={act}
         />
         <ChapterButtons
           chapters={chapters}
           current={playing}
+          shown={shownChapterOf(snapshot, chapters.length)}
           stage={stage}
           looks={looks}
           choose={(index) => attached.current?.chapter(index)}
-        />
+        >
+          <ReplayButton
+            snapshot={snapshot}
+            stage={stage}
+            looks={looks}
+            icons={icons}
+            mainButton={mainButton}
+            act={act}
+          />
+        </ChapterButtons>
       </div>
     </fieldset>
   )

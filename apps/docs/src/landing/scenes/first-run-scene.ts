@@ -59,13 +59,24 @@ function find<E extends Element = HTMLElement>(stage: ParentNode, selector: stri
 }
 
 /**
+ * How many lines the screen shows: as many as fit its laid-out height, which is less on phones, or where nothing is
+ * laid out, the picture's `data-rows`.
+ */
+function rowsOf(stage: Element): number {
+  const screen = find(stage, '[data-screen]')
+  const shown = Math.round(screen.clientHeight / Number.parseFloat(getComputedStyle(screen).lineHeight))
+
+  return shown > 0 ? shown : Number(screen.getAttribute('data-rows'))
+}
+
+/**
  * Scrolls the session so its line `printed` lines in is the screen's last, or, while the session is shorter than the
  * screen, so its first line is the screen's first. The picture keeps the session at the screen's bottom, so this moves
  * it down by the lines after that one: none once the last line is printed, which is the end state.
  */
 function scrollTo(stage: Element, printed: number) {
   const session = find(stage, '[data-session]')
-  const rows = Number(find(stage, '[data-screen]').getAttribute('data-rows'))
+  const rows = rowsOf(stage)
   const below = session.querySelectorAll('[data-line]').length - Math.max(printed, rows)
 
   if (below > 0) {
@@ -325,9 +336,7 @@ const firstRunScene = defineScene({
       return
     }
 
-    const rows = Number(find(stage, '[data-screen]').getAttribute('data-rows'))
-
-    scrollTo(stage, Math.min(placeOf(stage, last) + 1, placeOf(stage, first) + rows))
+    scrollTo(stage, Math.min(placeOf(stage, last) + 1, placeOf(stage, first) + rowsOf(stage)))
   },
 })
 

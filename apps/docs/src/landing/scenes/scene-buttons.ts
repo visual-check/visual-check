@@ -54,3 +54,17 @@ export function sceneButtons(snapshot: SceneSnapshot): { main: MainButton; repla
 export function playingChapterOf(snapshot: SceneSnapshot): number {
   return snapshot.playback === 'playing' || snapshot.playback === 'paused' ? snapshot.chapter : -1
 }
+
+/**
+ * The chapter whose end the stage shows while nothing plays, which the controls outline as prototype F does: the one
+ * a run or a jump without motion ended on, or the last of `chapters` while the stage shows its end state at rest, as
+ * the server rendered it or after its script failed. None while the scene plays or is paused, or waits rewound in its
+ * start state.
+ */
+export function shownChapterOf(snapshot: SceneSnapshot, chapters: number): number {
+  if (snapshot.playback === 'ended') {
+    return snapshot.chapter >= 0 ? Math.min(snapshot.chapter, chapters - 1) : chapters - 1
+  }
+
+  return snapshot.playback === 'idle' && !snapshot.rewound ? chapters - 1 : -1
+}

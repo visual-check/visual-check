@@ -93,11 +93,15 @@ function Message({
 }
 
 /**
- * A tool the agent calls, as its chat shows it: the tool's name and what it acts on, then its output, a line each.
+ * A tool the agent calls, as its chat shows it: the tool's name and what it acts on, then its output, a line each. A
+ * command's output is on the code ground, as a terminal's. A diff is on the chat's own ground, its lines in
+ * visual-check's diff colours for a page ground, as the problem section's code review shows the same change, so the
+ * two read alike in both themes.
  */
 function Tool({
   name,
   target,
+  diff = false,
   children,
 }: {
   /**
@@ -109,14 +113,21 @@ function Tool({
    */
   target: string
   /**
+   * Whether its output is a diff.
+   */
+  diff?: boolean
+  /**
    * The output lines, each a span. A line with `data-step` prints on its own, after the call.
    */
   children: ReactNode
 }) {
   return (
-    <div data-step="" className={cn('bg-code text-code', styles.tool)}>
-      <div className={cn('text-code-muted', styles.toolHead)}>
-        <b className="text-code-cyan">{name}</b> {target}
+    <div
+      data-step=""
+      className={cn(diff ? 'border border-subtle text-primary' : 'bg-code text-code', styles.tool, diff && styles.diff)}
+    >
+      <div className={cn(diff ? 'text-muted' : 'text-code-muted', styles.toolHead)}>
+        <b className={diff ? 'text-cyan' : 'text-code-cyan'}>{name}</b> {target}
       </div>
       <div className={styles.toolOutput}>{children}</div>
     </div>
@@ -182,15 +193,9 @@ export function AgentChat({ run, storybook, change }: AgentChatProps) {
             I'll change the padding in <Code>{stylesheet}</Code>.
           </p>
         </Message>
-        <Tool name="Edit" target={change.file}>
-          <span className="bg-code-removed">
-            <span className="text-code-removed">−</span>
-            {`  padding: ${paddingCss(change.padding.before)};`}
-          </span>
-          <span className="bg-code-added">
-            <span className="text-code-added">+</span>
-            {`  padding: ${paddingCss(change.padding.after)};`}
-          </span>
+        <Tool diff name="Edit" target={change.file}>
+          <span className="bg-diff-removed text-diff-removed">{`−  padding: ${paddingCss(change.padding.before)};`}</span>
+          <span className="bg-diff-added text-diff-added">{`+  padding: ${paddingCss(change.padding.after)};`}</span>
         </Tool>
         <Tool name="Run" target={runnerCommand}>
           <span data-step="" className="text-code-muted">

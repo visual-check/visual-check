@@ -58,8 +58,32 @@ describe('the comparison', () => {
   })
 
   it("puts the summary under its own heading, visual-check's column first, then the tools it is compared with", () => {
+    const summary = markup.slice(markup.lastIndexOf('<table'))
+
     expect(textsOf('h3')).toContain('At a glance')
-    expect(textsOf('th').slice(0, 5)).toEqual(['visual-check', 'Chromatic', 'Percy', 'Argos', 'Playwright / Vitest'])
+    expect(textsOf('th', summary).slice(0, 5)).toEqual([
+      'visual-check',
+      'Chromatic',
+      'Percy',
+      'Argos',
+      'Playwright / Vitest',
+    ])
+  })
+
+  it("gives each tool's panel the summary of visual-check beside that tool alone, and none to the tools that stopped", () => {
+    const panels = markup.slice(0, markup.lastIndexOf('<table')).split('<div role="tabpanel"').slice(1)
+    const headers = Object.fromEntries(
+      panels.map((html) => [/id="([^"]+)"/.exec(html)?.[1], textsOf('th', html).slice(0, 2)]),
+    )
+
+    expect(headers).toEqual({
+      'compare-chromatic': ['visual-check', 'Chromatic'],
+      'compare-percy': ['visual-check', 'Percy'],
+      'compare-argos': ['visual-check', 'Argos'],
+      'compare-lost-pixel': [],
+      'compare-loki': [],
+      'compare-playwright-vitest': ['visual-check', 'Playwright / Vitest'],
+    })
   })
 
   it("gives Chromatic's allowance in the billed snapshots it counts", () => {

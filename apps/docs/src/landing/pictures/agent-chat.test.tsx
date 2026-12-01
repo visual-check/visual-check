@@ -109,6 +109,6 @@ describe('the agent scene on the chat the server renders', () => {
     await vi.runAllTimersAsync()
 
     expect(stateOf(stage)).toBe(end)
-    expect(snapshots.at(-1)).toEqual({ playback: 'ended', chapter: 0, played: true })
+    expect(snapshots.at(-1)).toEqual({ playback: 'ended', chapter: 0, played: true, rewound: false })
   })
 })
