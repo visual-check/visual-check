@@ -29,6 +29,19 @@
   inset: 0;
 }
 
+/* Each plate's colour, which its button and its marks print in. */
+.baseline {
+  color: var(--brand-cyan);
+}
+
+.snapshot {
+  color: var(--brand-magenta);
+}
+
+.ink {
+  color: var(--text-primary);
+}
+
 /*
  * The button at 3×, cut out of a box that holds every shape it takes and the spring's overshoot: 22,84 308×132.
  * Baseline, padding 10px 16px: 40,90 272×120. Snapshot, padding 8px 20px, centred: 28,96 296×108. Ink is where both
@@ -41,20 +54,15 @@
   width: calc(var(--u) * 308);
   height: calc(var(--u) * 132);
   clip-path: inset(calc(var(--u) * 6) calc(var(--u) * 18) round calc(var(--u) * 18));
-}
-
-.baseline .button {
-  background: var(--brand-cyan);
+  background: currentColor;
 }
 
 .snapshot .button {
   clip-path: inset(calc(var(--u) * 12) calc(var(--u) * 6) round calc(var(--u) * 18));
-  background: var(--brand-magenta);
 }
 
 .ink .button {
   clip-path: inset(calc(var(--u) * 12) calc(var(--u) * 18) round calc(var(--u) * 18));
-  background: var(--text-primary);
 }
 
 /* In the drawing's units, centred on the baseline button. */
@@ -77,19 +85,38 @@
 /* Each plate's registration marks, in its own colour. In register, the ink plate's cover the others. */
 .marks {
   fill: none;
+  stroke: currentColor;
   stroke-width: 1.5;
 }
 
-.baseline .marks {
-  stroke: var(--brand-cyan);
+/*
+ * The same story printed in register, prototype F's features figure (f.html › .a-imp__art): the ink plate's button
+ * between a registration mark at each side. It is drawn at 0.7px per unit of the hero's drawing: the button, 272 × 120
+ * units, is 190 × 84px, and a mark, 30 units, is 21px.
+ */
+.register {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 0;
 }
 
-.snapshot .marks {
-  stroke: var(--brand-magenta);
+.registerButton {
+  flex: none;
+  width: 190px;
+  height: 84px;
 }
 
-.ink .marks {
-  stroke: var(--text-primary);
+/* The button prints in the plate's colour. */
+.registerButton rect {
+  fill: currentColor;
+}
+
+.registerMark {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  overflow: visible;
 }
 
 /* The proofreader's ring around the change, and the leader line to the note. */

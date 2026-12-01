@@ -112,8 +112,8 @@ export function MarginNote({ figure, children, className }: MarginNoteProps) {
         className,
       )}
     >
-      <strong className="text-primary type-figure">{figure}</strong>
-      <span>{children}</span>
+      {/* The space keeps the number and the caption apart in the text; the grid doesn't lay it out. */}
+      <strong className="text-primary type-figure">{figure}</strong> <span>{children}</span>
     </p>
   )
 }

@@ -4,9 +4,9 @@ import { container } from '@/design-system/container'
 import { ColourBar, CropMarks, RegistrationMark } from '@/design-system/print-marks'
 
 /**
- * A band's props.
+ * What every band has.
  */
-interface BandProps {
+interface BandBase {
   /**
    * The section's id: an anchor the header can link to. Its heading's id adds `-title`.
    */
@@ -20,15 +20,6 @@ interface BandProps {
    */
   title: string
   /**
-   * With `hero`, the sentence under the heading that says what the product is, set in `h3` type.
-   */
-  lead?: string
-  /**
-   * Without `hero`, the blocks under the heading in prototype F's section head, such as the problem's points and its
-   * answer. The section sets them; the head stacks them `space-4` apart.
-   */
-  intro?: ReactNode
-  /**
    * The section's content, below the heading.
    */
   children: ReactNode
@@ -36,13 +27,61 @@ interface BandProps {
    * Adds crop marks at the corners of the section's content, as on the hero, the features, the FAQ and the last call.
    */
   marks?: boolean
-  /**
-   * Makes the band the page's first screen, as prototype F's hero: a smaller top padding, the registration mark and
-   * the colour bar over the heading, the heading as the page's `h1` at the hero size, and the lead as a sentence in
-   * `h3` type that says what the product is.
-   */
-  hero?: boolean
 }
+
+/**
+ * The page's first screen, as prototype F's hero: a smaller top padding, the registration mark and the colour bar over
+ * the heading, the heading as the page's `h1` at the hero size, and a sentence in `h3` type that says what the product
+ * is.
+ */
+interface HeroBand extends BandBase {
+  /**
+   * Makes the band the page's first screen.
+   */
+  hero: true
+  /**
+   * The sentence under the heading that says what the product is.
+   */
+  lead: string
+  /**
+   * A hero has no section head.
+   */
+  intro?: never
+  /**
+   * A hero has no figure beside its heading.
+   */
+  beside?: never
+}
+
+/**
+ * Every other section: an `h2` over prototype F's section head, with a figure beside it or not.
+ */
+interface SectionBand extends BandBase {
+  /**
+   * Not the first screen.
+   */
+  hero?: false
+  /**
+   * Only the hero has a lead.
+   */
+  lead?: never
+  /**
+   * The blocks under the heading in prototype F's section head, such as the problem's points and its answer. The
+   * section sets them; the head stacks them `space-4` apart.
+   */
+  intro?: ReactNode
+  /**
+   * A figure beside the heading and intro from `lg`, as in prototype F's features: each takes half the row, the
+   * heading and intro `space-6` apart, and the content sits `space-24` below them. Under `lg` the figure follows the
+   * intro. Nothing to render, such as `null`, keeps the usual head.
+   */
+  beside?: ReactNode
+}
+
+/**
+ * A band's props: the hero's, or another section's. A hero has no intro or figure, and a section no lead.
+ */
+type BandProps = HeroBand | SectionBand
 
 /**
  * The hero's top row of print marks: the registration mark in the middle, the colour bar at the right.
@@ -57,34 +96,57 @@ function PressMarks() {
 }
 
 /**
- * The band's head, `space-12` over the content as in prototype F: an `h2` over the section's blocks, or with `hero`
- * the page's `h1` over a sentence, `space-8` over the content on phones.
+ * The band's head, `space-12` over the content as in prototype F: an `h2` over the section's blocks, with `beside` a
+ * figure next to them and `space-24` over the content, or with `hero` the page's `h1` over a sentence, `space-8` over
+ * the content on phones.
  */
 function BandHeading({
+  band,
   titleId,
-  title,
-  lead,
-  intro,
-  hero,
-}: Pick<BandProps, 'title' | 'lead' | 'intro' | 'hero'> & { titleId: string }) {
-  if (hero) {
+}: {
+  /**
+   * The band's props.
+   */
+  band: BandProps
+  /**
+   * The heading's id, which names the section.
+   */
+  titleId: string
+}) {
+  if (band.hero) {
     return (
       <div className="mb-8 md:mb-12">
         <PressMarks />
         <h1 id={titleId} className="max-w-hero-title text-balance type-hero">
-          {title}
+          {band.title}
         </h1>
-        {lead === undefined ? null : <p className="mt-6 max-w-measure text-pretty type-h3">{lead}</p>}
+        <p className="mt-6 max-w-measure text-pretty type-h3">{band.lead}</p>
+      </div>
+    )
+  }
+
+  const heading = (
+    <h2 id={titleId} className="max-w-measure-heading text-balance type-h2 md:type-h1">
+      {band.title}
+    </h2>
+  )
+
+  if (band.beside) {
+    return (
+      <div className="mb-24 grid grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:gap-x-16">
+        <div className="grid min-w-0 content-start gap-6">
+          {heading}
+          {band.intro}
+        </div>
+        {band.beside}
       </div>
     )
   }
 
   return (
     <div className="mb-12 grid gap-4">
-      <h2 id={titleId} className="max-w-measure-heading text-balance type-h2 md:type-h1">
-        {title}
-      </h2>
-      {intro}
+      {heading}
+      {band.intro}
     </div>
   )
 }
@@ -94,11 +156,12 @@ function BandHeading({
  * `marks` crop marks at the content's corners. Sections are `space-18` from top and bottom on phones and `space-24`
  * from `md`; the hero is closer to the top.
  */
-export function Band({ id, tone, children, marks, hero = false, ...heading }: BandProps) {
+export function Band(props: BandProps) {
+  const { id, tone, children, marks, hero } = props
   const titleId = `${id}-title`
   const content = (
     <>
-      <BandHeading {...heading} titleId={titleId} hero={hero} />
+      <BandHeading band={props} titleId={titleId} />
       {children}
     </>
   )

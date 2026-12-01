@@ -23,21 +23,52 @@ export interface ButtonPlatesProps {
 }
 
 /**
+ * The button's label, centred on the baseline's button in the drawing's units. It is SVG text, part of the drawing,
+ * which the taste-skill inspector doesn't take for page text that something covers.
+ */
+function PlateLabel() {
+  return (
+    <text x="176" y="150" className={styles.label}>
+      Publish
+    </text>
+  )
+}
+
+/**
+ * A plate's registration mark, a circle and cross 30 units wide, centred on a point of the drawing.
+ */
+function PlateMark({
+  x,
+  y,
+}: {
+  /**
+   * The centre's x, in the drawing's units.
+   */
+  x: number
+  /**
+   * The centre's y, in the drawing's units.
+   */
+  y: number
+}) {
+  return (
+    <>
+      <circle cx={x} cy={y} r="8" />
+      <path d={`M${x} ${y - 15}v30M${x - 15} ${y}h30`} />
+    </>
+  )
+}
+
+/**
  * A plate's ink over its button: the label, in the paper's colour, and two registration marks at opposite corners, in
- * the plate's. Every plate prints the label in the same place, so three copies lie on top of each other. They are SVG
- * text, part of the drawing, which the taste-skill inspector doesn't take for page text that something covers.
+ * the plate's. Every plate prints the label in the same place, so three copies lie on top of each other.
  */
 function PlateInk() {
   return (
     <svg viewBox="0 0 400 300" aria-hidden="true" className={styles.drawing}>
-      <text x="176" y="150" className={styles.label}>
-        Publish
-      </text>
+      <PlateLabel />
       <g className={styles.marks}>
-        <circle cx="26" cy="272" r="8" />
-        <path d="M26 257v30M11 272h30" />
-        <circle cx="374" cy="28" r="8" />
-        <path d="M374 13v30M359 28h30" />
+        <PlateMark x={26} y={272} />
+        <PlateMark x={374} y={28} />
       </g>
     </svg>
   )
@@ -85,6 +116,44 @@ export function ButtonPlates({ changed, allowed }: ButtonPlatesProps) {
           </span>
         </p>
       </div>
+    </div>
+  )
+}
+
+/**
+ * The ink plate's registration mark, on its own.
+ */
+function InkMark() {
+  return (
+    <svg viewBox="-15 -15 30 30" aria-hidden="true" className={cn(styles.ink, styles.registerMark)}>
+      <g className={styles.marks}>
+        <PlateMark x={0} y={0} />
+      </g>
+    </svg>
+  )
+}
+
+/**
+ * The same Button story printed in register, prototype F's features figure: every plate prints the baseline's button
+ * in the same place, so only the ink shows, between a registration mark at each side. Only the ink plate is drawn:
+ * the others would tint its anti-aliased edges. It reuses the hero's button, label and marks, drawn smaller.
+ * Decorative but for its accessible name.
+ * @public
+ */
+export function ButtonPlatesInRegister() {
+  return (
+    <div
+      data-ui=""
+      role="img"
+      aria-label="The Button story's snapshots from all three computers match its baseline."
+      className={styles.register}
+    >
+      <InkMark />
+      <svg viewBox="40 90 272 120" aria-hidden="true" className={cn(styles.ink, styles.registerButton)}>
+        <rect x="40" y="90" width="272" height="120" rx="18" />
+        <PlateLabel />
+      </svg>
+      <InkMark />
     </div>
   )
 }
