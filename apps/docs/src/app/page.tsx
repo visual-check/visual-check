@@ -21,8 +21,8 @@ export const metadata: Metadata = {
 const sections = [
   { id: 'problem', label: 'Problem' },
   { id: 'how-it-works', label: 'How it works' },
-  { id: 'compare', label: 'Compare' },
   { id: 'agent', label: 'Coding agent' },
+  { id: 'compare', label: 'Compare' },
   { id: 'faq', label: 'FAQ' },
 ]
 
@@ -36,8 +36,8 @@ export default function HomePage() {
         <Results />
         <HowItWorks />
         <Features />
-        <Compared />
         <Agent />
+        <Compared />
         <Faq />
         <LastCall />
       </main>

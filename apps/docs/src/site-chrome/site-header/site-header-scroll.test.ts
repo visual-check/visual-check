@@ -53,7 +53,7 @@ describe('inViewAfter', () => {
 })
 
 describe('lastInView', () => {
-  const sections = ['problem', 'how-it-works', 'compare', 'agent', 'faq']
+  const sections = ['problem', 'how-it-works', 'agent', 'compare', 'faq']
 
   it('gives the last section in page order that is in view', () => {
     expect(lastInView(sections, new Set(['faq', 'agent']))).toBe('faq')

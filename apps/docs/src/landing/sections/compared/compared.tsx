@@ -108,12 +108,12 @@ function ids(key: string) {
 }
 
 /**
- * The init command in the reader's package manager, inside a sentence: inline code raised off the section's `surface`
- * ground, which never breaks at its spaces.
+ * The init command in the reader's package manager, inside a sentence: inline code on the section's `page` ground,
+ * which never breaks at its spaces.
  */
 function InitCommand() {
   return (
-    <InlineCode className="whitespace-nowrap bg-raised">
+    <InlineCode className="whitespace-nowrap">
       <PackageManagerCommand action="init" />
     </InlineCode>
   )
@@ -684,7 +684,7 @@ export function Compared() {
   return (
     <Band
       id={sectionId}
-      tone="surface"
+      tone="page"
       title={<ProductText text="How visual-check compares" />}
       intro={
         <>

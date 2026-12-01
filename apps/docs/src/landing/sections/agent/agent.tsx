@@ -27,7 +27,7 @@ function AgentIntro() {
   return (
     <>
       <p className="max-w-measure text-pretty type-body-lg">
-        <InlineCode>init</InlineCode>
+        <InlineCode className="bg-raised">init</InlineCode>
         <ProductText text=" can add a skill, a set of instructions for your coding agent. After the agent changes UI code, the skill has it run visual-check before it calls the work done, and tell you which stories changed and where their visual diffs are." />
       </p>
       <div className="grid gap-4">
@@ -77,7 +77,7 @@ export function Agent() {
     <Band
       besideFirst
       id="agent"
-      tone="page"
+      tone="surface"
       title="Your agent can’t see the UI it changes"
       intro={<AgentIntro />}
       beside={<AgentDemo />}
