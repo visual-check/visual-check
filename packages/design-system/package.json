@@ -14,6 +14,7 @@
     "./font-urls": "./src/styles/font-urls.ts",
     "./icons": "./src/icons/icons.tsx",
     "./logo": "./src/logo/logo.tsx",
+    "./logo/*.svg": "./src/logo/*.svg",
     "./package-manager": "./src/package-manager/package-manager.ts",
     "./package-manager-script": "./src/package-manager/package-manager-script.ts",
     "./package-manager-tabs": "./src/package-manager/package-manager-tabs.tsx",

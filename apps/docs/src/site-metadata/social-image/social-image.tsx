@@ -1,8 +1,18 @@
 import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import { siteUrl } from '@/site-metadata/site/site'
 import { tokenValue } from './token-value'
+
+/**
+ * Resolves a file the design system's package `exports`. The build runs in apps/docs, so the resolution starts from
+ * its package.json. It starts from the working directory rather than `import.meta.url` so Turbopack (Next 16.4)
+ * doesn't trace the file into the build: it can't resolve `new URL('./tokens.css', import.meta.url)` in the package.
+ */
+function designSystemFile(specifier: string): string {
+  return createRequire(join(process.cwd(), 'package.json')).resolve(specifier)
+}
 
 /**
  * The Open Graph image's size, the one every platform crops least.
@@ -16,14 +26,9 @@ export const socialImageSize = { width: 1200, height: 630 }
  * @public
  */
 export async function socialImage(): Promise<ImageResponse> {
-  // The build runs in apps/docs, where pnpm links the design system's package. The files are read by path because
-  // Turbopack (Next 16.4) can't resolve `new URL('./tokens.css', import.meta.url)` in the package: "Module not found".
   const [tokens, logo] = await Promise.all([
-    readFile(join(process.cwd(), 'node_modules/@visual-check/design-system/src/styles/tokens.css'), 'utf8'),
-    readFile(
-      join(process.cwd(), 'node_modules/@visual-check/design-system/src/logo/logo-horizontal-dark.svg'),
-      'base64',
-    ),
+    readFile(designSystemFile('@visual-check/design-system/styles/tokens.css'), 'utf8'),
+    readFile(designSystemFile('@visual-check/design-system/logo/logo-horizontal-dark.svg'), 'base64'),
   ])
   const ink = tokenValue(tokens, '--brand-ink')
   const paper = tokenValue(tokens, '--brand-paper')
