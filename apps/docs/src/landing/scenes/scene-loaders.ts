@@ -13,6 +13,7 @@ export const sceneLoaders = {
   terminal: () => import('./terminal-scene'),
   storybook: () => import('./storybook-scene'),
   'pull-request': () => import('./pull-request-scene'),
+  'first-run': () => import('./first-run-scene'),
   'sample-terminal': () => import('./sample-scene'),
 } satisfies Record<string, SceneLoader>
 

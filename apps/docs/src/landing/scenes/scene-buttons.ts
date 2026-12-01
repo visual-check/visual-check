@@ -46,3 +46,11 @@ export function sceneButtons(snapshot: SceneSnapshot): { main: MainButton; repla
     replay: false,
   }
 }
+
+/**
+ * The chapter a snapshot marks as current in the controls and in the chapter buttons outside them: the one that plays
+ * or is paused, or -1 when none does, before the first play and after the end.
+ */
+export function playingChapterOf(snapshot: SceneSnapshot): number {
+  return snapshot.playback === 'playing' || snapshot.playback === 'paused' ? snapshot.chapter : -1
+}

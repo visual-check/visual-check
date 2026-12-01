@@ -70,6 +70,10 @@ export interface RunFailure {
  */
 export interface CheckRun {
   /**
+   * The repo's folder the run happens in, which a terminal's title names, such as `~/acme`.
+   */
+  folder: string
+  /**
    * The first line the CLI prints: its version, the command, the snapshots and the workers.
    */
   header: string

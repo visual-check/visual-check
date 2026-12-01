@@ -207,6 +207,21 @@ describe('createSceneController', () => {
     expect(controller.snapshot).toEqual({ playback: 'ended', chapter: 1, played: false })
   })
 
+  it('lets the scene settle the stage on the chapter it showed, also the last one, and never after a play', async () => {
+    const settled: number[] = []
+    const scene = { ...threeChapters([]), settle: (_stage: HTMLElement, chapter: number) => settled.push(chapter) }
+    const { controller } = control(scene)
+
+    controller.show(1)
+    await vi.advanceTimersByTimeAsync(1000)
+    controller.show(2)
+    await vi.advanceTimersByTimeAsync(1000)
+    controller.play()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(settled).toEqual([1, 2])
+  })
+
   // Otherwise the reset and the first step land in one style computation, and the first motion never plays.
   it('has the browser compute the styles before a play, and where a jump starts playing, never for a show', async () => {
     const log: string[] = []

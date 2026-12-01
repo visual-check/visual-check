@@ -157,7 +157,7 @@ function DemoPanel({ demo, selected, next }: DemoPanelProps) {
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: the WAI-ARIA tabs pattern makes a tab panel focusable, so the keyboard reaches its content from the tab.
     <div role="tabpanel" id={panel} aria-labelledby={heading} tabIndex={0} hidden={!selected} data-tab-panel="">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-12">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-16">
         <div className="grid min-w-0 grid-cols-1 content-start gap-4 lg:flex-2">
           <h3 id={heading} className="type-h3">
             {demo.heading}

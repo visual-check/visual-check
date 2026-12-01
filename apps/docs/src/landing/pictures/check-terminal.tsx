@@ -3,6 +3,7 @@ import { cn } from '@/design-system/class-names'
 import { CodeBlock, PackageManagerCommand, Prompt, Tone } from '@/design-system/code-block'
 import type { CheckRun, RunFailure } from './check-run'
 import styles from './check-terminal.module.css'
+import { spinnerAttributes, TerminalLine } from './terminal-parts'
 
 /**
  * A line of output's props.
@@ -22,11 +23,7 @@ interface LineProps {
  * One line of output, which the terminal scene prints in turn.
  */
 function Line({ failure, children }: LineProps) {
-  return (
-    <span data-line="" data-failure={failure ? '' : undefined} className="block">
-      {children}
-    </span>
-  )
+  return <TerminalLine data={failure ? { 'data-failure': '' } : undefined}>{children}</TerminalLine>
 }
 
 /**
@@ -132,7 +129,7 @@ export interface CheckTerminalProps {
  */
 export function CheckTerminal({ run }: CheckTerminalProps) {
   return (
-    <CodeBlock title="Terminal · ~/acme/web" note="zsh">
+    <CodeBlock title={`Terminal · ${run.folder}`} note="zsh">
       <span className={styles.lines}>
         <span className="block">
           <Prompt />
@@ -143,11 +140,8 @@ export function CheckTerminal({ run }: CheckTerminalProps) {
         <RunOutput failuresBlock run={run} />
         <span
           aria-hidden="true"
-          data-spinner=""
           data-printed={run.failures.length}
-          data-snapshots={run.snapshots}
-          data-workers={run.workers}
-          data-seconds={run.seconds}
+          {...spinnerAttributes(run)}
           className={cn('text-code-muted', styles.spinner)}
         />
       </span>

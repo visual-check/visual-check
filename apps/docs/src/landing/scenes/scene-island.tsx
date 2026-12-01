@@ -1,8 +1,18 @@
 'use client'
 
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import { attachChapterTriggers, type ChapterTriggers } from './chapter-triggers'
 import type { SceneSnapshot } from './scene'
-import { sceneButtons } from './scene-buttons'
+import { playingChapterOf, sceneButtons } from './scene-buttons'
 import { type SceneName, sceneLoaders } from './scene-loaders'
 import { type AttachedScene, attachScene, browserSceneHost, type SceneStatus } from './scene-runtime'
 
@@ -109,6 +119,10 @@ interface PlaybackButtonsProps {
    */
   icons: SceneIcons
   /**
+   * The main button, which a chapter button outside the controls hands the focus to.
+   */
+  mainButton: RefObject<HTMLButtonElement | null>
+  /**
    * Runs a button's action.
    */
   act: (action: 'play' | 'pause' | 'resume') => void
@@ -120,9 +134,8 @@ interface PlaybackButtonsProps {
  * The main button stays the same element, so it keeps the focus as the scene changes state, and takes it from the
  * replay button when that hides.
  */
-function PlaybackButtons({ snapshot, pending, stage, looks, icons, act }: PlaybackButtonsProps) {
+function PlaybackButtons({ snapshot, pending, stage, looks, icons, mainButton, act }: PlaybackButtonsProps) {
   const { main, replay } = sceneButtons(snapshot)
-  const mainButton = useRef<HTMLButtonElement>(null)
   const replayButton = useRef<HTMLButtonElement>(null)
   const face = (text: string | undefined) => (main.text === text ? looks.face : `${looks.face} invisible`)
 
@@ -131,7 +144,7 @@ function PlaybackButtons({ snapshot, pending, stage, looks, icons, act }: Playba
     if (!replay && document.activeElement === replayButton.current) {
       mainButton.current?.focus()
     }
-  }, [replay])
+  }, [replay, mainButton])
 
   return (
     <>
@@ -198,7 +211,7 @@ interface ChapterButtonsProps {
 }
 
 /**
- * A button per chapter; the chapter playing has `aria-current="step"`.
+ * A button per chapter; the chapter playing, or paused, has `aria-current="step"`.
  */
 function ChapterButtons({ chapters, current, stage, looks, choose }: ChapterButtonsProps) {
   if (chapters.length === 0) {
@@ -240,7 +253,12 @@ export function SceneIsland({ scene, stage, chapters, looks, icons }: SceneIslan
   const [snapshot, setSnapshot] = useState(notPlayed)
   const [status, setStatus] = useState<SceneStatus>('idle')
   const attached = useRef<AttachedScene | null>(null)
+  const group = useRef<HTMLFieldSetElement>(null)
+  const mainButton = useRef<HTMLButtonElement>(null)
+  const triggers = useRef<ChapterTriggers | null>(null)
   const labelId = useId()
+  const ready = hydrated && status !== 'failed'
+  const playing = playingChapterOf(snapshot)
 
   useEffect(() => {
     const element = document.getElementById(stage)
@@ -264,10 +282,34 @@ export function SceneIsland({ scene, stage, chapters, looks, icons }: SceneIslan
     }
   }, [scene, stage])
 
+  // Buttons elsewhere on the page that play a chapter, such as the steps beside the stage. A layout effect, so they
+  // are wired up before the one below marks them.
+  useLayoutEffect(() => {
+    const attachedTriggers = attachChapterTriggers(document, {
+      stage,
+      group: () => group.current,
+      main: () => mainButton.current,
+      choose: (chapter) => attached.current?.chapter(chapter),
+    })
+
+    triggers.current = attachedTriggers
+
+    return () => {
+      attachedTriggers.dispose()
+      triggers.current = null
+    }
+  }, [stage])
+
+  // Before the browser drops the focus of controls that have just hidden, as when the script failed.
+  useLayoutEffect(() => {
+    triggers.current?.update(playing, ready)
+  }, [playing, ready])
+
   return (
     <fieldset
+      ref={group}
       aria-labelledby={`${labelId} ${stage}`}
-      className={hydrated && status !== 'failed' ? looks.group : `${looks.group} invisible`}
+      className={ready ? looks.group : `${looks.group} invisible`}
     >
       <span id={labelId} hidden>
         Demo controls:
@@ -279,11 +321,12 @@ export function SceneIsland({ scene, stage, chapters, looks, icons }: SceneIslan
           stage={stage}
           looks={looks}
           icons={icons}
+          mainButton={mainButton}
           act={(action) => attached.current?.[action]()}
         />
         <ChapterButtons
           chapters={chapters}
-          current={snapshot.chapter}
+          current={playing}
           stage={stage}
           looks={looks}
           choose={(index) => attached.current?.chapter(index)}

@@ -35,9 +35,9 @@ function failure(story: string, change: StoryChange | ModalChange, mode = ''): R
 }
 
 /**
- * The run every demo shows, from the CLI this site documents: 108 snapshots of the web Storybook with 4 workers, in
- * which the Button change moved the Button and modal stories (`buttonChange`). On CI the same check runs in two
- * shards, and the first holds both stories.
+ * The run every demo shows, from the CLI this site documents: 108 snapshots of the web Storybook, at the root of the
+ * repo in `~/acme`, with 4 workers, in which the Button change moved the Button and modal stories (`buttonChange`). On
+ * CI the same check runs in two shards, and the first holds both stories.
  * @public
  */
 export function exampleRun(): CheckRun {
@@ -45,6 +45,7 @@ export function exampleRun(): CheckRun {
   const { button, modal } = buttonChange
 
   return {
+    folder: '~/acme',
     header: `visual-check ${version} · test · 108 snapshots · 4 workers`,
     snapshots: 108,
     workers: 4,

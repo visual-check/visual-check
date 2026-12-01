@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SceneSnapshot } from './scene'
-import { sceneButtons } from './scene-buttons'
+import { playingChapterOf, sceneButtons } from './scene-buttons'
 
 const snapshot = (change: Partial<SceneSnapshot>): SceneSnapshot => ({
   playback: 'idle',
@@ -43,5 +43,14 @@ describe('sceneButtons', () => {
       main: { action: 'play', label: 'Play demo', icon: 'play', text: 'Play' },
       replay: false,
     })
+  })
+})
+
+describe('playingChapterOf', () => {
+  it('marks the chapter that plays or is paused, and none before the first play or after the end', () => {
+    expect(playingChapterOf({ playback: 'playing', chapter: 1, played: true })).toBe(1)
+    expect(playingChapterOf({ playback: 'paused', chapter: 2, played: true })).toBe(2)
+    expect(playingChapterOf({ playback: 'idle', chapter: -1, played: false })).toBe(-1)
+    expect(playingChapterOf({ playback: 'ended', chapter: 2, played: true })).toBe(-1)
   })
 })

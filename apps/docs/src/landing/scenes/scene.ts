@@ -85,6 +85,11 @@ export interface Scene {
    * Plays the scene from its start state to its end state.
    */
   run(timeline: SceneTimeline): Promise<void>
+  /**
+   * After a `show`, which ran at once to the end of a chapter, arranges the stage to show that chapter best, such as a
+   * terminal scrolled back to the chapter's first line. Optional.
+   */
+  settle?(stage: HTMLElement, chapter: number): void
 }
 
 /**
@@ -117,7 +122,8 @@ export interface SceneController {
    */
   jump(chapter: number): void
   /**
-   * Shows the end of a chapter without motion, for reduced motion: runs the scene at once up to the next chapter.
+   * Shows the end of a chapter without motion, for reduced motion: runs the scene at once up to the next chapter, then
+   * lets the scene settle the stage on it (`Scene.settle`).
    */
   show(chapter: number): void
   /**
@@ -494,9 +500,22 @@ export function createSceneController(
       }
     }
 
-    if (run === currentRun) {
-      update({ playback: 'ended' })
+    end(run, options.stopAfter)
+  }
+
+  /**
+   * Ends a run that is still the current one: after a `show`, the scene settles the stage on the chapter it showed.
+   */
+  function end(run: number, shown: number | undefined) {
+    if (run !== currentRun) {
+      return
     }
+
+    if (shown !== undefined) {
+      scene.settle?.(stage, shown)
+    }
+
+    update({ playback: 'ended' })
   }
 
   return {

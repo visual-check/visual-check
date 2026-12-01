@@ -164,14 +164,24 @@ export function Tone({
  */
 export function InlineCode({
   children,
+  className,
 }: {
   /**
    * The code.
    */
   children: ReactNode
+  /**
+   * Extra classes, such as `bg-raised` in a section on the `surface` ground, as prototype F raises it there.
+   */
+  className?: string
 }) {
   return (
-    <code className="rounded-sm border border-subtle bg-surface px-inline-code-pad-x py-inline-code-pad-y type-code-inline">
+    <code
+      className={cn(
+        'rounded-sm border border-subtle bg-surface px-inline-code-pad-x py-inline-code-pad-y type-code-inline',
+        className,
+      )}
+    >
       {children}
     </code>
   )

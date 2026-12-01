@@ -40,6 +40,7 @@ export function stateOf(stage: Element): string {
  * A run like the landing page's, with its own version, for the pictures that show it.
  */
 export const sampleRun: CheckRun = {
+  folder: '~/acme',
   header: 'visual-check 1.2.3 · test · 108 snapshots · 4 workers',
   snapshots: 108,
   workers: 4,

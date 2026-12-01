@@ -1,58 +1,289 @@
-import { CodeBlock, InlineCode, Tone } from '@/design-system/code-block'
+import type { ReactNode } from 'react'
+import { cn } from '@/design-system/class-names'
+import { CodeBlock, CommandBlock, InlineCode, Tone } from '@/design-system/code-block'
+import { PlayIcon } from '@/design-system/icons'
+import { type PackageManager, packageManagers } from '@/design-system/package-manager'
+import { FirstRunTerminal } from '@/landing/pictures/first-run-terminal'
+import { type FirstRunChapter, firstRunChapters } from '@/landing/scenes/first-run-steps'
+import { chapterButtonLook, SceneControls } from '@/landing/scenes/scene-controls'
+import { SceneStage } from '@/landing/scenes/scene-stage'
 import { Band } from './band'
+import { firstRun } from './first-run'
 
-const commands = [
-  { command: 'init', does: 'Finds your Storybooks and sets them up. Never edits a story.' },
-  { command: 'update', does: 'Writes the baselines. Run it when a change is intended.' },
-  { command: 'test', does: 'Compares each story with its baseline. Fails CI when one changed.' },
+const sectionId = 'how-it-works'
+const stageId = `${sectionId}-stage`
+
+/**
+ * How many lines the terminal shows: prototype F's terminal is 380 pixels tall.
+ */
+const terminalRows = 16
+
+/**
+ * Inline code on the section's `surface` ground, raised off it as in prototype F. A path never breaks at its hyphens.
+ */
+function Code({
+  children,
+}: {
+  /**
+   * The code.
+   */
+  children: ReactNode
+}) {
+  return <InlineCode className="whitespace-nowrap bg-raised">{children}</InlineCode>
+}
+
+/**
+ * One of the steps: its heading, its command or code, and what it does.
+ */
+interface Step {
+  /**
+   * The step's heading.
+   */
+  heading: string
+  /**
+   * What the step does and when you do it.
+   */
+  text: ReactNode
+  /**
+   * The command the step runs, which is also the terminal scene's chapter that shows it. Running it in CI has none.
+   */
+  chapter?: FirstRunChapter
+}
+
+/**
+ * The three commands, in the order you first run them, then CI. What each says is checked against the CLI: init
+ * writes its files and scripts, then installs; `update` and `test` cover the stories the changes can affect, except
+ * in CI; `update` writes the baselines that are missing or that differ.
+ */
+const steps: Step[] = [
+  {
+    heading: 'Set it up once',
+    chapter: 'init',
+    text: (
+      <>
+        The init command finds the Storybooks in your repo and asks a few questions. Then it writes{' '}
+        <Code>visual-check.config.ts</Code> and a few other files, adds two scripts to <Code>package.json</Code> and
+        installs visual-check. You run it once. To add a Storybook later, list it in <Code>visual-check.config.ts</Code>
+        .
+      </>
+    ),
+  },
+  {
+    heading: 'Save the baselines',
+    chapter: 'update',
+    text: (
+      <>
+        With Storybook running, the first run snapshots every story and saves each snapshot as a baseline, a PNG file in
+        your Storybook's <Code>.visual-check/baselines/</Code> folder. Commit the baselines with your code. When you
+        change a story on purpose, run it again. It snapshots the stories your changes can affect and saves new
+        baselines for the ones that changed. Commit them too.
+      </>
+    ),
+  },
+  {
+    heading: 'Check every change',
+    chapter: 'check',
+    text: 'This snapshots every story your changes can affect and compares each one with its baseline. If a story changed, you get its name, how many pixels differ and a visual diff image, and the command fails.',
+  },
+  {
+    heading: 'Run it in CI',
+    text: 'Add the GitHub Action and every pull request gets checked. The run fails when a story changed, and its report shows which ones.',
+  },
 ]
 
-// The Action README's minimal job, with the trigger a workflow file needs.
-const workflowBeforeAction = `on: pull_request
-jobs:
-  visual:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version-file: .nvmrc, cache: npm }
-      - run: npm ci
-      - run: npx storybook build
-      - run: npx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &
-      - run: npx wait-on tcp:127.0.0.1:6006
-      - uses: `
+/**
+ * A line of the workflow: its indent, a key and the value after it.
+ */
+type WorkflowLine = readonly [indent: string, key: string, value: string]
+
+/**
+ * How the workflow installs and builds with each package manager, then serves the build on the port in the config's
+ * URL, from each setup action's docs: the Action doesn't build or serve Storybook, and it needs Node 22 for the CLI.
+ * Yarn means Yarn 2 or later, through Corepack, as the site's other Yarn commands do.
+ */
+const setupSteps: Record<PackageManager, readonly WorkflowLine[]> = {
+  npm: [
+    ['      - ', 'uses', 'actions/setup-node@v7'],
+    ['        ', 'with', '{ node-version: 22, cache: npm }'],
+    ['      - ', 'run', 'npm ci'],
+    ['      - ', 'run', 'npx storybook build'],
+    ['      - ', 'run', 'npx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &'],
+    ['      - ', 'run', 'npx wait-on tcp:127.0.0.1:6006'],
+  ],
+  pnpm: [
+    ['      - ', 'uses', 'pnpm/action-setup@v6'],
+    ['      - ', 'uses', 'actions/setup-node@v7'],
+    ['        ', 'with', '{ node-version: 22, cache: pnpm }'],
+    ['      - ', 'run', 'pnpm install --frozen-lockfile'],
+    ['      - ', 'run', 'pnpm exec storybook build'],
+    ['      - ', 'run', 'pnpm dlx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &'],
+    ['      - ', 'run', 'pnpm dlx wait-on tcp:127.0.0.1:6006'],
+  ],
+  yarn: [
+    ['      - ', 'uses', 'actions/setup-node@v7'],
+    ['        ', 'with', '{ node-version: 22 }'],
+    ['      - ', 'run', 'corepack enable'],
+    ['      - ', 'run', 'yarn install --immutable'],
+    ['      - ', 'run', 'yarn exec storybook build'],
+    ['      - ', 'run', 'yarn dlx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &'],
+    ['      - ', 'run', 'yarn dlx wait-on tcp:127.0.0.1:6006'],
+  ],
+  bun: [
+    ['      - ', 'uses', 'oven-sh/setup-bun@v2'],
+    ['      - ', 'uses', 'actions/setup-node@v7'],
+    ['        ', 'with', '{ node-version: 22 }'],
+    ['      - ', 'run', 'bun install --frozen-lockfile'],
+    ['      - ', 'run', 'bunx storybook build'],
+    ['      - ', 'run', 'bunx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &'],
+    ['      - ', 'run', 'bunx wait-on tcp:127.0.0.1:6006'],
+  ],
+}
+
+/**
+ * The Action, the workflow's last step.
+ */
 const action = 'visual-check/action@v1'
 
 /**
- * The three commands, and the GitHub Actions job that runs `test`.
+ * The GitHub Actions workflow in a package manager's form: the trigger, the job, the checkout, its setup steps, then
+ * the Action.
+ */
+function workflowOf(packageManager: PackageManager): readonly WorkflowLine[] {
+  return [
+    ['', 'on', 'pull_request'],
+    ['', 'jobs', ''],
+    ['  ', 'visual', ''],
+    ['    ', 'runs-on', 'ubuntu-24.04'],
+    ['    ', 'steps', ''],
+    ['      - ', 'uses', 'actions/checkout@v7'],
+    ...setupSteps[packageManager],
+    ['      - ', 'uses', action],
+  ]
+}
+
+/**
+ * A workflow line as text.
+ */
+function textOf([indent, key, value]: WorkflowLine): string {
+  return `${indent}${key}:${value === '' ? '' : ` ${value}`}`
+}
+
+/**
+ * The workflow file in every package manager's form, of which site.css shows the reader's, and the copy button copies
+ * it. Keys are in the keyword tone and the Action in the string tone, as in prototype F.
+ */
+function WorkflowBlock() {
+  return (
+    <CodeBlock
+      title=".github/workflows/visual.yml"
+      copyText={
+        Object.fromEntries(
+          packageManagers.map((packageManager) => [packageManager, workflowOf(packageManager).map(textOf).join('\n')]),
+        ) as Record<PackageManager, string>
+      }
+      copyLabel="Copy the workflow"
+    >
+      {packageManagers.map((packageManager) => (
+        <span key={packageManager} data-pm-variant={packageManager} className="block">
+          {workflowOf(packageManager).map(([indent, key, value]) => (
+            <span key={`${indent}${key}${value}`} className="block">
+              {indent}
+              <Tone tone="keyword">{key}</Tone>:{value === '' ? null : ' '}
+              {value === action ? <Tone tone="string">{value}</Tone> : value}
+            </span>
+          ))}
+        </span>
+      ))}
+    </CodeBlock>
+  )
+}
+
+/**
+ * A step's button that plays its chapter in the terminal, in the scene controls' chapter look. The controls wire it
+ * up, show it once they run, and mark it `aria-current` while its chapter plays (`data-scene-chapter`).
+ */
+function PlayStep({
+  chapter,
+}: {
+  /**
+   * The step's chapter.
+   */
+  chapter: FirstRunChapter
+}) {
+  return (
+    <button
+      type="button"
+      data-scene-chapter={firstRunChapters.indexOf(chapter)}
+      aria-controls={stageId}
+      aria-label={`Play ${chapter} in the terminal`}
+      className={cn(chapterButtonLook, 'gap-2')}
+    >
+      <PlayIcon />
+      Play
+    </button>
+  )
+}
+
+/**
+ * One step, prototype F's command: a rule over it, the heading with the button that plays its chapter, its command in
+ * the reader's package manager or the workflow, then what it does.
+ */
+function StepItem({
+  step,
+}: {
+  /**
+   * The step.
+   */
+  step: Step
+}) {
+  return (
+    <li className="relative grid gap-4 pt-6 before:absolute before:inset-x-0 before:top-0 before:h-underline-strong before:bg-text-primary">
+      <div className="flex min-h-control-sm flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 className="type-h3">{step.heading}</h3>
+        {step.chapter === undefined ? null : <PlayStep chapter={step.chapter} />}
+      </div>
+      {step.chapter === undefined ? <WorkflowBlock /> : <CommandBlock action={step.chapter} title="terminal" />}
+      <p className="max-w-measure-narrow text-pretty type-body">{step.text}</p>
+    </li>
+  )
+}
+
+/**
+ * How it works, prototype F's commands section: what you run once, the two commands you use after it and the CI job,
+ * as steps beside a terminal that plays the three commands, a chapter each.
  * @public
  */
 export function HowItWorks() {
   return (
-    <Band id="how-it-works" tone="page" title="Three commands">
-      <ol>
-        {commands.map(({ command, does }) => (
-          <li
-            key={command}
-            className="grid gap-2 border-subtle border-t py-6 type-body-lg md:grid-cols-3 md:gap-8 md:py-8"
+    <Band
+      id={sectionId}
+      tone="surface"
+      title="How it works"
+      intro={
+        <p className="max-w-measure text-pretty type-body-lg">
+          You set visual-check up once. After that you use two commands: one saves how your stories look, and the other
+          checks every change against it.
+        </p>
+      }
+    >
+      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:gap-x-16">
+        {/* Safari drops a list's semantics with `list-style: none`, so the role puts them back. */}
+        {/* biome-ignore lint/a11y/noRedundantRoles: Safari needs it on a list without markers. */}
+        <ol role="list" className="grid min-w-0 grid-cols-1 gap-8">
+          {steps.map((step) => (
+            <StepItem key={step.heading} step={step} />
+          ))}
+        </ol>
+        <div className="grid min-w-0 grid-cols-1 gap-3">
+          <SceneStage
+            id={stageId}
+            label="A terminal sets visual-check up with init, saves the baselines with the update script, then checks the stories."
           >
-            <p>
-              <InlineCode>{command}</InlineCode>
-            </p>
-            <p className="text-muted md:col-span-2">{does}</p>
-          </li>
-        ))}
-      </ol>
-      <h3 className="mt-12 type-h3">In CI</h3>
-      <CodeBlock
-        title=".github/workflows/visual.yml"
-        copyText={`${workflowBeforeAction}${action}`}
-        copyLabel="Copy the workflow"
-        className="mt-4"
-      >
-        {workflowBeforeAction}
-        <Tone tone="string">{action}</Tone>
-      </CodeBlock>
+            <FirstRunTerminal rows={terminalRows} {...firstRun()} />
+          </SceneStage>
+          <SceneControls scene="first-run" stage={stageId} chapters={firstRunChapters} />
+        </div>
+      </div>
     </Band>
   )
 }
