@@ -288,6 +288,10 @@ describe('the prerendered home page', () => {
     expect(textOf(html)).toContain(`visual-check ${cli.version} · test · 82 snapshots · 11 workers`)
   })
 
+  it("counts every snapshot the change moved under the problem section's two stories", () => {
+    expect(textOf(html)).toContain('so 8 snapshots changed in all.')
+  })
+
   it("links the hero's real CI run to the run that checked our own Storybooks", () => {
     const link = elements(html, 'a').find((anchor) => textOf(anchor.inner) === 'See a real CI run')
 

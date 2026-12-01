@@ -231,8 +231,7 @@ export function VisualCheckPanel({ button, variants, passed, changed, ...frame }
           </li>
         ))}
         <li className="border-subtle border-t py-3 text-muted type-small">
-          The Hover and Active stories changed too, and all four stories changed in the dark mode as well, so {changed}
-          snapshots changed in all.
+          {`The Hover and Active stories changed too, and all four stories changed in the dark mode as well, so ${changed} snapshots changed in all.`}
         </li>
       </ul>
     </Panel>
