@@ -16,7 +16,7 @@ function packageVersion(folder: string): string {
 }
 
 /**
- * The CLI's version, from `packages/cli/package.json`. Production deploys only from release commits, so on the live
+ * The CLI's version, from `packages/cli/package.json`. Only release-please's release commit changes it, so on the live
  * site it is the version on npm.
  */
 export function cliVersion(): string {

@@ -14,7 +14,6 @@
     "incremental": true,
     "plugins": [{ "name": "next" }],
     "paths": {
-      "@/scripts/*": ["./scripts/*"],
       "@/*": ["./src/*"],
       "collections/*": ["./.source/*"]
     }
@@ -25,7 +24,6 @@
     "source.config.ts",
     "vitest.config.ts",
     "vitest.site.config.ts",
-    "scripts",
     "src",
     "test",
     ".next/types/**/*.ts"

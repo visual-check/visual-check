@@ -325,7 +325,6 @@
         "apps/docs/.storybook/visual-check.ts",
         "apps/docs/visual-check.config.ts",
         "apps/docs/src/app/**",
-        "apps/docs/scripts/should-deploy.mjs",
         "apps/docs/test/*.test.ts",
         "packages/cli/src/addon-build.ts",
         "packages/cli/src/addon-child.ts",

@@ -279,7 +279,7 @@ describe('the prerendered home page', () => {
     expect(textOf(lead ?? '')).toContain('visual regression testing')
   })
 
-  // Production deploys only from release commits, so the example output names the CLI on npm.
+  // Only a release changes the CLI's version, so the example output names a version on npm.
   it("prints the CLI's own version in the hero's example output", () => {
     const cli = JSON.parse(readFileSync(new URL('../../../packages/cli/package.json', import.meta.url), 'utf8')) as {
       version: string

@@ -48,8 +48,7 @@ The site is built only from the visual-check design system, the private package 
 
 ## Deploys
 
-- Production deploys only from release-please's release commit (`vercel.json` › `ignoreCommand`, `scripts/should-deploy.mjs`), when the release PR merges, a few minutes before the npm publish finishes. If the release workflow fails, re-run it, or redeploy the previous production deployment in Vercel.
-- Merging to main never deploys production. To ship between releases, redeploy in Vercel with "Use project's Ignore Build Step" unchecked.
+- Every merge to main deploys production, so the live site can describe a change before it's released to npm. If a deploy breaks the site, redeploy the previous production deployment in Vercel.
 - Every PR gets a preview, never indexed (`src/site-metadata/indexing/indexing.ts`).
 
 ## Motion
