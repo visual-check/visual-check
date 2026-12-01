@@ -18,11 +18,13 @@ function motionToken(name: string): DesignToken {
   return token
 }
 
-// Each easing goes with one duration, as DESIGN.md › Motion pairs them: hovers spring, presses snap, colours fade.
+// Each duration goes with one easing, as DESIGN.md › Motion pairs them: hovers spring, presses snap, colours fade and
+// underlines slide.
 const motions = [
   { easing: motionToken('--ease-spring'), duration: motionToken('--duration-spring') },
   { easing: motionToken('--ease-snap'), duration: motionToken('--duration-snap') },
   { easing: motionToken('--ease-out'), duration: motionToken('--duration-fade') },
+  { easing: motionToken('--ease-out'), duration: motionToken('--duration-slide') },
 ]
 
 /**
@@ -33,7 +35,7 @@ function MotionSamples() {
   return (
     <div className="grid gap-6">
       {motions.map(({ easing, duration }) => (
-        <div key={easing.name} className="group grid gap-2">
+        <div key={duration.name} className="group grid gap-2">
           <div className="rounded-md bg-surface p-2">
             <span
               className="block size-icon rounded-sm bg-brand-magenta transition-transform motion-safe:group-hover:translate-x-24"

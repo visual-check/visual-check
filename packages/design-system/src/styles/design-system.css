@@ -165,9 +165,8 @@
   --padding-table-cell-pad-y: var(--size-table-cell-pad-y);
   --gap-badge: var(--size-badge-gap);
   --width-badge-glyph: var(--size-badge-glyph);
-  /* Header links: px-nav-link-pad-x, and their underline (inset-x-nav-link-pad-x, bottom-nav-underline-inset, h-underline-strong). */
+  /* Header links: px-nav-link-pad-x, and the nav's underline (bottom-nav-underline-inset, h-underline-strong). */
   --padding-nav-link-pad-x: var(--size-nav-link-pad-x);
-  --inset-nav-link-pad-x: var(--size-nav-link-pad-x);
   --inset-nav-underline-inset: var(--size-nav-underline-inset);
   --height-underline-strong: var(--size-underline-strong);
   /* Text links: decoration-underline at rest, decoration-underline-strong on hover, underline-offset-underline. */
@@ -228,6 +227,7 @@
   --transition-duration-spring: var(--duration-spring);
   --transition-duration-snap: var(--duration-snap);
   --transition-duration-fade: var(--duration-fade);
+  --transition-duration-slide: var(--duration-slide);
   /* A bare `transition-*` fades like the system's colour changes. */
   --default-transition-duration: var(--duration-fade);
   --default-transition-timing-function: var(--ease-out);
@@ -365,6 +365,14 @@
     box-shadow var(--duration-spring) var(--ease-spring),
     background-color var(--duration-fade) var(--ease-out),
     border-color var(--duration-fade) var(--ease-out);
+}
+/* An underline that slides between links: its place and width slide, its colour and opacity fade. */
+@utility transition-slide {
+  transition:
+    left var(--duration-slide) var(--ease-out),
+    width var(--duration-slide) var(--ease-out),
+    background-color var(--duration-fade) var(--ease-out),
+    opacity var(--duration-fade) var(--ease-out);
 }
 /* The icon button's icon (bundle.css › .vc-icon-btn .vc-icon): pops and tilts on hover, shrinks on press. */
 @utility icon-pop {

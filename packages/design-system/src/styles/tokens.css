@@ -128,9 +128,10 @@
   --ease-spring: linear(0, 0.3 7%, 0.75 16%, 1.05 25%, 1.22 33%, 1.25 38%, 1.18 47%, 1.04 58%, 0.96 68%, 0.98 80%, 1); /* Hover in: overshoots about 25%, dips back once and settles, so plates and lifts land with a small bounce. */
   --ease-snap: cubic-bezier(0.2, 0, 0, 1); /* Icon-button press: fast in, no overshoot. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* Colour and border fades, and hover out. */
-  --duration-spring: 320ms; /* With `ease-spring`: hover in on buttons, icon buttons and nav underlines. */
+  --duration-spring: 320ms; /* With `ease-spring`: hover in on buttons and icon buttons. */
   --duration-snap: 90ms; /* With `ease-snap`: icon-button press. */
   --duration-fade: 160ms; /* With `ease-out`: background and border colour changes. */
+  --duration-slide: 260ms; /* With `ease-out`: the header nav's one underline sliding from link to link, with no overshoot. */
   --size-control: 40px; /* Default button height (`vc-btn` min-height). */
   --size-control-sm: 32px; /* Small button height (`vc-btn--sm` min-height): code blocks, tables and the header. */
   --size-control-lg: 48px; /* Large button height (`vc-btn--lg` min-height): the landing hero and section ends. */
@@ -163,7 +164,7 @@
   --size-button-sm-pad-y: 6px; /* Vertical padding of the small button (`vc-btn--sm`); horizontal is `space-3`. */
   --size-button-lg-pad-x: 22px; /* Horizontal padding of the large button (`vc-btn--lg`); vertical is `space-3`. */
   --size-underline: 1px; /* Link underline thickness at rest (`vc-link`). */
-  --size-underline-strong: 2px; /* The thick underline: `vc-link` on hover, and the bar under header nav links (`vc-header__nav a::after` height; its corner radius is half of it). */
+  --size-underline-strong: 2px; /* The thick underline: `vc-link` on hover, and the header nav's one underline (its height; its corner radius is half of it). */
   --size-underline-offset: 3px; /* Gap between a link's text and its underline: `vc-link` and links in callouts. A typographic gap, not the register offset. */
   --size-badge-pad-y: 3px; /* Vertical padding of a status badge (`vc-badge`). */
   --size-badge-pad-right: 10px; /* Right padding of a status badge; the left is `space-2`, tighter on the glyph side. */
@@ -175,8 +176,8 @@
   --size-inline-code-pad-x: 5px; /* Horizontal padding of inline code (`vc-inline-code`). */
   --size-callout-glyph: 22px; /* Diameter of a callout's glyph disc (`vc-callout__glyph`) and the width of its grid column (`vc-callout`). */
   --size-callout-glyph-offset: 2px; /* Drops a callout's glyph disc (`vc-callout__glyph` margin-top) so it centres on the first line of `body` text: a 26px line, a 22px disc. */
-  --size-nav-link-pad-x: 10px; /* Horizontal padding of header nav links (`vc-header__nav a`). Their underline is inset by the same (`::after` left and right), so it spans the text. */
-  --size-nav-underline-inset: 6px; /* Distance from a header nav link's bottom edge up to its underline (`vc-header__nav a::after` bottom). */
+  --size-nav-link-pad-x: 10px; /* Horizontal padding of header nav links (`vc-header__nav a`). The nav's underline is inset by the same at each side, so it spans the link's text. */
+  --size-nav-underline-inset: 6px; /* Distance from a header nav link's bottom edge up to the nav's underline. */
   --size-search-width: 200px; /* Width of the search trigger (`vc-search`). */
   --size-search-pad-left: 10px; /* Left padding of the search trigger (`vc-search`), before its icon. */
   --size-search-pad-right: 6px; /* Right padding of the search trigger (`vc-search`), tighter on the `vc-kbd` side. */

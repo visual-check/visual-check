@@ -1,7 +1,8 @@
 'use client'
 
 import { container } from '@visual-check/design-system/container'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type FocusEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { placeNavUnderline, type UnderlineSections } from './nav-underline'
 import { hasScrolledAbove, inViewAfter, lastInView, revealRootMargin } from './site-header-scroll'
 
 /**
@@ -57,13 +58,20 @@ function headerHeight(): string {
  * The header bar's behaviour (bundle.css › .vc-header__bar): it slides down once `revealAfter` has scrolled above it,
  * however the page got there, and back up when that comes back. While hidden it is inert and out of the accessibility
  * tree, so a keyboard never reaches it; when it hides with the focus in it, `focusOnHide` takes the focus first. Its
- * link to the section in view gets `aria-current`. Two observers, nothing on scroll. The `:root:has([data-header-bar])`
+ * link to the section in view gets `aria-current`. Two observers, nothing on scroll. One underline serves every link:
+ * it rests under the current section's link in cyan, slides under a link the pointer or the keyboard's visible focus
+ * is on, muted while it is away, and slides back when they leave. With no current section it hides, and shows in
+ * place on the first link pointed at. The `:root:has([data-header-bar])`
  * rule in the app's site.css, which sets `scroll-padding-top`, depends on this element's `data-header-bar` attribute.
  */
 export function SiteHeaderBar({ revealAfter, sections, logo, actions, focusOnHide }: SiteHeaderBarProps) {
   const [shown, setShown] = useState(false)
   const [current, setCurrent] = useState<string | null>(null)
+  const [pointed, setPointed] = useState<string | null>(null)
   const bar = useRef<HTMLDivElement>(null)
+  const nav = useRef<HTMLElement>(null)
+  // The sections the underline was last placed for, which a new layout places it for again.
+  const placed = useRef<UnderlineSections>({ target: null, current: null })
 
   useEffect(() => {
     const target = document.getElementById(revealAfter)
@@ -121,6 +129,36 @@ export function SiteHeaderBar({ revealAfter, sections, logo, actions, focusOnHid
     return () => observer.disconnect()
   }, [sections])
 
+  useEffect(() => {
+    const sections = { target: pointed ?? current, current }
+
+    placed.current = sections
+
+    if (nav.current !== null) {
+      placeNavUnderline(nav.current, sections, false)
+    }
+  }, [pointed, current])
+
+  useEffect(() => {
+    // A new width or the fonts arriving move the links, and the line goes with them at once.
+    const replace = () => {
+      if (nav.current !== null) {
+        placeNavUnderline(nav.current, placed.current, true)
+      }
+    }
+
+    window.addEventListener('resize', replace)
+    void document.fonts.ready.then(replace)
+
+    return () => window.removeEventListener('resize', replace)
+  }, [])
+
+  /**
+   * The section of the link an event happened on, or none.
+   */
+  const sectionOf = (event: PointerEvent | FocusEvent) =>
+    (event.target as Element).closest('a')?.getAttribute('href')?.slice(1) ?? null
+
   return (
     <div
       ref={bar}
@@ -132,17 +170,47 @@ export function SiteHeaderBar({ revealAfter, sections, logo, actions, focusOnHid
       <div className={`${container} flex h-header items-center gap-4 lg:gap-6`}>
         {logo}
         {/* From `lg`: narrower, the landing page's links run into the actions. */}
-        <nav aria-label="On this page" className="-ml-2 hidden min-w-0 gap-1 lg:flex">
+        <nav
+          ref={nav}
+          aria-label="On this page"
+          className="relative -ml-2 hidden min-w-0 gap-1 lg:flex"
+          onPointerOver={(event) => {
+            const section = sectionOf(event)
+
+            // Between two links the pointer is on the nav itself: the line stays where it is.
+            if (section !== null) {
+              setPointed(section)
+            }
+          }}
+          onPointerLeave={() => setPointed(null)}
+          onFocus={(event) => {
+            if ((event.target as Element).matches(':focus-visible')) {
+              setPointed(sectionOf(event))
+            }
+          }}
+          onBlur={(event) => {
+            // Focus moving to another link moves the line there instead.
+            if (!nav.current?.contains(event.relatedTarget)) {
+              setPointed(null)
+            }
+          }}
+        >
           {sections.map((section) => (
             <a
               key={section.id}
               href={`#${section.id}`}
               aria-current={section.id === current ? 'location' : undefined}
-              className="relative inline-flex min-h-icon-button items-center whitespace-nowrap rounded-md px-nav-link-pad-x text-muted no-underline type-nav-link transition-fade after:absolute after:inset-x-nav-link-pad-x after:bottom-nav-underline-inset after:h-underline-strong after:origin-left after:scale-x-0 after:rounded-pill after:bg-text-muted after:transition-transform after:duration-spring after:ease-spring hover-state:text-primary hover-state:after:scale-x-100 current:text-primary current:after:scale-x-100 current:after:bg-text-cyan"
+              className="inline-flex min-h-icon-button items-center whitespace-nowrap rounded-md px-nav-link-pad-x text-muted no-underline type-nav-link transition-fade hover-state:text-primary current:text-primary"
             >
               {section.label}
             </a>
           ))}
+          <span
+            aria-hidden="true"
+            data-nav-underline=""
+            data-hidden=""
+            className="pointer-events-none absolute bottom-nav-underline-inset left-0 h-underline-strong rounded-pill bg-text-cyan transition-slide data-away:bg-text-muted data-hidden:opacity-0 data-still:transition-none"
+          />
         </nav>
         <div className="ml-auto flex items-center gap-1">{actions}</div>
       </div>

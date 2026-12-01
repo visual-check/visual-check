@@ -37,25 +37,44 @@ type Story = StoryObj<typeof meta>
 export const TopRow: Story = {}
 
 /**
- * Resolves once the header bar in `canvas` has slid down and stopped: its observer reports on a later frame, and it
- * slides in. Throws if the bar hasn't come down within `framesToShow` frames.
+ * Resolves on the first frame on which `settled` holds. Throws `failure` if it hasn't within `framesToShow` frames.
  */
-async function barShown(canvas: HTMLElement): Promise<void> {
-  const bar = canvas.querySelector<HTMLElement>('[data-header-bar]')
-
-  if (bar === null) {
-    throw new Error('The header has no bar')
-  }
-
-  for (let frame = 0; bar.hasAttribute('inert'); frame++) {
+async function frameWhen(settled: () => boolean, failure: string): Promise<void> {
+  for (let frame = 0; !settled(); frame++) {
     if (frame === framesToShow) {
-      throw new Error(`The header bar didn't slide down within ${framesToShow} frames`)
+      throw new Error(`${failure} within ${framesToShow} frames`)
     }
 
     await new Promise((resolve) => requestAnimationFrame(resolve))
   }
+}
 
-  await Promise.all(bar.getAnimations().map((animation) => animation.finished))
+/**
+ * Resolves once `element` in `canvas` has come to rest, as `settled` says, and stopped moving. Throws if `canvas` has
+ * no such element, or if it hasn't come to rest within `framesToShow` frames.
+ */
+async function atRest(
+  canvas: HTMLElement,
+  selector: string,
+  settled: (element: HTMLElement) => boolean,
+  failure: string,
+): Promise<void> {
+  const element = canvas.querySelector<HTMLElement>(selector)
+
+  if (element === null) {
+    throw new Error(`The header has no ${selector}`)
+  }
+
+  await frameWhen(() => settled(element), failure)
+  await Promise.all(element.getAnimations().map((animation) => animation.finished))
+}
+
+/**
+ * Resolves once the header bar in `canvas` has slid down and stopped: its observer reports on a later frame, and it
+ * slides in.
+ */
+function barShown(canvas: HTMLElement): Promise<void> {
+  return atRest(canvas, '[data-header-bar]', (bar) => !bar.hasAttribute('inert'), "The header bar didn't slide down")
 }
 
 /**
@@ -71,4 +90,34 @@ export const Bar: Story = {
     </>
   ),
   play: ({ canvasElement }) => barShown(canvasElement),
+}
+
+/**
+ * Resolves once the nav's underline in `canvas` is at rest under a link: shown, placed, and with nothing moving.
+ */
+function underlineAtRest(canvas: HTMLElement): Promise<void> {
+  return atRest(
+    canvas,
+    '[data-nav-underline]',
+    (line) => !line.hasAttribute('data-hidden') && !line.hasAttribute('data-still'),
+    "The underline didn't come to rest",
+  )
+}
+
+/**
+ * The header bar with a section of the page in view under it, How it works: its link is the current one, and the
+ * nav's one underline rests under it in cyan.
+ */
+export const BarOnASection: Story = {
+  render: (args) => (
+    <>
+      <div id={revealAfter} />
+      <SiteHeader {...args} />
+      <section id="how-it-works" className="h-screen" />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await barShown(canvasElement)
+    await underlineAtRest(canvasElement)
+  },
 }

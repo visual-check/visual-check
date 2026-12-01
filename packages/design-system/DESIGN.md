@@ -55,6 +55,7 @@ Its brand book, the design system's README (https://claude.ai/artifact/9DqMk3oeC
 
 - Hovers spring: plates spring out on `ease-spring` over `duration-spring`. Presses spring back. Buttons never move.
 - Colours fade on `ease-out` over `duration-fade`: `transition-fade`. `transition-colors` would fade the focus ring too.
+- An underline that moves between links, as the header nav's does, slides on `ease-out` over `duration-slide`, with no overshoot: `transition-slide`.
 - Style hover and press with `hover-state:` and `active-state:`, not `hover:` and `active:`. They also match `.is-hover` and `.is-active`, the forced states.
 - Reduced motion drops it all. `design-system.css` turns transitions and animations off for every element. Put a hover's movement (a nudge, a pop) behind `motion-safe:` so it doesn't jump.
 
