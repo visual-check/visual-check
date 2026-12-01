@@ -95,7 +95,7 @@ export const Links: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-4">
       <Button asChild arrow size="lg">
-        <a href="#top">Get started</a>
+        <a href="#top">Set up visual-check</a>
       </Button>
       <Button asChild variant="accent" size="lg">
         <a href="#top">Try it on your Storybook</a>

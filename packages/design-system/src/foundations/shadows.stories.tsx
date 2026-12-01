@@ -5,7 +5,7 @@ import { TokenSample } from './token-sample'
 const shadows = foundationTokens.shadows()
 
 /**
- * A raised box for each shadow token, with its name, its value in the theme on show and its usage note.
+ * A raised box for each `--shadow-*` token, with its name, its value in the theme on show and its usage note.
  */
 function ShadowSamples() {
   return (
@@ -14,7 +14,9 @@ function ShadowSamples() {
         <TokenSample key={token.name} token={token}>
           <span
             className="block h-control-lg w-24 flex-none rounded-lg bg-raised"
-            style={{ boxShadow: `var(${token.name})` }}
+            style={{
+              boxShadow: `var(${token.name})`, // taste-skill-ignore: the story documents the shadow tokens, at rest.
+            }}
           />
         </TokenSample>
       ))}
@@ -32,6 +34,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * The plates' register shadow and the raised shadow of menus.
+ * `--shadow-register`, the plates out of register, and `--shadow-raised`, which lifts menus.
  */
 export const Default: Story = {}

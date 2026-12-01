@@ -25,16 +25,16 @@ export const Terminal: Story = {
   args: {
     register: true,
     title: 'terminal',
-    copyText: 'npx visual-check init\nnpx visual-check update\nnpx visual-check test',
+    copyText: 'npx @visual-check/cli init\nnpx @visual-check/cli update\nnpx @visual-check/cli test',
     copyLabel: 'Copy the commands',
     children: (
       <>
         <Prompt />
-        {'npx visual-check init\n'}
+        {'npx @visual-check/cli init\n'}
         <Prompt />
-        {'npx visual-check update\n'}
+        {'npx @visual-check/cli update\n'}
         <Prompt />
-        {'npx visual-check test\n'}
+        {'npx @visual-check/cli test\n'}
         <Tone tone="comment">{'  412 passed · '}</Tone>
         <Tone tone="keyword">3 changed</Tone>
         <Tone tone="comment"> · 0 missing</Tone>
