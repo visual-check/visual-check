@@ -1,6 +1,6 @@
 import type { Decorator, Preview } from '@storybook/react-vite'
 import { withPackageManager } from '@visual-check/design-system/storybook/package-manager'
-import { themeGlobalType, withTheme } from '@visual-check/design-system/storybook/theme'
+import { themePreview } from '@visual-check/design-system/storybook/theme'
 import './preview.css'
 import { visualCheck } from './visual-check'
 
@@ -27,9 +27,8 @@ const withHeadScriptMarks: Decorator = (Story) => {
  * light theme at its default width, in the `dark` mode and in the `phone` mode.
  */
 const preview: Preview = {
-  globalTypes: { theme: themeGlobalType },
-  initialGlobals: { theme: 'light' },
-  decorators: [withTheme, withPackageManager, withHeadScriptMarks],
+  ...themePreview,
+  decorators: [...themePreview.decorators, withPackageManager, withHeadScriptMarks],
   parameters: {
     layout: 'fullscreen',
     ...visualCheck({ modes: ['dark', 'phone'] }),

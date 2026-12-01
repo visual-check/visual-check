@@ -6,6 +6,18 @@ import { ThemeProvider } from 'next-themes'
  */
 type Theme = 'light' | 'dark'
 
+/**
+ * The globals a Storybook built on the design system declares, for visual-check's modes: `theme`, which
+ * `themePreview` starts at `light` and puts on `<html>`.
+ * @public
+ */
+export interface Globals {
+  /**
+   * The design system's theme.
+   */
+  theme: Theme
+}
+
 // The rule that holds every transition still while the theme changes, as next-themes' `disableTransitionOnChange`
 // does, so colours switch at once instead of fading.
 const noTransitions = '*,*::before,*::after{transition:none!important}'
@@ -19,11 +31,9 @@ const storageKey = 'visual-check-storybook-theme'
 const inertScript = { type: 'application/json' }
 
 /**
- * The `theme` global's definition for a Storybook's `globalTypes`: light or dark, from the toolbar. Its initial value
- * goes in `initialGlobals` as `theme: 'light'`.
- * @public
+ * The `theme` global's definition for a Storybook's `globalTypes`: light or dark, from the toolbar.
  */
-export const themeGlobalType: NonNullable<Preview['globalTypes']>[string] = {
+const themeGlobalType: NonNullable<Preview['globalTypes']>[string] = {
   description: 'The design system’s theme',
   toolbar: {
     title: 'Theme',
@@ -72,13 +82,30 @@ function applyTheme(theme: Theme) {
 /**
  * A Storybook's global decorator: applies the `theme` global before the story renders, so a story that reads a token's
  * value reads the theme's.
- * @public
  */
-export const withTheme: Decorator = (Story, context) => {
+const withTheme: Decorator = (Story, context) => {
   applyTheme(themeOf(context.globals))
 
   return <Story />
 }
+
+/**
+ * The theme's part of a Storybook's preview: the `theme` global in the toolbar, light at first, and the decorator that
+ * puts it on `<html>`. A preview spreads it and lists its own decorators after `themePreview.decorators`.
+ * @public
+ */
+export const themePreview = {
+  globalTypes: { theme: themeGlobalType },
+  initialGlobals: { theme: 'light' } satisfies Globals,
+  decorators: [withTheme],
+} satisfies Partial<Preview>
+
+/**
+ * visual-check's `dark` mode, for `defineVisualCheck<Globals>()`: it sets the `theme` global, so a story is captured
+ * in the light theme by default and once more in the dark one.
+ * @public
+ */
+export const darkMode: { globals: Globals } = { globals: { theme: 'dark' } }
 
 /**
  * Gives a story next-themes' context, held to the toolbar's `theme` global: the stored choice is cleared, the system

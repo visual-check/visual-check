@@ -1,6 +1,6 @@
 import type { Preview } from '@storybook/react-vite'
 import { withPackageManager } from '../storybook/package-manager'
-import { themeGlobalType, withTheme } from '../storybook/theme'
+import { themePreview } from '../storybook/theme'
 import { visualCheck } from './visual-check'
 import './preview.css'
 
@@ -10,9 +10,8 @@ import './preview.css'
  * the light theme and in the `dark` mode.
  */
 const preview: Preview = {
-  globalTypes: { theme: themeGlobalType },
-  initialGlobals: { theme: 'light' },
-  decorators: [withTheme, withPackageManager],
+  ...themePreview,
+  decorators: [...themePreview.decorators, withPackageManager],
   parameters: {
     layout: 'padded',
     ...visualCheck({ modes: ['dark'] }),
