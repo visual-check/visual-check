@@ -36,17 +36,24 @@ interface CopyButtonProps {
    */
   text: PackageManagerText
   /**
-   * The button's accessible name, such as "Copy the command". It starts with the visible "copy".
+   * The button's accessible name, such as "Copy the command". It starts with the visible "copy". With `look`, it is
+   * the button's text.
    */
   label: string
+  /**
+   * The classes of a button that shows its label, such as a large primary button's, which a server component gives.
+   * Without it, the button is a code block's.
+   */
+  look?: string
 }
 
 /**
  * A code block's copy button (bundle.css › .vc-code__copy): copies `text` (or the reader's package manager's form of
- * it), then says "copied" for a moment, and
- * a polite live region tells screen readers how it went. The only script a code block needs.
+ * it), then says "copied" for a moment, and a polite live region tells screen readers how it went. The only script a
+ * code block needs. With `look` it is a button of that look that shows `label`, then "Copied": both words are stacked
+ * in one cell, the other one hidden, so the button keeps its width.
  */
-export function CopyButton({ text, label }: CopyButtonProps) {
+export function CopyButton({ text, label, look }: CopyButtonProps) {
   const [notice, setNotice] = useState<Notice | null>(null)
 
   useEffect(() => {
@@ -65,16 +72,27 @@ export function CopyButton({ text, label }: CopyButtonProps) {
     setNotice((previous) => ({ result, attempt: (previous?.attempt ?? 0) + 1 }))
   }
 
+  const copied = notice?.result === 'copied'
+
   return (
     <>
-      <button
-        type="button"
-        aria-label={label}
-        onClick={copy}
-        className="cursor-pointer rounded-sm px-code-copy-pad-x py-code-copy-pad-y text-code-muted hover-state:text-code"
-      >
-        {notice?.result === 'copied' ? 'copied' : 'copy'}
-      </button>
+      {look === undefined ? (
+        <button
+          type="button"
+          aria-label={label}
+          onClick={copy}
+          className="cursor-pointer rounded-sm px-code-copy-pad-x py-code-copy-pad-y text-code-muted hover-state:text-code"
+        >
+          {copied ? 'copied' : 'copy'}
+        </button>
+      ) : (
+        <button type="button" onClick={copy} className={look}>
+          <span className="grid justify-items-center">
+            <span className={`col-start-1 row-start-1 ${copied ? 'invisible' : ''}`}>{label}</span>
+            <span className={`col-start-1 row-start-1 ${copied ? '' : 'invisible'}`}>Copied</span>
+          </span>
+        </button>
+      )}
       <span aria-live="polite" className="sr-only">
         {/* A new node for each copy, so a screen reader announces a second copy too. */}
         {notice === null ? null : <span key={notice.attempt}>{announcements[notice.result]}</span>}

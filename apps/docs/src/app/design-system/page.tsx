@@ -1,7 +1,15 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { Button, type ButtonProps, IconButton } from '@/design-system/button'
-import { CodeBlock, CommandBlock, InlineCode, PackageManagerCommand, Prompt, Tone } from '@/design-system/code-block'
+import {
+  CodeBlock,
+  CommandBlock,
+  CommandCopyButton,
+  InlineCode,
+  PackageManagerCommand,
+  Prompt,
+  Tone,
+} from '@/design-system/code-block'
 import {
   ArrowIcon,
   CheckIcon,
@@ -217,6 +225,15 @@ export default function DesignSystemPage() {
             <Tone tone="keyword">2 differs</Tone>
             {' · 11.4s'}
           </CodeBlock>
+        </div>
+        <Caption>command-lg type, no bar, and a copy button beside it</Caption>
+        <div className="flex flex-wrap gap-3">
+          <CommandBlock
+            action="init"
+            typeStyle="command-lg"
+            className="w-full max-w-closing-command md:w-auto md:min-w-closing-command md:flex-1"
+          />
+          <CommandCopyButton action="init" />
         </div>
       </Section>
 

@@ -51,6 +51,10 @@ interface HeroBand extends BandBase {
    * A hero has no figure beside its heading.
    */
   beside?: never
+  /**
+   * The hero isn't the last call.
+   */
+  closing?: never
 }
 
 /**
@@ -86,6 +90,11 @@ interface SectionBand extends BandBase {
    * where F's does.
    */
   narrowTitle?: boolean
+  /**
+   * Makes the band the page's last call, as prototype F's: the heading in the `closing` type style, `h2` on phones so
+   * it keeps to two lines, and the content under it, each centred in the `closing` column, `space-6` apart.
+   */
+  closing?: boolean
 }
 
 /**
@@ -108,7 +117,8 @@ function PressMarks() {
 /**
  * The band's head, `space-12` over the content as in prototype F: an `h2` over the section's blocks, with `beside` a
  * figure next to them and `space-24` over the content, or with `hero` the page's `h1` over a sentence, `space-8` over
- * the content on phones. With no content under it, it has no space under it either.
+ * the content on phones. With no content under it, it has no space under it either. The last call's is its heading
+ * alone, which its column spaces.
  */
 function BandHeading({
   band,
@@ -132,6 +142,14 @@ function BandHeading({
         </h1>
         <p className="mt-6 max-w-measure text-pretty type-h3">{band.lead}</p>
       </div>
+    )
+  }
+
+  if (band.closing) {
+    return (
+      <h2 id={titleId} className="text-balance type-h2 md:type-closing">
+        {band.title}
+      </h2>
     )
   }
 
@@ -178,7 +196,12 @@ function BandHeading({
 export function Band(props: BandProps) {
   const { id, tone, children, marks, hero } = props
   const titleId = `${id}-title`
-  const content = (
+  const content = props.closing ? (
+    <div className="mx-auto grid max-w-closing grid-cols-1 justify-items-center gap-6 text-center">
+      <BandHeading band={props} titleId={titleId} />
+      {children}
+    </div>
+  ) : (
     <>
       <BandHeading band={props} titleId={titleId} />
       {children}

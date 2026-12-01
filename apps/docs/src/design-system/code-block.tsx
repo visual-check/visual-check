@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from 'react'
+import { buttonClasses } from './button'
 import { cn } from './class-names'
 import { CopyButton } from './copy-button'
 import {
@@ -42,7 +43,7 @@ export interface CodeBlockProps {
   copyLabel?: string
   /**
    * The code's type style: `code` unless given, `command` for the install command in the landing page's hero and
-   * `command-lg` for the one in its last call.
+   * `command-lg` for the one in its last call, which sits `space-3` from the block's top and bottom, as prototype F's.
    */
   typeStyle?: keyof typeof typeStyles
   /**
@@ -58,7 +59,7 @@ export interface CodeBlockProps {
 const typeStyles = {
   code: 'type-code',
   command: 'type-command',
-  'command-lg': 'type-command-lg',
+  'command-lg': 'type-command-lg py-3',
 } as const
 
 /**
@@ -224,9 +225,10 @@ export interface CommandBlockProps extends Pick<CodeBlockProps, 'register' | 'ty
    */
   action: CommandAction
   /**
-   * The bar's title, such as "terminal".
+   * The bar's title, such as "terminal". Without it the block has no bar, and so no copy button: put a
+   * `CommandCopyButton` beside it, as the landing page's last call does.
    */
-  title: string
+  title?: string
   /**
    * The copy button's accessible name, "Copy the command" unless given. It starts with the visible "copy".
    */
@@ -240,9 +242,38 @@ export interface CommandBlockProps extends Pick<CodeBlockProps, 'register' | 'ty
  * @public
  */
 export function CommandBlock({ action, title, copyLabel, ...block }: CommandBlockProps) {
+  const command = <PackageManagerCommand prompt action={action} />
+
+  if (title === undefined) {
+    return <CodeBlock {...block}>{command}</CodeBlock>
+  }
+
   return (
     <CodeBlock title={title} copyText={commandsFor(action)} copyLabel={copyLabel ?? 'Copy the command'} {...block}>
-      <PackageManagerCommand prompt action={action} />
+      {command}
     </CodeBlock>
+  )
+}
+
+/**
+ * A large primary button that copies a command in the reader's package manager's form, without the prompt, for beside
+ * a `CommandBlock` without a bar, as in the landing page's last call. It shows "Copy the command", then "Copied", and
+ * keeps its width.
+ * @public
+ */
+export function CommandCopyButton({
+  action,
+}: {
+  /**
+   * The command: `init`, `check` or `update`.
+   */
+  action: CommandAction
+}) {
+  return (
+    <CopyButton
+      text={commandsFor(action)}
+      label="Copy the command"
+      look={buttonClasses({ variant: 'primary', size: 'lg' })}
+    />
   )
 }

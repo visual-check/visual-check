@@ -308,6 +308,17 @@ describe('the prerendered home page', () => {
     expect(textOf(install?.inner ?? '')).toContain('npx @visual-check/cli init')
   })
 
+  it('ends with the comparison, the coding agent, the FAQ, the last call and the footer, which names the licence', () => {
+    const sections = [...html.matchAll(/<section\b[^>]*\sid="([^"]+)"/g)].map(([, id = '']) => id)
+    const footer = elements(html, 'footer')
+
+    expect(sections.slice(-4)).toEqual(['compare', 'agent', 'faq', 'try-it'])
+    expect(html.indexOf('<footer')).toBeGreaterThan(html.indexOf('id="try-it"'))
+    expect(footer.map((element) => textOf(element.inner))).toEqual([
+      expect.stringContaining('visual-check is open source under the MIT licence.'),
+    ])
+  })
+
   // Until the script shows it, the bar is out of the keyboard's and screen readers' way.
   it('renders the header bar hidden', () => {
     const bar = tags(html, 'div').find((div) => 'data-header-bar' in div)

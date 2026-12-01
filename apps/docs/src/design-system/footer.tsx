@@ -11,24 +11,26 @@ const links = [
 ]
 
 /**
- * The site's footer: the logo, links to the docs, GitHub and npm, the licence and the theme toggle, which a keyboard
- * reaches here as well as in the header bar.
+ * The site's footer, as prototype F's: the logo, the licence, links to the docs, GitHub and npm, and the theme toggle,
+ * which a keyboard reaches here as well as in the header bar. On phones the licence takes the room beside the logo,
+ * and the links and the toggle wrap under it.
  * @public
  */
 export function Footer() {
   return (
     <footer className="border-subtle border-t bg-page">
-      <div className={cn(container, 'flex flex-wrap items-center gap-x-8 gap-y-4 py-8')}>
+      <div className={cn(container, 'flex flex-wrap items-center gap-4 py-8')}>
         <a href="/" aria-label="visual-check home" className="flex rounded-sm">
           <Logo size="sm" />
         </a>
+        <p className="grow basis-1/3 text-muted type-small">visual-check is open source under the MIT licence.</p>
         <nav aria-label="Footer">
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 type-ui">
+          <ul className="flex flex-wrap gap-4 type-small">
             {links.map((link) => (
               <li key={link.href}>
                 <a
                   href={link.href}
-                  className="rounded-sm text-muted no-underline transition-fade hover-state:text-primary hover-state:underline"
+                  className="rounded-sm text-muted underline transition-fade hover-state:text-primary"
                 >
                   {link.label}
                 </a>
@@ -36,10 +38,7 @@ export function Footer() {
             ))}
           </ul>
         </nav>
-        <div className="flex items-center gap-4 md:ml-auto">
-          <p className="text-muted type-small">MIT licence</p>
-          <ThemeToggle />
-        </div>
+        <ThemeToggle className="ml-auto" />
       </div>
     </footer>
   )
