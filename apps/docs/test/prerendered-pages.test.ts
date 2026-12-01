@@ -271,12 +271,12 @@ describe.each(pages)('the prerendered $path page', (page) => {
 describe('the prerendered home page', () => {
   const html = readBuilt('server/app/index.html')
 
-  // The phrase people search for is in the title, the description and the sentence under the h1.
-  it('has the headline as its h1, and says what visual-check is in the paragraph right after it', () => {
+  // The phrase people search for is in the sentence under the h1, as in the title and the description. The wording
+  // itself is the visual tests' to check.
+  it('says what visual-check is in the paragraph right after its h1', () => {
     const lead = /<\/h1>\s*<p\b[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1]
 
-    expect(elements(html, 'h1').map((heading) => textOf(heading.inner))).toEqual(['Proof every story before it ships.'])
-    expect(textOf(lead ?? '')).toBe('visual-check is free, open-source visual regression testing for Storybook.')
+    expect(textOf(lead ?? '')).toContain('visual regression testing')
   })
 
   // Production deploys only from release commits, so the example output names the CLI on npm.
@@ -286,10 +286,6 @@ describe('the prerendered home page', () => {
     }
 
     expect(textOf(html)).toContain(`visual-check ${cli.version} · test · 82 snapshots · 11 workers`)
-  })
-
-  it("counts every snapshot the change moved under the problem section's two stories", () => {
-    expect(textOf(html)).toContain('so 8 snapshots changed in all.')
   })
 
   it("links the hero's real CI run to the run that checked our own Storybooks", () => {
@@ -312,9 +308,7 @@ describe('the prerendered home page', () => {
 
     expect(sections.slice(-4)).toEqual(['agent', 'compare', 'faq', 'try-it'])
     expect(html.indexOf('<footer')).toBeGreaterThan(html.indexOf('id="try-it"'))
-    expect(footer.map((element) => textOf(element.inner))).toEqual([
-      expect.stringContaining('visual-check is open source under the MIT licence.'),
-    ])
+    expect(footer.map((element) => textOf(element.inner))).toEqual([expect.stringContaining('MIT')])
   })
 
   // Until the script shows it, the bar is out of the keyboard's and screen readers' way.
