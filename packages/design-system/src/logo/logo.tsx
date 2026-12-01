@@ -1,5 +1,10 @@
 import { cn } from '../class-names/class-names'
 
+// The two versions of the horizontal logo, which the bundler serves from this package: copies of the brand's
+// `assets/logo/` files.
+const lightLogo = new URL('./logo-horizontal.svg', import.meta.url).href
+const darkLogo = new URL('./logo-horizontal-dark.svg', import.meta.url).href
+
 /**
  * One version of the horizontal logo. The width and height attributes are its viewBox, rounded: with the CSS height
  * and `w-auto`, they reserve its box before it loads. It loads lazily, so the browser fetches only the version the
@@ -11,7 +16,7 @@ function LogoImage({
   className,
 }: {
   /**
-   * The SVG's path in `public/`.
+   * The SVG's URL.
    */
   src: string
   /**
@@ -59,8 +64,8 @@ export function Logo({
   // `hidden` after the site's stylesheet, and it would win.
   return (
     <span className={cn('inline-flex', className)}>
-      <LogoImage src="/logo-horizontal.svg" alt={alt} className={cn(height, 'dark:hidden')} />
-      <LogoImage src="/logo-horizontal-dark.svg" alt={alt} className={cn(height, 'not-dark:hidden')} />
+      <LogoImage src={lightLogo} alt={alt} className={cn(height, 'dark:hidden')} />
+      <LogoImage src={darkLogo} alt={alt} className={cn(height, 'not-dark:hidden')} />
     </span>
   )
 }

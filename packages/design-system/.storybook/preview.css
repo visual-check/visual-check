@@ -1,0 +1,7 @@
+/*
+ * The design system's stylesheet, plus the utilities only the stories use: design-system.css leaves the stories and
+ * the foundations out of its sources, so the apps that import it don't ship them.
+ */
+@import "../src/styles/design-system.css";
+@source "../src/**/*.stories.tsx";
+@source "../src/foundations/*";

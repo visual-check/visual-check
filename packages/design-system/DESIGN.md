@@ -7,7 +7,7 @@ Its brand book, the design system's README (https://claude.ai/artifact/9DqMk3oeC
 ## The package
 
 - It is a private workspace package that ships its TypeScript and CSS as they are. An app compiles it: the docs app lists it in `transpilePackages`.
-- Each component has one folder in `src/`, with its tests beside it. Inside the package, import with relative paths, never an app's `@/` alias.
+- Each component has one folder in `src/`, with its tests and stories beside it. Inside the package, import with relative paths, never an app's `@/` alias.
 - `package.json` › `exports` lists one subpath per public file, such as `@visual-check/design-system/button`, and `./styles/*.css` for the stylesheets. An app imports only those. Biome's visibility check doesn't follow a symbol re-exported from an index file, so the package has none: each subpath names the file whose exports are tagged `@public`.
 - Add a subpath to `exports` when an app needs a new file.
 - An app imports `@visual-check/design-system/styles/design-system.css` from its own stylesheet and adds an `@source` for its own `src/`.
@@ -31,12 +31,23 @@ Its brand book, the design system's README (https://claude.ai/artifact/9DqMk3oeC
 ## Components
 
 - Add a shadcn component with `pnpm dlx shadcn add <name>`, run in `packages/design-system/`: this package's `components.json` is the only one, and its aliases resolve through the `paths` in `tsconfig.json`. It writes `src/<name>.tsx`, imports `cn` from the `cn` package and Slot from `radix-ui`, and adds both packages. Move the file into its own folder, import `cn` from `../class-names/class-names` and Slot from `@radix-ui/react-slot` instead, remove the two packages, and undo anything it writes to the stylesheet. Restyle it to the design system's spec before anything uses it.
-- It is done when it looks the same as its design-system preview, in light and in dark. Check a component on the docs site's `/design-system` page: add it there in every variant, size and forced state. The page is never linked and never in the sitemap.
+- It is done when it looks the same as its design-system preview, in light and in dark. Check it in this package's Storybook: its stories show every variant, size and forced state.
 - Components render on the server. A client island holds only behaviour, such as `copy-button.tsx` and `theme-switch.tsx`. A `'use client'` file may hold plain class strings but never imports `cn`, `cva` or Slot, so they never reach the browser: a server component wraps the island to give it its look. Every client file keeps its own `'use client'`.
 - A component the design system lacks is designed there first.
 - A command that differs by package manager comes from `commandFor` in `package-manager.ts`, never typed out: `CommandBlock` for a block, `PackageManagerCommand` inside inline code or a sentence. Every form is in the HTML, and design-system.css shows the one `<html data-pm>` names, npm by default. `PackageManagerTabs`, a radio group that looks like tabs, changes it for the whole page and remembers it; the head script (`packageManagerScript`) restores it before the first paint. A demo scene types a command with `type(target, commandsFor(action))` into a `PackageManagerCommand`.
 - A link that reads as words, such as "See a real CI run", takes `textLink` from `text-link.ts` (bundle.css › .vc-link).
 - The print marks, in `print-marks.tsx`: `CropMarks`, `RegistrationMark`, `ColourBar` and `MarginNote`. The marks are `aria-hidden`, never coloured or animated, and never on docs pages; a margin note's number and caption are real text. `CropMarks` marks the corners of the `relative` box it sits in, so give it the content's width, not the full bleed. Nothing of it covers the content. Their sizes are mapped, phones first: `w-crop-mark-sm md:w-crop-mark`, `right-crop-gap-sm md:right-crop-gap`, `size-reg-mark`, `size-colour-patch`, `pl-note-indent`, `w-note-leader`, `top-note-leader-top`. Their hairlines are `border-t` and `border-l` in the mark's `text-muted`.
+
+## Storybook
+
+- The package's Storybook shows every component and foundation. Run it with `pnpm --filter @visual-check/design-system storybook`, at http://localhost:6007, or build it with `build-storybook` into `storybook-static/`.
+- A component's stories sit beside it in its folder, as `button/button.stories.tsx`, titled `Components/<Component>`. They show each variant and size, and the hover and pressed states forced with `is-hover` and `is-active`.
+- A story imports only its own module and the modules that module may already import, so stories never widen the boundaries in `.fallowrc.json`. A demo that composes several modules goes in the module that owns the composition: the commands under a package-manager picker are CommandBlock stories in `code-block/`, because the code block already imports the package manager.
+- `src/foundations/` is a module that only the Storybook uses: the foundations' stories, titled `Foundations/<Foundation>`, and the helpers they share. They read each token's name and note from tokens.css and its value from the page, so they never repeat a value. No app imports it.
+- The `theme` global, in the toolbar, switches between light and dark. It sets `class="dark"` and `data-theme` on `<html>`, as next-themes does in an app, with no fade. A story that needs next-themes' context, such as the theme toggle's, takes the `withThemeContext` decorator from `theme/with-theme-context.tsx`, which holds next-themes to the global.
+- The `packageManager` parameter picks the package manager whose commands a story shows, npm unless given. Every story starts with it set on `<html data-pm>`.
+- Stories follow the same rules as components: token values only, and copy in natural sentences ([apps/docs/DESIGN.md › Writing](../../apps/docs/DESIGN.md#writing)).
+- `design-system.css` leaves the stories and `src/foundations/` out of its Tailwind sources, so an app never ships a utility only the Storybook uses. The Storybook's `.storybook/preview.css` adds them back.
 
 ## Motion
 

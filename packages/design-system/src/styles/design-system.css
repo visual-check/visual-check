@@ -9,8 +9,10 @@
 @import "./tokens.css" layer(base);
 @import "./shadcn-variables.css" layer(base);
 
-/* The design system's own source: all of src/. */
+/* The design system's own source: all of src/, except the stories and the foundations, which only its Storybook shows. */
 @source "../";
+@source not "../**/*.stories.tsx";
+@source not "../foundations/*";
 /* The `container` constant in container.ts is an identifier, not a class. */
 @source not inline("container");
 

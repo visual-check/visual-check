@@ -70,7 +70,8 @@
         "test-storybooks/storybook-10-html/*.ts",
         "test-storybooks/storybook-10-vue/stories/grid.stories.ts",
         "test-storybooks/storybook-10-angular/stories/grid.stories.ts",
-        "apps/docs/src/docs-source/source/source.ts"
+        "apps/docs/src/docs-source/source/source.ts",
+        "packages/design-system/src/foundations/design-tokens.ts"
       ],
       "linter": {
         "rules": {

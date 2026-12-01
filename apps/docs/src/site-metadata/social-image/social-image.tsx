@@ -16,11 +16,14 @@ export const socialImageSize = { width: 1200, height: 630 }
  * @public
  */
 export async function socialImage(): Promise<ImageResponse> {
-  // The build runs in apps/docs, where pnpm links the design system's package. The file is read by path because
+  // The build runs in apps/docs, where pnpm links the design system's package. The files are read by path because
   // Turbopack (Next 16.4) can't resolve `new URL('./tokens.css', import.meta.url)` in the package: "Module not found".
   const [tokens, logo] = await Promise.all([
     readFile(join(process.cwd(), 'node_modules/@visual-check/design-system/src/styles/tokens.css'), 'utf8'),
-    readFile(join(process.cwd(), 'public/logo-horizontal-dark.svg'), 'base64'),
+    readFile(
+      join(process.cwd(), 'node_modules/@visual-check/design-system/src/logo/logo-horizontal-dark.svg'),
+      'base64',
+    ),
   ])
   const ink = tokenValue(tokens, '--brand-ink')
   const paper = tokenValue(tokens, '--brand-paper')
