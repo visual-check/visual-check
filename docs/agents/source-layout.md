@@ -31,7 +31,9 @@ Review covers the rest.
 
 ## Submodules
 
-- A subfolder is a **submodule** with an interface of its own. Its parent sees only what it tags `@public`, and it can import its parent's untagged exports. Nest only when the submodule hides real behaviour, such as `capture/driver/cdp/`.
+- A subfolder is a **submodule** with an interface of its own. Its parent sees only what it tags `@public`, and it can import its parent's untagged exports. Outside UI code, nest only when the submodule hides real behaviour, such as `capture/driver/cdp/`.
+- UI code in an app or in the design-system package keeps one folder per component. The folder holds the component, its stories, its tests and its CSS module, as in `apps/docs/src/landing/pictures/check-terminal/`. A module with many components groups their folders by role, as `apps/docs/src/landing/` does with `sections/`, `pictures/` and `scenes/`. A folder of component folders holds no loose files beside them.
+- In UI code, a helper that only one component uses lives in that component's folder. Code that several components share lives in a folder named for what it holds, such as `data/` or `pictures/terminal-parts/`.
 - A submodule's `@public` exports are visible to every module allowed to import its parent. To keep them in, give the submodule its own zone, listed before its parent's zone (Fallow uses the first zone that matches): `{ "name": "cli/capture/driver", "patterns": ["packages/cli/src/capture/driver/**"] }`.
 
 ## Adding a module
@@ -52,7 +54,7 @@ Done when `pnpm lint:fallow`, `pnpm lint:biome` and `pnpm test` pass.
 
 ## Tests
 
-- Unit tests sit beside the code as `<file>.test.ts`, or `<file>.test.tsx` for a component. TypeScript fixture builders sit beside the test that uses them. A `<module>/fixtures/` folder holds data files only (JSON, images), because a `.ts` file there would be a submodule.
+- Unit tests sit beside the code as `<file>.test.ts`, or `<file>.test.tsx` for a component. A TypeScript fixture builder sits beside the test that uses it. When tests in several folders share a fixture builder, it gets a folder of its own beside theirs, such as `pictures/picture-stage/`, and tags what they import `@public`. A `<module>/fixtures/` folder holds data files only (JSON, images), because a `.ts` file there would be a submodule.
 - A TypeScript fixture builder is named `<name>.fixture.ts`, or `<name>.fixture.tsx` when it holds JSX, and builds leave it out.
 - Tests of an entry or of the built package live in `<package>/test/` as `*.test.ts`.
 

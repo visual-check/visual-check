@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
-import { source } from '@/docs-source/source'
-import { siteUrl } from '@/site-metadata/site'
+import { source } from '@/docs-source/source/source'
+import { siteUrl } from '@/site-metadata/site/site'
 
 // Every page search engines may index: the home page and every docs page, each last modified when the site was built.
 // A new page joins here, with its expectations in test/prerendered-pages.test.ts.

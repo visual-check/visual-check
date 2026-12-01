@@ -119,7 +119,10 @@ describe('the real tree', () => {
     const read = (path: string) => readFileSync(new URL(path, repoRoot), 'utf8')
 
     expect(
-      findAddressMismatch(read('packages/cli/src/docs-site/docs-url.ts'), read('apps/docs/src/site-metadata/site.ts')),
+      findAddressMismatch(
+        read('packages/cli/src/docs-site/docs-url.ts'),
+        read('apps/docs/src/site-metadata/site/site.ts'),
+      ),
     ).toEqual([])
   })
 })

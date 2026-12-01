@@ -1,5 +1,5 @@
-import { siteTitle } from '@/site-metadata/site'
-import { socialImage, socialImageSize } from '@/site-metadata/social-image'
+import { siteTitle } from '@/site-metadata/site/site'
+import { socialImage, socialImageSize } from '@/site-metadata/social-image/social-image'
 
 // Next also gives this image to the Twitter card.
 export const alt = siteTitle

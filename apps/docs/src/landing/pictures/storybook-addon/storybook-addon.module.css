@@ -1,0 +1,487 @@
+/*
+ * Storybook with the visual-check addon's panel, prototype F's Storybook demo (f.html › .d-sbk, .d-panel*, .d-rows,
+ * .d-row*, .d-view*, .d-seg, .d-fbtn, .d-stage*), in its values: Storybook's chrome in the site's tokens, its dense
+ * type at F's sizes. The end state is the default, so the page is complete at rest. The scene puts the picture in its
+ * start state by clearing `data-shown`, then adds each step's name to it (scenes/storybook-addon/storybook-steps.ts).
+ * Parts are shown and hidden with visibility, and only opacity, transforms and clip paths move, so nothing shifts the
+ * layout while it plays. No rule here sets `visibility: visible`: a part inside a hidden one stays hidden.
+ */
+.storybook {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  min-height: 600px;
+  font-family: var(--font-sans);
+}
+
+/* The sidebar: the search field and the story tree, with the open story marked. */
+.sidebar {
+  padding: 12px 8px;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.search {
+  display: block;
+  margin: 0 4px 12px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  color: var(--text-muted);
+  font: 400 13px / 18px var(--font-sans);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+.tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 400 13px / 18px var(--font-sans);
+}
+
+.tree > li {
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.tree > .group {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.tree > .group:first-child {
+  margin-top: 0;
+}
+
+.tree > .component {
+  padding-left: 16px;
+}
+
+.tree > .story {
+  padding-left: 28px;
+  color: var(--text-muted);
+}
+
+.tree > .current {
+  background: var(--text-primary);
+  color: var(--bg-page);
+}
+
+.main {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+}
+
+/* The canvas: the open story, as the user's app draws it. */
+.canvas {
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #f4f4f5;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.canvasCapture {
+  width: min(232px, 100%);
+  container-type: inline-size;
+}
+
+/* A capture's story in capture pixels: 30em across the frame. */
+.capture {
+  font-size: calc(100cqw / 30);
+  line-height: 1.5;
+}
+
+.capture > .canvasStory {
+  padding: 0;
+}
+
+/* The addon's panel: its tab, the Check and Update buttons with the status, then the rows and the viewer. */
+.panelTabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.panelTabs > span {
+  padding: 10px 8px;
+  font: 600 13px / 18px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.panelTabs > .activeTab {
+  color: var(--text-primary);
+  box-shadow: inset 0 -2px 0 var(--text-cyan);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* A button, pressed while the scene names it in `data-pressed`: a tint and a ring that fade in. */
+.button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font: 600 13px / 18px var(--font-sans);
+}
+
+.button::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px var(--border-subtle);
+  opacity: 0;
+}
+
+.button[data-pressed]::before {
+  opacity: 1;
+}
+
+/*
+ * The status line: every status stacked in one cell, so it keeps the size of the longest, whichever shows. On a narrow
+ * panel the bar wraps it to a line of its own, at every status alike.
+ */
+.status {
+  display: inline-grid;
+  margin-left: 4px;
+  font: 600 13px / 18px var(--font-sans);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.variant {
+  grid-area: 1 / 1;
+}
+
+.variant:not([data-current]) {
+  visibility: hidden;
+}
+
+/* The check's layer and the update's, stacked in one place: the body is as tall as the taller. */
+.body {
+  display: grid;
+  min-height: 404px;
+}
+
+.checkLayer,
+.updateLayer {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.checkLayer {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+}
+
+.rows {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+.checkLayer > .rows {
+  border-right: 1px solid var(--border-subtle);
+}
+
+/* Before the first check. */
+.empty {
+  align-self: start;
+  margin: 8px;
+  padding: 16px;
+  color: var(--text-muted);
+  font: var(--text-small);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font: 600 13px / 18px var(--font-sans);
+}
+
+.selected {
+  background: var(--bg-surface);
+  box-shadow: inset 2px 0 0 var(--text-primary);
+}
+
+.note {
+  grid-column: 1 / -1;
+  font: 500 12px / 16px var(--font-mono);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The image viewer. */
+.viewer {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+}
+
+/* The empty state lies over the rows to come; the viewer beside them. */
+.checkLayer > .empty,
+.checkLayer > .rows {
+  grid-area: 1 / 1;
+}
+
+.checkLayer > .viewer {
+  grid-area: 1 / 2;
+}
+
+.viewerHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.toggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+/* An option of the toggle; the one on is raised, a layer that fades in. */
+.toggle > span {
+  position: relative;
+  isolation: isolate;
+  padding: 4px 10px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  font: 600 13px / 18px var(--font-sans);
+}
+
+.toggle > span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--bg-raised);
+  box-shadow: 0 0 0 1px var(--border-subtle);
+  opacity: 0;
+}
+
+.storybook:not([data-shown~="diff"]) .sliderOption,
+.storybook[data-shown~="diff"] .diffOption {
+  color: var(--text-primary);
+}
+
+.storybook:not([data-shown~="diff"]) .sliderOption::before,
+.storybook[data-shown~="diff"] .diffOption::before {
+  opacity: 1;
+}
+
+.caption {
+  margin: 0;
+  font: 500 12px / 16px var(--font-mono);
+  color: var(--text-muted);
+  white-space: pre;
+}
+
+.caption > b {
+  font-weight: 600;
+}
+
+.baselineWord {
+  color: var(--text-cyan);
+}
+
+.snapshotWord {
+  color: var(--text-magenta);
+}
+
+.message {
+  margin: 0;
+  font: var(--text-small);
+  font-weight: 600;
+  color: var(--change-fg);
+}
+
+/*
+ * The wipe: the baseline in flow, the snapshot over it clipped from the left at `--wipe`, which the scene moves, and
+ * the handle on that line. The visual diff lies over both.
+ */
+.viewerStage {
+  --wipe: 50%;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.frame {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  overflow: hidden;
+  background: #ffffff;
+  container-type: inline-size;
+}
+
+.baselineCapture {
+  position: relative;
+}
+
+.snapshotCapture,
+.diffCapture,
+.diffCapture > * {
+  position: absolute;
+  inset: 0;
+}
+
+.snapshotCapture {
+  clip-path: inset(0 0 0 var(--wipe));
+}
+
+.handle {
+  position: absolute;
+  inset: 0;
+  transform: translateX(var(--wipe));
+  pointer-events: none;
+}
+
+.handle::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  background: #15133c;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+
+.handle::after {
+  content: "‹ ›";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #15133c;
+  color: #f4f2ff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+  font: 700 14px / 1 var(--font-sans);
+  letter-spacing: -1px;
+  white-space: pre;
+  transform: translate(-50%, -50%);
+}
+
+/* The visual diff: the snapshot greyed out under the pixels that differ. */
+.storybook[data-shown~="diff"] :is(.baselineCapture, .handle, .caption) {
+  visibility: hidden;
+}
+
+.storybook[data-shown~="diff"] .snapshotCapture {
+  clip-path: none;
+  opacity: 0.2;
+  filter: grayscale(1);
+}
+
+.storybook:not([data-shown~="diff"]) .diffCapture {
+  visibility: hidden;
+}
+
+/* Start states: each step's part waits until the scene names the step in data-shown. */
+.storybook[data-shown~="checked"] .empty,
+.storybook:not([data-shown~="default"]) .checkLayer [data-mode="default"],
+.storybook:not([data-shown~="dark"]) .checkLayer [data-mode="dark"],
+.storybook:not([data-shown~="mobile"]) .checkLayer [data-mode="mobile"],
+.storybook:not([data-shown~="viewer"]) .viewer,
+.storybook[data-shown~="updated"] .checkLayer,
+.storybook:not([data-shown~="updated"]) .updateLayer {
+  visibility: hidden;
+}
+
+/* design-system.css turns transitions off under reduced motion for every element, but these rules are more specific. */
+@media (prefers-reduced-motion: no-preference) {
+  .button::before,
+  .toggle > span::before {
+    transition: opacity var(--duration-fade) var(--ease-out);
+  }
+}
+
+/*
+ * Phones, as F: no sidebar, a smaller canvas, and the rows on one line each. F stacks the viewer under the check's rows
+ * and the panel grows and shrinks as the scene plays; here the viewer opens over the rows instead, at the canvas's
+ * 200 pixels, so the check's layer is about as tall as the update's and the panel keeps one height with little empty
+ * space at rest.
+ */
+@media (max-width: 640px) {
+  .storybook {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .canvas {
+    padding: 12px;
+  }
+
+  .canvasCapture,
+  .frame {
+    width: 200px;
+  }
+
+  .body {
+    min-height: 0;
+  }
+
+  .checkLayer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .checkLayer > .viewer {
+    grid-area: 1 / 1;
+  }
+
+  .checkLayer > .rows,
+  .updateLayer > .rows {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .storybook[data-shown~="viewer"] .checkLayer > .rows {
+    visibility: hidden;
+  }
+}

@@ -9,14 +9,15 @@ The site is built only from the visual-check design system, the private package 
 - Landing layout: sections `py-18 md:py-24`, a section's columns `gap-16`. Paragraphs run to `max-w-measure`, text beside a demo to `max-w-measure-narrow`, section headings to `max-w-measure-heading`. The hero heading is `max-w-hero-title`, the last call's column `max-w-closing`, its command `min-w-closing-command max-w-closing-command`.
 - The landing page's own type, mapped in the design system's `design-system.css`: `type-hero` for the hero heading, one per page, with a fluid size, so it never steps down. `type-closing` for the last call's heading, which steps down to `h2` on phones so it keeps to two lines: `type-h2 md:type-closing`. `type-figure` for a margin note's number, `type-command` and `type-command-lg` for the install command in the hero and the last call. `type-display` is never on the landing page.
 - Fumadocs' chrome (`src/app/docs/fumadocs.css`) keeps Tailwind's default spacing and type sizes and its own layout widths; every colour, radius, shadow, font and easing there is a token. It maps Fumadocs' diffs (`// [!code ++]`) to the design system's diff tokens.
-- The Open Graph image (`src/site-metadata/social-image.tsx`) is the one place with unitless pixel sizes: Satori needs numbers.
+- The Open Graph image (`src/site-metadata/social-image/social-image.tsx`) is the one place with unitless pixel sizes: Satori needs numbers.
 
 ## Components
 
 - Import across folders through the `@/` alias, as in `@/site-chrome/footer/footer` (`@/scripts/…` is `scripts/`), and within a folder with `./x`. Biome bans `../`. Import the design system by its package name, through a subpath its `exports` lists, as in `@visual-check/design-system/button`.
 - A component the design system could hold, such as a button or a badge, goes there first. A part only this site has stays here.
 - The header and footer are this site's own chrome, not design-system components. They live in `src/site-chrome/`.
-- Tabs that switch panels on the landing page are `TabsIsland` (`tabs-island.tsx`), the WAI-ARIA tabs pattern over panels the server renders: the first shown, the others `hidden`, each with `data-tab-panel`. A link to a panel's id, or a page address that names it, selects its tab. The head script's `<html data-tabs>` keeps one panel showing from the first paint; without JavaScript, or when the island isn't running within 5 seconds, every panel shows and the tabs hide.
+- The landing page's code is grouped by role in `src/landing/`. Each section has a folder in `sections/`, which also holds the parts several sections share: `Band`, the frame every section uses, and `ProductText`. Each picture has a folder in `pictures/`. Each scene has a folder in `scenes/` named after the picture it drives, such as `scenes/check-terminal/` for `pictures/check-terminal/`, beside the scene runtime in `scenes/runtime/`, the stage in `scenes/scene-stage/` and the controls in `scenes/scene-controls/`. The tabs live in `tabs-island/`. The data the sections and pictures show, such as the example runs and the supported versions, lives in `data/`. A component's folder holds the component, its tests and its CSS module.
+- Tabs that switch panels on the landing page are `TabsIsland` (`tabs-island/tabs-island.tsx`), the WAI-ARIA tabs pattern over panels the server renders: the first shown, the others `hidden`, each with `data-tab-panel`. A link to a panel's id, or a page address that names it, selects its tab. The head script's `<html data-tabs>` keeps one panel showing from the first paint; without JavaScript, or when the island isn't running within 5 seconds, every panel shows and the tabs hide.
 - Inline code in a section on the `surface` ground takes `bg-raised`, as prototype F raises it there.
 - The landing page's ornament is the design system's print marks. A `Band` with `marks` gives `CropMarks` the content's width.
 
@@ -26,7 +27,7 @@ The site is built only from the visual-check design system, the private package 
 - Pictures live in `src/landing/pictures/`. They may use literal values copied from prototype F (`landing/f.html` on the `prototype/docs-site` branch): the token check skips that folder, and only that folder.
 - visual-check's own parts inside a picture still use tokens and the design-system components: status badges, code blocks and terminal output, buttons, diff lines.
 - A picture's root carries `data-ui`, the taste-skill's mark for a UI fragment, and real text or an `aria-label`.
-- A picture whose layout or states need more than utilities keeps its CSS in a module beside it, such as `button-plates.module.css`. A scene changes it through data attributes, such as `data-shown`, never through its class names.
+- A picture whose layout or states need more than utilities keeps its CSS in a module beside it, such as `button-plates/button-plates.module.css`. A scene changes it through data attributes, such as `data-shown`, never through its class names.
 - A picture leaves out long output its end state never shows, such as the lines a terminal scrolls past on the way: the scene's chunk carries it in a compact form, adds it while it plays and takes it out at the end.
 - Nothing outside `src/landing/pictures/` imports a value from it.
 
@@ -42,13 +43,13 @@ The site is built only from the visual-check design system, the private package 
 
 - A docs page is an MDX file in `content/docs/` with a `title` and a `description` of 155 characters at most, listed in `content/docs/meta.json`. The sitemap picks it up; add its row to `test/prerendered-pages.test.ts`.
 - Fumadocs' chrome is styled only in `src/app/docs/fumadocs.css`. That sheet loads after the app's `site.css` and repeats plain utilities such as `hidden` and `px-4`, so on a docs page a site component can't undo one with `md:` or `dark:`.
-- Links between the docs and the rest of the site load the page in full: after a client-side navigation fumadocs.css would stay in the page and override the app's `site.css`. The docs' own links do it through `src/docs-source/docs-link.tsx`. On a site page, link into `/docs` with a plain `<a>`, never next/link.
+- Links between the docs and the rest of the site load the page in full: after a client-side navigation fumadocs.css would stay in the page and override the app's `site.css`. The docs' own links do it through `src/docs-source/docs-link/docs-link.tsx`. On a site page, link into `/docs` with a plain `<a>`, never next/link.
 
 ## Deploys
 
 - Production deploys only from release-please's release commit (`vercel.json` › `ignoreCommand`, `scripts/should-deploy.mjs`), when the release PR merges, a few minutes before the npm publish finishes. If the release workflow fails, re-run it, or redeploy the previous production deployment in Vercel.
 - Merging to main never deploys production. To ship between releases, redeploy in Vercel with "Use project's Ignore Build Step" unchecked.
-- Every PR gets a preview, never indexed (`src/site-metadata/indexing.ts`).
+- Every PR gets a preview, never indexed (`src/site-metadata/indexing/indexing.ts`).
 
 ## Motion
 
@@ -56,7 +57,7 @@ The site is built only from the visual-check design system, the private package 
 - Movement answers the reader: a hover, a press, a scroll. Nothing loops or moves on its own, with two exceptions:
   - The landing page's header bar slides down once the hero has scrolled past.
   - A product demo plays once when it first comes into view. It never loops, has pause and replay buttons, and shows its end state under reduced motion and without JavaScript.
-- Build a demo on the scene runtime in `src/landing/scenes/`. Its `SceneStage` holds the end state, rendered on the server at a fixed height, and only server markup: a replay puts the stage's markup back, which would break a client island in it. Its script, `defineScene({ reset, run })`, gets a name in `scene-loaders.ts` and loads only as the stage nears the viewport. Its `SceneControls` sits beside the stage, never around it, so React never re-renders what the script changes. A button elsewhere that plays a chapter, such as a step beside the stage, is server markup with `data-scene-chapter` (the chapter's place) and `aria-controls` listing the stage: the controls wire it up, show it once they run, mark it `aria-current` while its chapter plays or is paused, as they mark their own chapter buttons, and on a press bring the stage and themselves into view and take the focus. While nothing plays, the controls outline the chapter whose end the stage shows with `data-resting`, the last one at rest, never with `aria-current`. A scene can give `settle(stage, chapter)`, which runs after a chapter is shown without motion, such as a terminal scrolled back to the chapter's first line. The head script and the app's `site.css` keep the stage's content hidden until the scene has rewound it, and give up after 5 seconds.
+- Build a demo on the scene runtime in `src/landing/scenes/runtime/`, with its script in a folder of `scenes/` named after its picture. Its `SceneStage` holds the end state, rendered on the server at a fixed height, and only server markup: a replay puts the stage's markup back, which would break a client island in it. Its script, `defineScene({ reset, run })`, gets a name in `runtime/scene-loaders.ts` and loads only as the stage nears the viewport. Its `SceneControls` sits beside the stage, never around it, so React never re-renders what the script changes. A button elsewhere that plays a chapter, such as a step beside the stage, is server markup with `data-scene-chapter` (the chapter's place) and `aria-controls` listing the stage: the controls wire it up, show it once they run, mark it `aria-current` while its chapter plays or is paused, as they mark their own chapter buttons, and on a press bring the stage and themselves into view and take the focus. While nothing plays, the controls outline the chapter whose end the stage shows with `data-resting`, the last one at rest, never with `aria-current`. A scene can give `settle(stage, chapter)`, which runs after a chapter is shown without motion, such as a terminal scrolled back to the chapter's first line. The head script and the app's `site.css` keep the stage's content hidden until the scene has rewound it, and give up after 5 seconds.
 
 ## Accessibility
 

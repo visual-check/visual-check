@@ -21,7 +21,7 @@ export interface CliSideFile {
 const docsHost = 'visual-check.vercel.app'
 // The one file that holds the docs address.
 const docsUrlFile = 'packages/cli/src/docs-site/docs-url.ts'
-const appSiteFile = 'apps/docs/src/site-metadata/site.ts'
+const appSiteFile = 'apps/docs/src/site-metadata/site/site.ts'
 // Where docs links could hide, and which files count there.
 const sourceFolders = [
   { folder: 'packages/cli/src/', matches: (name: string) => /\.tsx?$/.test(name) },

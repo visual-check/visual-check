@@ -4,7 +4,7 @@ import { container } from '@visual-check/design-system/container'
 import { GitHubIcon } from '@visual-check/design-system/icons'
 import { Logo } from '@visual-check/design-system/logo'
 import { ThemeToggle } from '@visual-check/design-system/theme-toggle'
-import { githubUrl } from '@/site-metadata/site'
+import { githubUrl } from '@/site-metadata/site/site'
 import { type PageSection, SiteHeaderBar } from './site-header-bar'
 
 /**

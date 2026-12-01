@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { siteDescription, siteName, siteTitle, siteUrl } from '@/site-metadata/site'
+import { siteDescription, siteName, siteTitle, siteUrl } from '@/site-metadata/site/site'
 
 // Reads what `next build` prerendered and checks each page's head and landmarks. A new page adds its row to `pages`
 // (DESIGN.md › Pages).

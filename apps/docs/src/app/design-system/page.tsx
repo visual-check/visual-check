@@ -26,7 +26,7 @@ import { textLink } from '@visual-check/design-system/text-link'
 import { ThemeToggle } from '@visual-check/design-system/theme-toggle'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
-import { SampleTerminal } from '@/landing/scenes/sample-terminal'
+import { SampleTerminal } from '@/landing/scenes/sample-terminal/sample-terminal'
 
 // A page to check each component against its design-system preview, in light and in dark. Never linked, never in
 // the sitemap, never indexed.
