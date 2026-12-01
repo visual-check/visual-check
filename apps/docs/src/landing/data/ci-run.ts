@@ -1,4 +1,5 @@
-// The CI run the landing page cites: run 45688077793 of visual-check/test-apps' CI workflow, on main, 2026-11-25 (head
+// The CI run the features' "same snapshots on every computer" figure cites; the hero cites a run of our own
+// Storybooks (own-ci-run.ts). Run 45688077793 of visual-check/test-apps' CI workflow, on main, 2026-11-25 (head
 // dfd979a). Its jobs ran visual-check from packages packed from visual-check's main, which print version 0.0.0. It is
 // the last run that checked the same Storybook, sb11, on Linux and on the Windows host: later runs check Windows only
 // inside WSL. The same run checked dnd-kit's five Storybooks (React, plain HTML, Vue, Solid and Svelte) on Linux, in the
@@ -34,10 +35,10 @@ interface CiJob {
 }
 
 /**
- * The run the landing page links to and takes its CI numbers from: sb11's `stories`, each with the baseline Linux CI
- * wrote, checked with 4 workers on Linux and on Windows, and the 110 stories of dnd-kit's five Storybooks in one job.
- * The hero and the features link the run's page, which shows every job passing to a visitor who isn't signed in to
- * GitHub; a job's page shows its log only after signing in.
+ * The run the features take their CI numbers from: sb11's `stories`, each with the baseline Linux CI wrote, checked
+ * with 4 workers on Linux and on Windows, and the 110 stories of dnd-kit's five Storybooks in one job. The features
+ * link the run's page, which shows every job passing to a visitor who isn't signed in to GitHub; a job's page shows its
+ * log only after signing in.
  * @public
  */
 export const ciRun = {

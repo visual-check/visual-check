@@ -288,6 +288,12 @@ describe('the prerendered home page', () => {
     expect(textOf(html)).toContain(`visual-check ${cli.version} · test · 82 snapshots · 11 workers`)
   })
 
+  it("links the hero's real CI run to the run that checked our own Storybooks", () => {
+    const link = elements(html, 'a').find((anchor) => textOf(anchor.inner) === 'See a real CI run')
+
+    expect(link?.attributes.href).toBe('https://github.com/visual-check/visual-check/actions/runs/46734004021')
+  })
+
   it('has the sections the header links to, and the install command it watches', () => {
     const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(([, id = '']) => id)
     const install = elements(html, 'figure').find((figure) => figure.attributes.id === 'install')

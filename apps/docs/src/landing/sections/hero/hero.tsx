@@ -3,8 +3,8 @@ import { CodeBlock, CommandBlock, PackageManagerCommand } from '@visual-check/de
 import { PackageManagerTabs } from '@visual-check/design-system/package-manager-tabs'
 import { textLink } from '@visual-check/design-system/text-link'
 import { buttonChange } from '@/landing/data/button-change'
-import { ciRun } from '@/landing/data/ci-run'
 import { exampleRun } from '@/landing/data/example-run'
+import { ownCiRun } from '@/landing/data/own-ci-run'
 import { ButtonPlates, ButtonPlatesCaption } from '@/landing/pictures/button-plates/button-plates'
 import { RunOutput } from '@/landing/pictures/check-terminal/check-terminal'
 import { heroChapters } from '@/landing/scenes/button-plates/hero-steps'
@@ -109,7 +109,7 @@ export function Hero() {
             <Button asChild arrow variant="accent" size="lg">
               <a href="/docs/getting-started">Get started</a>
             </Button>
-            <a href={ciRun.url} className={textLink}>
+            <a href={ownCiRun.url} className={textLink}>
               See a real CI run
             </a>
           </div>
