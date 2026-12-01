@@ -37,7 +37,7 @@ type Story = StoryObj<typeof meta>
  */
 export const EndState: Story = {
   render: () => (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <AgentStage />
       <SceneControls scene="agent" stage={stage} />
     </div>

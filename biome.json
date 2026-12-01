@@ -71,7 +71,11 @@
         "test-storybooks/storybook-10-vue/stories/grid.stories.ts",
         "test-storybooks/storybook-10-angular/stories/grid.stories.ts",
         "apps/docs/src/docs-source/source/source.ts",
-        "packages/design-system/src/foundations/design-tokens.ts"
+        "apps/docs/visual-check.config.ts",
+        "apps/docs/.storybook/visual-check.ts",
+        "packages/design-system/src/foundations/design-tokens.ts",
+        "packages/design-system/visual-check.config.ts",
+        "packages/design-system/.storybook/visual-check.ts"
       ],
       "linter": {
         "rules": {

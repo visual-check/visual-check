@@ -70,6 +70,7 @@ The site is built only from the visual-check design system, the private package 
 - Pictures take the fixtures the tests use, such as `sampleRun` in `pictures/picture-stage/picture-stage.fixture.ts`. The landing data reads the CLI's version from its package.json while Next builds the site, which a browser can't, so the Storybook loads `.storybook/cli-version.ts` in its place: fixed versions, so a release never changes a story.
 - The app's `site.css` leaves the stories and the fixtures out of its Tailwind sources, so the site never ships a utility only they use. `.storybook/preview.css` adds them back.
 - Stories outside `pictures/` use token values only, as the rest of `src/` does, and their copy follows the writing rules below.
+- visual-check checks this Storybook against the baselines in `.visual-check/baselines/`, written on linux/amd64, the way the design system's is checked. Each story is captured in the light theme at 1280 wide, in the `dark` mode and in the `phone` mode, 390 wide at scale 2 with touch, which `.storybook/visual-check.ts` declares. visual-check waits for a story's play function before it captures, and loads each mode in a fresh page, so a play function runs again at the phone's width. Check its static build, served on port 6008 with `pnpm exec vite preview --outDir storybook-static --host 127.0.0.1 --port 6008` in this app, with `pnpm turbo run visual-check:check --filter @visual-check/docs`.
 
 ## Accessibility
 

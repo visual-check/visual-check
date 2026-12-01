@@ -10,19 +10,22 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * Crop marks at the corners of a box, a registration mark, the colour bar and a margin note, as a hero sets them.
+ * Crop marks at the corners of a box, a registration mark, the colour bar and a margin note, as a hero sets them. The
+ * marks stand outside the box, so it sits inside a page gutter, as a section's content does.
  */
 export const Default: Story = {
   render: () => (
-    <div className="relative grid gap-6 p-6">
-      <CropMarks />
-      <div className="grid grid-cols-3 items-center">
-        <RegistrationMark className="col-start-2 justify-self-center" />
-        <ColourBar className="justify-self-end" />
+    <div className="p-4">
+      <div className="relative grid gap-6 p-6">
+        <CropMarks />
+        <div className="grid grid-cols-3 items-center">
+          <RegistrationMark className="col-start-2 justify-self-center" />
+          <ColourBar className="justify-self-end" />
+        </div>
+        <MarginNote figure="259 of 260">
+          hidden icons caught by counting anti-aliased pixels, against 118 when they're ignored.
+        </MarginNote>
       </div>
-      <MarginNote figure="259 of 260">
-        hidden icons caught by counting anti-aliased pixels, against 118 when they're ignored.
-      </MarginNote>
     </div>
   ),
 }

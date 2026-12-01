@@ -154,6 +154,54 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+  # visual-check on this repo's own design system and docs site Storybooks, against their committed baselines, written
+  # on amd64. Each static build is served on its config's port by `vite preview`, which both packages install: not
+  # `python3 -m http.server`, whose listen backlog of 5 drops connections under parallel workers.
+  own-design-storybooks:
+    name: Own design system and site Storybooks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Browser image
+        uses: ./.github/actions/browser-image
+      - name: Build the Storybooks
+        run: pnpm turbo run build-storybook --filter @visual-check/design-system --filter @visual-check/docs
+      - name: Serve the Storybooks
+        run: |
+          pnpm --dir packages/design-system exec vite preview --outDir storybook-static --host 127.0.0.1 --port 6007 --strictPort &
+          pnpm --dir apps/docs exec vite preview --outDir storybook-static --host 127.0.0.1 --port 6008 --strictPort &
+          for port in 6007 6008; do
+            curl -fsS --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null "http://127.0.0.1:$port/index.json"
+          done
+      - name: Design system check
+        env:
+          TEST_STORYBOOK_IMAGE: visual-check-chromium:ci
+        run: pnpm turbo run visual-check:check --filter @visual-check/design-system
+      - name: Docs site check
+        if: ${{ !cancelled() }}
+        env:
+          TEST_STORYBOOK_IMAGE: visual-check-chromium:ci
+        run: pnpm turbo run visual-check:check --filter @visual-check/docs
+      - name: Upload the reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-check-report-${{ github.job }}
+          path: |
+            packages/design-system/.visual-check/report/
+            apps/docs/.visual-check/report/
+          if-no-files-found: ignore
+          retention-days: 3
+
   # init under each package manager, with the packages packed and served from a local registry. On a tiny Storybook:
   # `init --yes`, install, one `update` without `CI` and one `test`, then a second `init` that changes nothing. On a
   # monorepo with two Storybooks on one port: `init --yes` writes one root config and warns, then install; no Storybook

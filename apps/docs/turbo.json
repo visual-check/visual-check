@@ -15,6 +15,30 @@
     "test:site": {
       "dependsOn": ["build"],
       "outputs": []
+    },
+    "visual-check:check": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "passThroughEnv": [
+        "TEST_STORYBOOK_IMAGE",
+        "VISUAL_CHECK_CACHE_DIR",
+        "HTTPS_PROXY",
+        "https_proxy",
+        "NO_PROXY",
+        "no_proxy"
+      ]
+    },
+    "visual-check:update": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "passThroughEnv": [
+        "TEST_STORYBOOK_IMAGE",
+        "VISUAL_CHECK_CACHE_DIR",
+        "HTTPS_PROXY",
+        "https_proxy",
+        "NO_PROXY",
+        "no_proxy"
+      ]
     }
   }
 }

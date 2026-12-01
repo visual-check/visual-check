@@ -5,5 +5,5 @@
     "plugins": [],
     "types": ["node", "vite/client"]
   },
-  "include": ["main.ts", "preview.tsx", "cli-version.ts"]
+  "include": ["main.ts", "preview.tsx", "visual-check.ts", "cli-version.ts"]
 }

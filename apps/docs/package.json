@@ -11,7 +11,9 @@
     "storybook": "storybook dev -p 6008 --no-open",
     "test:site": "vitest run --config vitest.site.config.ts",
     "test:type": "next typegen && tsc --noEmit && tsc --noEmit -p .storybook",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "visual-check:check": "visual-check test",
+    "visual-check:update": "visual-check update"
   },
   "dependencies": {
     "@fumadocs/base-ui": "16.19.3",
@@ -31,6 +33,9 @@
     "@types/node": "22.20.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@visual-check/chromium": "workspace:*",
+    "@visual-check/cli": "workspace:*",
+    "@visual-check/storybook": "workspace:*",
     "@visual-check/typescript-config": "workspace:*",
     "happy-dom": "21.0.4",
     "storybook": "10.6.7",

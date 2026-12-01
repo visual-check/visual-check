@@ -12,7 +12,9 @@
     "test-storybooks/storybook-11-vue/visual-check.config.ts",
     "test-storybooks/storybook-9-angular/visual-check.config.ts",
     "test-storybooks/storybook-10-angular/visual-check.config.ts",
-    "test-storybooks/storybook-11-angular/visual-check.config.ts"
+    "test-storybooks/storybook-11-angular/visual-check.config.ts",
+    "packages/design-system/visual-check.config.ts",
+    "apps/docs/visual-check.config.ts"
   ],
   "ignorePatterns": ["test-storybooks/storybook-10-react/static/**", "test-storybooks/setup/fixtures/**"],
   "workspaces": {
@@ -320,6 +322,8 @@
         "apps/docs/.storybook/preview.tsx",
         "apps/docs/.storybook/preview.css",
         "apps/docs/.storybook/cli-version.ts",
+        "apps/docs/.storybook/visual-check.ts",
+        "apps/docs/visual-check.config.ts",
         "apps/docs/src/app/**",
         "apps/docs/scripts/should-deploy.mjs",
         "apps/docs/test/*.test.ts",
@@ -331,6 +335,8 @@
         "packages/design-system/.storybook/main.ts",
         "packages/design-system/.storybook/preview.tsx",
         "packages/design-system/.storybook/preview.css",
+        "packages/design-system/.storybook/visual-check.ts",
+        "packages/design-system/visual-check.config.ts",
         "packages/design-system/storybook/package-manager.tsx",
         "packages/design-system/storybook/theme.tsx",
         "packages/design-system/storybook/vite.ts",

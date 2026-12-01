@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node", "vite/client"]
   },
-  "include": ["main.ts", "preview.tsx", "../storybook"]
+  "include": ["main.ts", "preview.tsx", "visual-check.ts", "../storybook"]
 }
