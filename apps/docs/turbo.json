@@ -4,6 +4,14 @@
   "tasks": {
     "build": {
       "env": ["VERCEL_ENV"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.stories.tsx",
+        "!**/*.fixture.{ts,tsx}",
+        "!.storybook/**",
+        "!.visual-check/**",
+        "!visual-check.config.ts"
+      ],
       "outputs": [".next/**", "!.next/cache/**"]
     },
     "build-storybook": {
