@@ -16,9 +16,9 @@ interface BandBase {
    */
   tone: 'page' | 'surface'
   /**
-   * The section's heading, in sentence case.
+   * The section's heading, in sentence case: text, or text with a part that mustn't break, such as visual-check's name.
    */
-  title: string
+  title: ReactNode
   /**
    * The section's content, below the heading.
    */

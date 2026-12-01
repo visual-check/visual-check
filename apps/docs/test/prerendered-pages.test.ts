@@ -304,7 +304,7 @@ describe('the prerendered home page', () => {
     const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(([, id = '']) => id)
     const install = elements(html, 'figure').find((figure) => figure.attributes.id === 'install')
 
-    expect(ids).toEqual(expect.arrayContaining(['problem', 'how-it-works', 'agent', 'faq', 'install']))
+    expect(ids).toEqual(expect.arrayContaining(['problem', 'how-it-works', 'compare', 'agent', 'faq', 'install']))
     expect(textOf(install?.inner ?? '')).toContain('npx @visual-check/cli init')
   })
 

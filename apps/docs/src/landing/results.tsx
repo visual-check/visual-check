@@ -10,6 +10,8 @@ import type { SceneName } from '@/landing/scenes/scene-loaders'
 import { SceneStage } from '@/landing/scenes/scene-stage'
 import { Band } from './band'
 import { exampleRun } from './example-run'
+import { ProductText } from './product-text'
+import { tabLook } from './tab-look'
 import { TabsIsland } from './tabs-island'
 
 const sectionId = 'results'
@@ -199,7 +201,7 @@ export function Results() {
       title="See the results where you work"
       intro={
         <p className="max-w-measure text-pretty type-body-lg">
-          These demos are rebuilt in HTML from the text visual-check really prints.
+          <ProductText text="These demos are rebuilt in HTML from the text visual-check really prints." />
         </p>
       }
     >
@@ -210,12 +212,7 @@ export function Results() {
 
           return { id: tab, panel, name: demo.name, detail: demo.detail }
         })}
-        looks={{
-          list: 'mb-6 grid scroll-mt-6 grid-cols-2 gap-2 md:grid-cols-3',
-          tab: 'relative grid cursor-pointer content-start gap-1 overflow-hidden rounded-md px-3 py-button-pad-y text-left text-primary transition-fade after:absolute after:inset-x-0 after:bottom-0 after:h-underline-strong after:bg-text-primary after:opacity-0 hover-state:bg-raised aria-selected:bg-raised aria-selected:after:opacity-100 md:px-4 md:py-3',
-          name: 'type-nav-link',
-          detail: 'text-muted type-small',
-        }}
+        looks={{ list: 'mb-6 grid scroll-mt-6 grid-cols-2 gap-2 md:grid-cols-3', ...tabLook }}
       />
       <div className="grid grid-cols-1 gap-12">
         {all.map((demo, index) => (

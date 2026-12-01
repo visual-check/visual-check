@@ -113,7 +113,8 @@ export function SiteHeaderBar({ revealAfter, sections, logo, actions }: SiteHead
     >
       <div className={`${container} flex h-header items-center gap-4 lg:gap-6`}>
         {logo}
-        <nav aria-label="On this page" className="-ml-2 hidden min-w-0 gap-1 md:flex">
+        {/* From `lg`: narrower, the landing page's links run into the actions. */}
+        <nav aria-label="On this page" className="-ml-2 hidden min-w-0 gap-1 lg:flex">
           {sections.map((section) => (
             <a
               key={section.id}
