@@ -16,18 +16,15 @@ const corners = [
 
 /**
  * Crop marks (bundle.css › .vc-crop): four corner marks just outside the trim of a landing section's content. Put it
- * inside a `relative` box as wide as the content, not the full bleed: it covers that box and marks its corners.
- * Decorative.
+ * inside a `relative` box as wide as the content, not the full bleed: it marks that box's corners. Each mark is a point
+ * at its corner, its arms drawn around it, and nothing covers the content, so no audit or pointer finds a mark over
+ * the text. Decorative.
  * @public
  */
 export function CropMarks() {
-  return (
-    <span aria-hidden="true" className="pointer-events-none absolute inset-0">
-      {corners.map((corner) => (
-        <span key={corner} className={cn(crop, corner)} />
-      ))}
-    </span>
-  )
+  return corners.map((corner) => (
+    <span key={corner} aria-hidden="true" className={cn('pointer-events-none', crop, corner)} />
+  ))
 }
 
 /**

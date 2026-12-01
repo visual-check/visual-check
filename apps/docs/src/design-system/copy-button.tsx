@@ -1,11 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { copyText } from './copy-text'
 import type { PackageManagerText } from './package-manager'
 
 // How long the outcome of a copy shows.
 const noticeForMs = 2000
+
+const subscribeToNothing = () => () => {}
 
 const announcements = {
   copied: 'Copied',
@@ -51,10 +53,18 @@ interface CopyButtonProps {
  * A code block's copy button (bundle.css › .vc-code__copy): copies `text` (or the reader's package manager's form of
  * it), then says "copied" for a moment, and a polite live region tells screen readers how it went. The only script a
  * code block needs. With `look` it is a button of that look that shows `label`, then "Copied": both words are stacked
- * in one cell, the other one hidden, so the button keeps its width.
+ * in one cell, the other one hidden, so the button keeps its width. It stays hidden, in place, until the page hydrates:
+ * before that it would look operable and do nothing.
  */
 export function CopyButton({ text, label, look }: CopyButtonProps) {
   const [notice, setNotice] = useState<Notice | null>(null)
+  // False on the server and while the page hydrates, so the first render matches the HTML.
+  const hydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  )
+  const hidden = hydrated ? '' : ' invisible'
 
   useEffect(() => {
     if (notice === null) {
@@ -81,12 +91,12 @@ export function CopyButton({ text, label, look }: CopyButtonProps) {
           type="button"
           aria-label={label}
           onClick={copy}
-          className="cursor-pointer rounded-sm px-code-copy-pad-x py-code-copy-pad-y text-code-muted hover-state:text-code"
+          className={`cursor-pointer rounded-sm px-code-copy-pad-x py-code-copy-pad-y text-code-muted hover-state:text-code${hidden}`}
         >
           {copied ? 'copied' : 'copy'}
         </button>
       ) : (
-        <button type="button" onClick={copy} className={look}>
+        <button type="button" onClick={copy} className={`${look}${hidden}`}>
           <span className="grid justify-items-center">
             <span className={`col-start-1 row-start-1 ${copied ? 'invisible' : ''}`}>{label}</span>
             <span className={`col-start-1 row-start-1 ${copied ? '' : 'invisible'}`}>Copied</span>

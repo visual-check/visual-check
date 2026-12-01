@@ -206,19 +206,12 @@ export function TabsIsland({ label, tabs, looks }: TabsIslandProps) {
           id={tab.id}
           aria-controls={tab.panel}
           aria-selected={index === selected}
-          aria-labelledby={`${tab.id}-name`}
-          aria-describedby={`${tab.id}-detail`}
           tabIndex={index === selected ? 0 : -1}
           className={looks.tab}
           onClick={() => setSelection({ index, reveal: null })}
         >
           {/* The space keeps the name and the line under it apart in the text; the grid stacks them. */}
-          <span id={`${tab.id}-name`} className={looks.name}>
-            {tab.name}
-          </span>{' '}
-          <span id={`${tab.id}-detail`} className={looks.detail}>
-            {tab.detail}
-          </span>
+          <span className={looks.name}>{tab.name}</span> <span className={looks.detail}>{tab.detail}</span>
         </button>
       ))}
     </div>

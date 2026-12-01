@@ -400,7 +400,7 @@
  * Demo scenes (src/landing/scenes/). A stage is server-rendered in its end state. Unless the reader asked for reduced
  * motion, the head script sets data-motion="play" on <html>, and a stage's content stays hidden in place until its
  * scene claims the stage, in its start state or, when it won't play, its end state. Without JavaScript, or when the
- * runtime isn't ready within 3 seconds, the attribute is gone and the end state shows. Outside the layers, like the
+ * runtime isn't ready within 5 seconds, the attribute is gone and the end state shows. Outside the layers, like the
  * rule above, so no utility shows the content early.
  */
 html[data-motion="play"] [data-scene-stage]:not([data-scene-claimed]) > * {
@@ -418,7 +418,7 @@ html[data-motion="play"] [data-scene-stage]:not([data-scene-claimed]) > * {
 /*
  * Tab panels (src/landing/tabs-island.tsx). The server renders the first panel shown and the others `hidden`. The head
  * script sets data-tabs="wait" on <html> before the first paint, and the island sets "ready" once it runs. Without the
- * attribute, as without JavaScript or when the island isn't ready within 3 seconds, every panel shows and the tabs
+ * attribute, as without JavaScript or when the island isn't ready within 5 seconds, every panel shows and the tabs
  * hide. Tailwind's base layer hides [hidden] with !important; this rule, important in the same layer, outranks it by
  * specificity.
  */

@@ -32,6 +32,16 @@ interface SectionEntry {
 }
 
 /**
+ * The reveal observer's `rootMargin`: the area under a bar `header` tall, running far below the fold. An element below
+ * the fold is in that area, as it is under the bar too, so a jump from there to past it, such as the End key or a link
+ * lower down, takes it out of the area and shows the bar. Ten viewports down is far more than the hero's install
+ * command can ever be below one.
+ */
+export function revealRootMargin(header: string): string {
+  return `-${header} 0% 1000% 0%`
+}
+
+/**
  * Says whether the watched element has scrolled above the bar: out of the area under it and above it. One still
  * below the fold is out of that area too, so it doesn't count.
  */

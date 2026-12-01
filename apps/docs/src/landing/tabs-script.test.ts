@@ -31,15 +31,15 @@ describe('tabsScript', () => {
 
     expect(attributes.get('data-tabs')).toBe('wait')
     root.setAttribute('data-tabs', 'ready')
-    vi.advanceTimersByTime(3000)
+    vi.advanceTimersByTime(5000)
 
     expect(attributes.get('data-tabs')).toBe('ready')
   })
 
-  it('removes the mark after 3 seconds without the island, so every panel shows', () => {
+  it('removes the mark after 5 seconds without the island, so every panel shows', () => {
     const { attributes } = runHeadScript()
 
-    vi.advanceTimersByTime(2999)
+    vi.advanceTimersByTime(4999)
     expect(attributes.get('data-tabs')).toBe('wait')
     vi.advanceTimersByTime(1)
 

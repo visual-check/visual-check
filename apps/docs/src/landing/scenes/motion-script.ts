@@ -35,4 +35,4 @@ function markMotion(
  * The inline script for the root layout's `<head>`: it runs before the first paint. See `markMotion`.
  * @public
  */
-export const motionScript = `(${markMotion.toString()})(document.documentElement, matchMedia('(prefers-reduced-motion: reduce)').matches, 3000, setTimeout)`
+export const motionScript = `(${markMotion.toString()})(document.documentElement, matchMedia('(prefers-reduced-motion: reduce)').matches, 5000, setTimeout)`

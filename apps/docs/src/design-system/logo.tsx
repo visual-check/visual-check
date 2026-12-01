@@ -2,7 +2,8 @@ import { cn } from './class-names'
 
 /**
  * One version of the horizontal logo. The width and height attributes are its viewBox, rounded: with the CSS height
- * and `w-auto`, they reserve its box before it loads.
+ * and `w-auto`, they reserve its box before it loads. It loads lazily, so the browser fetches only the version the
+ * theme shows, and React adds no preload for either ahead of the stylesheets: the logo is never the largest paint.
  */
 function LogoImage({
   src,
@@ -24,7 +25,7 @@ function LogoImage({
 }) {
   return (
     // biome-ignore lint/performance/noImgElement: an SVG needs no resizing, and next/image would ship client code.
-    <img src={src} alt={alt} width={374} height={64} className={cn('w-auto', className)} />
+    <img src={src} alt={alt} width={374} height={64} loading="lazy" className={cn('w-auto', className)} />
   )
 }
 

@@ -27,4 +27,4 @@ function markTabs(root: TabsRoot, giveUpAfterMs: number, schedule: (callback: ()
  * The inline script for the root layout's `<head>`: it runs before the first paint. See `markTabs`.
  * @public
  */
-export const tabsScript = `(${markTabs.toString()})(document.documentElement, 3000, setTimeout)`
+export const tabsScript = `(${markTabs.toString()})(document.documentElement, 5000, setTimeout)`

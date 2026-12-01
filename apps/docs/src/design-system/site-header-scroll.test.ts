@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { hasScrolledAbove, inViewAfter, lastInView } from './site-header-scroll'
+import { hasScrolledAbove, inViewAfter, lastInView, revealRootMargin } from './site-header-scroll'
+
+describe('revealRootMargin', () => {
+  it('starts the area under the bar and runs it far below the fold, so an element below the fold is in it', () => {
+    expect(revealRootMargin('var(--size-header)')).toBe('-var(--size-header) 0% 1000% 0%')
+  })
+})
 
 describe('hasScrolledAbove', () => {
   const underTheBar = { top: 48 }

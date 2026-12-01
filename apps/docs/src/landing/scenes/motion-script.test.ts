@@ -32,15 +32,15 @@ describe('motionScript', () => {
 
     expect(attributes.get('data-motion')).toBe('play')
     root.setAttribute('data-scenes', 'ready')
-    vi.advanceTimersByTime(3000)
+    vi.advanceTimersByTime(5000)
 
     expect(attributes.get('data-motion')).toBe('play')
   })
 
-  it('removes the mark after 3 seconds without the runtime, so the end states show', () => {
+  it('removes the mark after 5 seconds without the runtime, so the end states show', () => {
     const { attributes } = runHeadScript(false)
 
-    vi.advanceTimersByTime(2999)
+    vi.advanceTimersByTime(4999)
     expect(attributes.get('data-motion')).toBe('play')
     vi.advanceTimersByTime(1)
 
@@ -50,7 +50,7 @@ describe('motionScript', () => {
   it('leaves the page alone under reduced motion', () => {
     const { attributes } = runHeadScript(true)
 
-    vi.advanceTimersByTime(3000)
+    vi.advanceTimersByTime(5000)
 
     expect(attributes.size).toBe(0)
   })

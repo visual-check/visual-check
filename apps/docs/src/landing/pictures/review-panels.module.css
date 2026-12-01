@@ -2,7 +2,8 @@
  * The problem section's two panels, in prototype F's values (f.html › .d-diffcode, .d-found, .d-thumb, .d-tb). Code
  * review's diff is set in its own mono type. A story's snapshot shows the user's app: its content keeps the app's own
  * colours in both site themes, its outline follows the theme, and the marks visual-check draws on what changed are
- * brand magenta.
+ * brand magenta. The marks are shapes, never text: their parts keep the text only to take its size, in transparent
+ * ink, so no magenta lettering sits on the thumbnail at a contrast too low to read.
  */
 
 /*
@@ -142,7 +143,7 @@
 
 .marks .dialogAction {
   background: transparent;
-  color: var(--brand-magenta);
+  color: transparent;
   box-shadow:
     calc(var(--u) * -2) 0 0 var(--brand-magenta),
     calc(var(--u) * 2) 0 0 var(--brand-magenta);

@@ -1,8 +1,8 @@
 'use client'
 
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { container } from './container'
-import { hasScrolledAbove, inViewAfter, lastInView } from './site-header-scroll'
+import { hasScrolledAbove, inViewAfter, lastInView, revealRootMargin } from './site-header-scroll'
 
 /**
  * A section of the page the header bar links to.
@@ -38,6 +38,11 @@ interface SiteHeaderBarProps {
    * The bar's actions after the links, rendered on the server.
    */
   actions: ReactNode
+  /**
+   * The id of the element that takes the focus when the bar hides with the focus in it, such as the top row's logo
+   * link, so the focus never stays in an inert bar.
+   */
+  focusOnHide: string
 }
 
 /**
@@ -50,12 +55,14 @@ function headerHeight(): string {
 
 /**
  * The header bar's behaviour (bundle.css › .vc-header__bar): it slides down once `revealAfter` has scrolled above it,
- * and back up when that comes back. While hidden it is inert and out of the accessibility tree, so a keyboard never
- * reaches it. Its link to the section in view gets `aria-current`. Two observers, nothing on scroll.
+ * however the page got there, and back up when that comes back. While hidden it is inert and out of the accessibility
+ * tree, so a keyboard never reaches it; when it hides with the focus in it, `focusOnHide` takes the focus first. Its
+ * link to the section in view gets `aria-current`. Two observers, nothing on scroll.
  */
-export function SiteHeaderBar({ revealAfter, sections, logo, actions }: SiteHeaderBarProps) {
+export function SiteHeaderBar({ revealAfter, sections, logo, actions, focusOnHide }: SiteHeaderBarProps) {
   const [shown, setShown] = useState(false)
   const [current, setCurrent] = useState<string | null>(null)
+  const bar = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const target = document.getElementById(revealAfter)
@@ -64,22 +71,31 @@ export function SiteHeaderBar({ revealAfter, sections, logo, actions }: SiteHead
       return
     }
 
-    // The area under the bar: the element has gone once it has left that area upwards.
+    // The area under the bar and below the fold: the element has gone once it has left that area upwards.
     const observer = new IntersectionObserver(
       (entries) => {
         const latest = entries.at(-1)
 
-        if (latest !== undefined) {
-          setShown(hasScrolledAbove(latest))
+        if (latest === undefined) {
+          return
         }
+
+        const show = hasScrolledAbove(latest)
+
+        // Before the bar turns inert, which would drop the focus to the page's start.
+        if (!show && bar.current?.contains(document.activeElement)) {
+          document.getElementById(focusOnHide)?.focus({ preventScroll: true })
+        }
+
+        setShown(show)
       },
-      { rootMargin: `-${headerHeight()} 0% 0% 0%` },
+      { rootMargin: revealRootMargin(headerHeight()) },
     )
 
     observer.observe(target)
 
     return () => observer.disconnect()
-  }, [revealAfter])
+  }, [revealAfter, focusOnHide])
 
   useEffect(() => {
     const sectionIds = sections.map((section) => section.id)
@@ -106,6 +122,7 @@ export function SiteHeaderBar({ revealAfter, sections, logo, actions }: SiteHead
 
   return (
     <div
+      ref={bar}
       data-header-bar
       inert={!shown}
       aria-hidden={shown ? undefined : true}
