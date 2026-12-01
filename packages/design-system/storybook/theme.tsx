@@ -1,0 +1,108 @@
+import type { Decorator, Preview } from '@storybook/react-vite'
+import { ThemeProvider } from 'next-themes'
+
+/**
+ * The themes the `theme` global switches between.
+ */
+type Theme = 'light' | 'dark'
+
+// The rule that holds every transition still while the theme changes, as next-themes' `disableTransitionOnChange`
+// does, so colours switch at once instead of fading.
+const noTransitions = '*,*::before,*::after{transition:none!important}'
+
+// Where these stories' next-themes keeps its theme. It is cleared before each render, so no choice carries over.
+const storageKey = 'visual-check-storybook-theme'
+
+/**
+ * The `theme` global's definition for a Storybook's `globalTypes`: light or dark, from the toolbar. Its initial value
+ * goes in `initialGlobals` as `theme: 'light'`.
+ * @public
+ */
+export const themeGlobalType: NonNullable<Preview['globalTypes']>[string] = {
+  description: 'The design system’s theme',
+  toolbar: {
+    title: 'Theme',
+    icon: 'mirror',
+    items: [
+      { value: 'light', title: 'Light', icon: 'sun' },
+      { value: 'dark', title: 'Dark', icon: 'moon' },
+    ],
+    dynamicTitle: true,
+  },
+}
+
+/**
+ * The theme the `theme` global names, light unless it says dark.
+ */
+function themeOf(globals: Record<string, unknown>): Theme {
+  return globals.theme === 'dark' ? 'dark' : 'light'
+}
+
+/**
+ * Puts the theme on `<html>` the way next-themes does in an app: `class="dark"` for Tailwind's `dark:` variant,
+ * `data-theme` for tokens.css and `color-scheme` for the browser's own controls. The body takes the page ground from
+ * design-system.css, so the canvas around the story is the theme's page too. A change of theme switches every colour
+ * at once, without the fades.
+ */
+function applyTheme(theme: Theme) {
+  const root = document.documentElement
+
+  if (root.dataset.theme === theme) {
+    return
+  }
+
+  const style = document.createElement('style')
+
+  style.textContent = noTransitions
+  document.head.append(style)
+  root.classList.toggle('dark', theme === 'dark')
+  root.classList.toggle('light', theme === 'light')
+  root.dataset.theme = theme
+  root.style.colorScheme = theme
+  // Reading a computed style applies the new colours while the transitions are off.
+  window.getComputedStyle(document.body)
+  setTimeout(() => style.remove(), 1)
+}
+
+/**
+ * A Storybook's global decorator: applies the `theme` global before the story renders, so a story that reads a token's
+ * value reads the theme's.
+ * @public
+ */
+export const withTheme: Decorator = (Story, context) => {
+  applyTheme(themeOf(context.globals))
+
+  return <Story />
+}
+
+/**
+ * Gives a story next-themes' context, held to the toolbar's `theme` global: the stored choice is cleared, the system
+ * preference is ignored and the global is the default and forced theme, so `resolvedTheme` is the global. A new
+ * provider mounts for each theme. A press of the toggle sets the provider's theme, so `resolvedTheme` and the toggle's
+ * name flip, while `forcedTheme` keeps `<html>` on the global's theme; the flip lasts until the global changes. The
+ * toolbar switches the theme.
+ * @public
+ */
+export const withThemeContext: Decorator = (Story, context) => {
+  const theme = themeOf(context.globals)
+
+  try {
+    localStorage.removeItem(storageKey)
+  } catch {
+    // Without storage, next-themes falls back to the default theme anyway.
+  }
+
+  return (
+    <ThemeProvider
+      key={theme}
+      attribute={['class', 'data-theme']}
+      enableSystem={false}
+      defaultTheme={theme}
+      forcedTheme={theme}
+      storageKey={storageKey}
+      disableTransitionOnChange
+    >
+      <Story />
+    </ThemeProvider>
+  )
+}

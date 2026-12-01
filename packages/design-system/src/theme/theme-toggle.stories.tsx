@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { withThemeContext } from '../../storybook/theme'
 import { ThemeToggle } from './theme-toggle'
-import { withThemeContext } from './with-theme-context'
 
 const meta = {
   title: 'Components/ThemeToggle',

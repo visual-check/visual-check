@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { withThemeContext } from '../../storybook/theme'
 import { ThemeSwitch } from './theme-switch'
-import { withThemeContext } from './with-theme-context'
 
 const meta = {
   title: 'Components/ThemeSwitch',

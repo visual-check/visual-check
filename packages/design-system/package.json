@@ -22,6 +22,9 @@
     "./text-link": "./src/text-link/text-link.ts",
     "./theme-provider": "./src/theme/theme-provider.tsx",
     "./theme-toggle": "./src/theme/theme-toggle.tsx",
+    "./storybook/package-manager": "./storybook/package-manager.tsx",
+    "./storybook/theme": "./storybook/theme.tsx",
+    "./storybook/vite": "./storybook/vite.ts",
     "./styles/*.css": "./src/styles/*.css"
   },
   "scripts": {
@@ -37,10 +40,24 @@
     "tailwind-merge": "3.7.0"
   },
   "peerDependencies": {
+    "@storybook/react-vite": "^10.6.7",
+    "@tailwindcss/vite": "^4.3.5",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.3.8"
+  },
+  "peerDependenciesMeta": {
+    "@storybook/react-vite": {
+      "optional": true
+    },
+    "@tailwindcss/vite": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@storybook/react-vite": "10.6.7",

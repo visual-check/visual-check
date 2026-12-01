@@ -6,6 +6,12 @@
       "env": ["VERCEL_ENV"],
       "outputs": [".next/**", "!.next/cache/**"]
     },
+    "build-storybook": {
+      "dependsOn": ["^build"],
+      "env": ["DESIGN_SYSTEM_STORYBOOK_URL"],
+      "inputs": [".storybook/**", "src/**", "package.json", "tsconfig.json"],
+      "outputs": ["storybook-static/**"]
+    },
     "test:site": {
       "dependsOn": ["build"],
       "outputs": []

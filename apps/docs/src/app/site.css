@@ -4,8 +4,13 @@
  */
 @import "@visual-check/design-system/styles/design-system.css";
 
-/* The design system's stylesheet scans its own source; this adds the site's. */
+/*
+ * The design system's stylesheet scans its own source; this adds the site's, except the stories and the fixtures,
+ * which only the tests and the Storybook use. The Storybook's .storybook/preview.css adds them back.
+ */
 @source "../";
+@source not "../**/*.stories.tsx";
+@source not "../**/*.fixture.{ts,tsx}";
 
 @layer base {
   /* The landing page's header bar covers the top of the page, so anchors and focused elements scroll to below it. */
