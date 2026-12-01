@@ -17,7 +17,6 @@ export const sceneLoaders = {
   'pull-request': () => import('@/landing/scenes/pull-request-page/pull-request-scene'),
   'first-run': () => import('@/landing/scenes/first-run-terminal/first-run-scene'),
   agent: () => import('@/landing/scenes/agent-chat/agent-scene'),
-  'sample-terminal': () => import('@/landing/scenes/sample-terminal/sample-scene'),
 } satisfies Record<string, SceneLoader>
 
 /**

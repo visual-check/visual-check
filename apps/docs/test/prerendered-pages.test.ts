@@ -75,16 +75,6 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
-    path: '/design-system',
-    file: 'design-system.html',
-    title: `Design system · ${siteName}`,
-    description: siteDescription,
-    canonical: `${siteUrl}/design-system`,
-    indexed: false,
-    jsonLdTypes: [],
-    skipTarget: 'main',
-  },
-  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,
