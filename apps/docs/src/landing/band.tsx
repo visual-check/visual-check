@@ -81,6 +81,11 @@ interface SectionBand extends BandBase {
    * F's agent section, where the figure is the section's whole content.
    */
   besideFirst?: boolean
+  /**
+   * Keeps the heading to five twelfths of the row from `lg`, the first column of prototype F's FAQ head, so it breaks
+   * where F's does.
+   */
+  narrowTitle?: boolean
 }
 
 /**
@@ -131,7 +136,10 @@ function BandHeading({
   }
 
   const heading = (
-    <h2 id={titleId} className="max-w-measure-heading text-balance type-h2 md:type-h1">
+    <h2
+      id={titleId}
+      className={cn('max-w-measure-heading text-balance type-h2 md:type-h1', band.narrowTitle && 'lg:w-5/12')}
+    >
       {band.title}
     </h2>
   )

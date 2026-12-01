@@ -1,8 +1,18 @@
-import { Fragment } from 'react'
-import { InlineCode } from '@/design-system/code-block'
+import { InlineCode, PackageManagerCommand } from '@/design-system/code-block'
+import { type CommandAction, commandFor } from '@/design-system/package-manager'
+import { textLink } from '@/design-system/text-link'
 import { faqPageJsonLd } from '@/site-metadata/json-ld'
 import { JsonLdScript } from '@/site-metadata/json-ld-script'
 import { Band } from './band'
+import { listText } from './compared-facts'
+import { macRun } from './mac-run'
+import { ProductText } from './product-text'
+import { supportedStorybooks } from './storybook-versions'
+
+/**
+ * A run of an answer's text: words, code, a command in the reader's package manager, or a link within the page.
+ */
+type Part = string | { code: string } | { command: CommandAction } | { link: string; href: string }
 
 /**
  * One question and its answer.
@@ -13,128 +23,243 @@ interface Question {
    */
   question: string
   /**
-   * The answer, one or two short sentences. Code goes between backticks: the page sets it as inline code, the JSON-LD
-   * as plain text, so the sentence must read well either way.
+   * The answer's paragraphs, each a list of parts.
    */
-  answer: string
+  answer: readonly (readonly Part[])[]
 }
 
-const questions: Question[] = [
+/**
+ * Code inside an answer.
+ */
+function code(text: string): Part {
+  return { code: text }
+}
+
+/**
+ * A command inside an answer, in the reader's package manager.
+ */
+function command(action: CommandAction): Part {
+  return { command: action }
+}
+
+/**
+ * A link to another part of the page inside an answer.
+ */
+function link(text: string, href: string): Part {
+  return { link: text, href }
+}
+
+/**
+ * A time from the Mac run in seconds, as the answer words it: with one decimal under ten seconds, whole from ten.
+ */
+function seconds(value: number): string {
+  return value < 10 ? value.toFixed(1) : String(Math.round(value))
+}
+
+/**
+ * The questions people ask before they run `init`, in prototype F's order, with the owner's answers. Each fact is
+ * checked against the CLI: `host` downloads the same Chrome for Testing build and runs it without Docker, with each
+ * OS's own fonts (PRD 05, ADR 0008); the platform is one value for local runs and CI alike (`define-config.ts`);
+ * `update` stops when `CI` is set (`update-baselines.ts`); one retry, flaky snapshots never fail the run (PRD 06);
+ * the addon's peer range is Storybook 10. The Mac's numbers come from `mac-run.ts`.
+ */
+const questions: readonly Question[] = [
   {
     question: 'Do I need Docker?',
-    answer:
-      "Yes, by default. It makes pixels match on every machine. Without Docker, set `platform: 'host'`, and baselines match only on the same OS.",
+    answer: [
+      [
+        "By default, yes. Docker keeps the browser and its fonts identical on every machine. If you can't use Docker, set ",
+        code("platform: 'host'"),
+        ' to run the same browser directly on your machine; baselines then only match on the same operating system.',
+      ],
+    ],
   },
   {
-    question: 'Is it slow on an Apple silicon Mac?',
-    answer:
-      'A little: the default `linux/amd64` image runs emulated. The `linux/arm64` platform is faster, and the default tolerance covers its small pixel differences.',
+    question: 'Which platform should I choose on an Apple silicon Mac?',
+    answer: [
+      [
+        'There are three platforms. ',
+        code('linux/amd64'),
+        `, the default, renders exactly like a standard Linux CI runner, so your baselines match CI. On an Apple silicon Mac, Docker emulates it, which makes local runs slower. In our tests on an M4 Pro, checking ${macRun.passed} stories took ${seconds(macRun.amd64)} seconds and writing their baselines took ${seconds(macRun.amd64Update)} seconds.`,
+      ],
+      [
+        code('linux/arm64'),
+        ` runs natively and took ${seconds(macRun.arm64)} and ${seconds(macRun.arm64Update)} seconds. Its pixels can differ very slightly from amd64, but all ${macRun.passed} stories still passed against amd64 baselines with the default tolerance. Your config sets one platform for your machine and CI alike, so choose it when your CI runs on arm64 too.`,
+      ],
+      [
+        code('host'),
+        ' runs the browser directly on your Mac and needs no Docker, but baselines then only match on the same operating system.',
+      ],
+    ],
   },
   {
     question: 'Will it be flaky?',
-    answer:
-      'Snapshots wait for fonts and images, and catch animations at their end. A snapshot that passes on a retry is listed as flaky, but never fails the run.',
+    answer: [
+      [
+        'It waits for fonts and images before each snapshot and captures animations at their last frame (looping ones at their first). A snapshot that differs is retried once, and one that differs only sometimes is reported as flaky instead of failing the run.',
+      ],
+    ],
   },
   {
     question: 'Who writes the baselines?',
-    answer: 'You run `update`. It refuses to run in CI.',
+    answer: [
+      [
+        'You do, by running ',
+        command('update'),
+        " and committing the PNG files. CI can't write them, because ",
+        code('update'),
+        ' stops with an error when the ',
+        code('CI'),
+        ' environment variable is set.',
+      ],
+    ],
   },
   {
-    question: 'What does it support?',
-    answer: 'Storybook 9.1, 10 and 11, on any CI that runs Docker. GitHub Actions has a ready-made Action.',
+    question: 'Which Storybooks and CIs?',
+    answer: [
+      [
+        `Storybook ${listText(supportedStorybooks)}; the Storybook addon needs 10. There's a GitHub Action, and the CLI runs in any CI that has Docker.`,
+      ],
+    ],
+  },
+  {
+    question: 'What does it cost?',
+    answer: [
+      ['Nothing. visual-check is MIT-licensed and runs on your machine and your CI, with no service or account.'],
+    ],
+  },
+  {
+    question: 'Coming from Loki, Lost Pixel or the Storybook test-runner?',
+    answer: [
+      [
+        'The comparison above has the steps for moving from ',
+        link('Lost Pixel', '#compare-lost-pixel'),
+        ' and from ',
+        link('Loki', '#compare-loki'),
+        '. For the Storybook test-runner, run ',
+        code('init'),
+        ' beside it, and once the new baselines are saved, remove its image snapshots.',
+      ],
+    ],
   },
 ]
 
 /**
- * One run of an answer's text: plain, or code. Its key is where it starts in the answer.
+ * A part of a paragraph, keyed by where it starts in the paragraph's text.
  */
-interface AnswerPart {
+interface KeyedPart {
   /**
-   * Where the part starts in the answer, unique within it.
+   * Where the part starts in the paragraph's text, unique within it.
    */
   key: number
   /**
-   * The part's text, without backticks.
+   * The part.
    */
-  text: string
-  /**
-   * Whether it was between backticks.
-   */
-  code: boolean
+  part: Part
 }
 
 /**
- * Splits an answer at its backticks: every other part is code.
+ * A paragraph's parts, each with its key.
  */
-function answerParts(answer: string): AnswerPart[] {
-  const parts: AnswerPart[] = []
+function keyedParts(paragraph: readonly Part[]): KeyedPart[] {
   let start = 0
 
-  for (const [position, text] of answer.split('`').entries()) {
-    parts.push({ key: start, text, code: position % 2 === 1 })
-    start += text.length + 1
-  }
+  return paragraph.map((part) => {
+    const key = start
 
-  return parts
+    start += textOf(part).length
+
+    return { key, part }
+  })
 }
 
 /**
- * An answer as the page shows it, its code as inline code.
+ * A part as plain text, for the JSON-LD: a command in npm's form, the default the page shows.
  */
-function Answer({
-  answer,
+function textOf(part: Part): string {
+  if (typeof part === 'string') {
+    return part
+  }
+
+  if ('code' in part) {
+    return part.code
+  }
+
+  if ('command' in part) {
+    return commandFor('npm', part.command)
+  }
+
+  return part.link
+}
+
+/**
+ * An answer as plain text: its paragraphs, a space apart.
+ */
+function answerText(answer: Question['answer']): string {
+  return answer.map((paragraph) => paragraph.map(textOf).join('')).join(' ')
+}
+
+/**
+ * A part as the page shows it: code as inline code, raised off the section's `surface` ground, a command in every
+ * package manager's form, a link as a text link.
+ */
+function AnswerPart({
+  part,
 }: {
   /**
-   * The answer, with code between backticks.
+   * The part.
    */
-  answer: string
+  part: Part
 }) {
+  if (typeof part === 'string') {
+    return <ProductText text={part} />
+  }
+
+  if ('code' in part) {
+    return <InlineCode className="bg-raised">{part.code}</InlineCode>
+  }
+
+  if ('command' in part) {
+    return (
+      <InlineCode className="whitespace-nowrap bg-raised">
+        <PackageManagerCommand action={part.command} />
+      </InlineCode>
+    )
+  }
+
   return (
-    <p className="pb-6 text-muted type-body-lg">
-      {answerParts(answer).map((part) =>
-        part.code ? (
-          <InlineCode key={part.key}>{part.text}</InlineCode>
-        ) : (
-          <Fragment key={part.key}>{part.text}</Fragment>
-        ),
-      )}
-    </p>
+    <a href={part.href} className={textLink}>
+      {part.link}
+    </a>
   )
 }
 
 /**
- * The questions people ask before they run `init`, as disclosures a keyboard opens with Enter or Space, and as
- * `FAQPage` JSON-LD from the same data.
+ * The questions people ask before they run `init`, prototype F's FAQ: every answer shown, two columns from `md`, and
+ * crop marks at the corners, with `FAQPage` JSON-LD from the same data.
  * @public
  */
 export function Faq() {
   return (
-    <Band id="faq" tone="surface" title="FAQ">
-      <div className="border-subtle border-b lg:w-2/3">
+    <Band marks narrowTitle id="faq" tone="surface" title="Questions before you run init">
+      <dl className="grid grid-cols-1 gap-x-16 gap-y-8 md:grid-cols-2">
         {questions.map(({ question, answer }) => (
-          <details key={question} className="group border-subtle border-t">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 type-h3 details-marker:hidden">
-              {question}
-              <span aria-hidden="true" className="text-muted group-open:hidden">
-                +
-              </span>
-              <span aria-hidden="true" className="hidden text-muted group-open:inline">
-                −
-              </span>
-            </summary>
-            <Answer answer={answer} />
-          </details>
+          <div key={question} className="grid content-start gap-2">
+            <dt className="type-h3">{question}</dt>
+            <dd className="grid max-w-measure gap-3 text-pretty type-body">
+              {answer.map((paragraph) => (
+                <p key={paragraph.map(textOf).join('')}>
+                  {keyedParts(paragraph).map(({ key, part }) => (
+                    <AnswerPart key={key} part={part} />
+                  ))}
+                </p>
+              ))}
+            </dd>
+          </div>
         ))}
-      </div>
+      </dl>
       <JsonLdScript
-        data={faqPageJsonLd(
-          questions.map(({ question, answer }) => ({
-            question,
-            answer: answerParts(answer)
-              .map((part) => part.text)
-              .join(''),
-          })),
-        )}
+        data={faqPageJsonLd(questions.map(({ question, answer }) => ({ question, answer: answerText(answer) })))}
       />
     </Band>
   )
