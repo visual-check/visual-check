@@ -1,0 +1,85 @@
+{
+  "name": "@visual-check/design-system",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    "./button": "./src/button/button.tsx",
+    "./class-names": "./src/class-names/class-names.ts",
+    "./code-block": "./src/code-block/code-block.tsx",
+    "./container": "./src/container/container.ts",
+    "./font-urls": "./src/styles/font-urls.ts",
+    "./icons": "./src/icons/icons.tsx",
+    "./logo": "./src/logo/logo.tsx",
+    "./logo/*.svg": "./src/logo/*.svg",
+    "./package-manager": "./src/package-manager/package-manager.ts",
+    "./package-manager-script": "./src/package-manager/package-manager-script.ts",
+    "./package-manager-tabs": "./src/package-manager/package-manager-tabs.tsx",
+    "./print-marks": "./src/print-marks/print-marks.tsx",
+    "./status-badge": "./src/status-badge/status-badge.tsx",
+    "./text-link": "./src/text-link/text-link.ts",
+    "./theme-provider": "./src/theme/theme-provider.tsx",
+    "./theme-toggle": "./src/theme/theme-toggle.tsx",
+    "./storybook/package-manager": "./storybook/package-manager.tsx",
+    "./storybook/theme": "./storybook/theme.tsx",
+    "./storybook/vite": "./storybook/vite.ts",
+    "./styles/*.css": "./src/styles/*.css"
+  },
+  "scripts": {
+    "build-storybook": "storybook build -o storybook-static --quiet",
+    "storybook": "storybook dev -p 6007 --no-open",
+    "test:type": "tsc --noEmit && tsc --noEmit -p .storybook",
+    "test:unit": "vitest run",
+    "visual-check:test": "node node_modules/@visual-check/cli/dist/bin.js test",
+    "visual-check:update": "node node_modules/@visual-check/cli/dist/bin.js update"
+  },
+  "dependencies": {
+    "@radix-ui/react-slot": "1.5.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "tailwind-merge": "3.7.0"
+  },
+  "peerDependencies": {
+    "@storybook/react-vite": "^10.6.7",
+    "@tailwindcss/vite": "^4.3.5",
+    "next-themes": "^0.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.3.8"
+  },
+  "peerDependenciesMeta": {
+    "@storybook/react-vite": {
+      "optional": true
+    },
+    "@tailwindcss/vite": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "10.6.7",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@visual-check/chromium": "workspace:*",
+    "@visual-check/cli": "workspace:*",
+    "@visual-check/storybook": "workspace:*",
+    "@visual-check/storybook-addon": "workspace:*",
+    "@visual-check/typescript-config": "workspace:*",
+    "next-themes": "0.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "storybook": "10.6.7",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  }
+}

@@ -3,7 +3,7 @@ import { relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /**
- * A file under a package's `src/` folder.
+ * A file under a package's or an app's `src/` folder.
  *
  * @public
  */
@@ -63,6 +63,26 @@ export interface FallowBoundaries {
 }
 
 /**
+ * The workspace folder that holds deployed sites.
+ */
+const appsFolder = 'apps'
+
+/**
+ * The folders that hold workspace packages: libraries in `packages/`, deployed sites in `apps/`.
+ */
+const workspaceFolders = ['packages', appsFolder]
+
+/**
+ * The folder in an app's `src/` that holds Next.js route entries rather than a module.
+ */
+const appRouteFolder = 'app'
+
+/**
+ * Matches the top-level module folder of a package or an app: its workspace folder, package folder and module.
+ */
+const moduleFolderPattern = new RegExp(`^(${workspaceFolders.join('|')})/([^/]+)/src/([^/]+)/`)
+
+/**
  * Folder names that say nothing about the domain.
  */
 const catchAllFolderNames = new Set([
@@ -101,16 +121,23 @@ const fallowSuppressionPattern = new RegExp(
 )
 
 /**
- * Reads every file under each package's `src/` folder, recursively, whatever its extension.
+ * Reads every file under each package's and each app's `src/` folder, recursively, whatever its extension.
  *
  * @public
  */
 export function readSourceFiles(root: URL): SourceFile[] {
-  const packagesDirectory = new URL('packages/', root)
+  return workspaceFolders.flatMap((workspaceFolder) => readWorkspaceSourceFiles(root, workspaceFolder))
+}
+
+/**
+ * Reads every file under the `src/` folder of each package in one workspace folder, such as `packages/`.
+ */
+function readWorkspaceSourceFiles(root: URL, workspaceFolder: string): SourceFile[] {
+  const workspaceDirectory = new URL(`${workspaceFolder}/`, root)
   const files: SourceFile[] = []
 
-  for (const packageEntry of readdirSync(packagesDirectory, { withFileTypes: true })) {
-    const sourceDirectory = new URL(`${packageEntry.name}/src/`, packagesDirectory)
+  for (const packageEntry of readdirSync(workspaceDirectory, { withFileTypes: true })) {
+    const sourceDirectory = new URL(`${packageEntry.name}/src/`, workspaceDirectory)
 
     if (!packageEntry.isDirectory() || !existsSync(sourceDirectory)) {
       continue
@@ -123,8 +150,8 @@ export function readSourceFiles(root: URL): SourceFile[] {
         const pathInSource = relative(sourcePath, `${entry.parentPath}${sep}${entry.name}`).split(sep).join('/')
 
         files.push({
-          path: `packages/${packageEntry.name}/src/${pathInSource}`,
-          content: readFileSync(new URL(`${packageEntry.name}/src/${pathInSource}`, packagesDirectory), 'utf8'),
+          path: `${workspaceFolder}/${packageEntry.name}/src/${pathInSource}`,
+          content: readFileSync(new URL(`${packageEntry.name}/src/${pathInSource}`, workspaceDirectory), 'utf8'),
         })
       }
     }
@@ -161,32 +188,33 @@ export function findSourceLayoutProblems(files: readonly SourceFile[], boundarie
 }
 
 /**
- * Lists the top-level module folders of every package that no zone is named for.
+ * Lists the top-level module folders of every package and app that no zone is named for. An app's `src/app/`
+ * holds Next.js route entries, not a module, so it needs no zone.
  */
 function findModulesWithoutZone(files: readonly SourceFile[], boundaries: FallowBoundaries): string[] {
   const zoneNames = new Set(boundaries.zones.map((zone) => zone.name))
-  const modules = new Set<string>()
+  const moduleFolders = new Map<string, string>()
 
   for (const file of files) {
-    const match = /^packages\/([^/]+)\/src\/([^/]+)\//.exec(file.path)
+    const match = moduleFolderPattern.exec(file.path)
 
-    if (match) {
-      modules.add(`${match[1]}/${match[2]}`)
+    if (match && !(match[1] === appsFolder && match[3] === appRouteFolder)) {
+      moduleFolders.set(`${match[2]}/${match[3]}`, match[0])
     }
   }
 
-  return [...modules]
-    .filter((moduleName) => !zoneNames.has(moduleName))
-    .map((moduleName) => {
-      const [packageName, moduleFolder] = moduleName.split('/')
-
-      return `packages/${packageName}/src/${moduleFolder}/ is a module with no zone: add zone "${moduleName}" with pattern "packages/${packageName}/src/${moduleFolder}/**" to .fallowrc.json boundaries`
-    })
+  return [...moduleFolders]
+    .filter(([moduleName]) => !zoneNames.has(moduleName))
+    .map(
+      ([moduleName, folder]) =>
+        `${folder} is a module with no zone: add zone "${moduleName}" with pattern "${folder}**" to .fallowrc.json boundaries`,
+    )
 }
 
 /**
  * Lists the zones whose name is not `<package>/<path>`, whose pattern is not exactly that folder, or whose folder
- * holds no files.
+ * holds no files. The folder is in `packages/` or `apps/`: the one where the package's files are, else the one the
+ * pattern names, else `packages/`.
  */
 function findMalformedZones(files: readonly SourceFile[], boundaries: FallowBoundaries): string[] {
   const problems: string[] = []
@@ -199,7 +227,14 @@ function findMalformedZones(files: readonly SourceFile[], boundaries: FallowBoun
       continue
     }
 
-    const folder = `packages/${zone.name.slice(0, separatorIndex)}/src/${zone.name.slice(separatorIndex + 1)}/`
+    const packageFolder = zone.name.slice(0, separatorIndex)
+    const workspaceFolder =
+      workspaceFolders.find((candidate) =>
+        files.some((file) => file.path.startsWith(`${candidate}/${packageFolder}/src/`)),
+      ) ??
+      workspaceFolders.find((candidate) => zone.patterns[0]?.startsWith(`${candidate}/`)) ??
+      'packages'
+    const folder = `${workspaceFolder}/${packageFolder}/src/${zone.name.slice(separatorIndex + 1)}/`
     const expectedPatterns = [`${folder}**`]
 
     if (zone.patterns.length !== 1 || zone.patterns[0] !== expectedPatterns[0]) {

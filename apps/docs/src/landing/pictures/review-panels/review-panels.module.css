@@ -1,0 +1,65 @@
+/*
+ * The problem section's two panels, in prototype F's values (f.html › .d-diffcode, .d-found, .d-thumb, .d-tb). Code
+ * review's diff is set in its own mono type. A story's thumbnail is its real visual diff from the run's report, an
+ * image of the user's app: it keeps its own white ground in both site themes, and its outline follows the theme.
+ */
+
+/*
+ * A panel's three rows: the header, the content and the footer. Side by side in a grid, panels share the rows, so
+ * their footers line up; without subgrid, each panel's content row takes the room its footer leaves.
+ */
+.panel {
+  grid-template-rows: auto 1fr auto;
+}
+
+@supports (grid-template-rows: subgrid) {
+  .panel {
+    grid-template-rows: subgrid;
+  }
+}
+
+/* Code review's diff: line numbers in a 4ch gutter. */
+.diff {
+  font: 400 14px / 24px var(--font-mono);
+}
+
+.lineNumber {
+  display: inline-block;
+  width: 4ch;
+}
+
+/* A changed story: its snapshot, then its id and status. */
+.story {
+  grid-template-columns: 148px minmax(0, 1fr);
+}
+
+/* A thumbnail: the visual diff, whole, in F's 148 × 100 box, which shrinks on a phone. */
+.snapshot {
+  position: relative;
+  height: 100px;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  overflow: hidden;
+  container-type: inline-size;
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+.snapshot > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  object-fit: contain;
+}
+
+/* Phones, below the site's 768px breakpoint: a smaller thumbnail. */
+@media (max-width: 767px) {
+  .story {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .snapshot {
+    height: 72px;
+  }
+}

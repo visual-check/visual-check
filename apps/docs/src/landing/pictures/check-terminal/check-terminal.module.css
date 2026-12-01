@@ -1,0 +1,49 @@
+/*
+ * The terminal demo (f.html › .d-term), inside the design system's code block. The screen is `--rows` lines tall, a
+ * line being the code type's line height (`1lh`), so the stage keeps its height while the lines print, and as wide as
+ * its longest line, so the code block scrolls sideways over all of it.
+ *
+ * The session's box is the screen's, and its `--lines` lines sit at its bottom and run up out of it, as a terminal
+ * shows them once the run has ended. While the scene plays, it moves the session down by transform to the line it has
+ * printed last, so no box the reader sees moves. Lines the scene hasn't printed yet are hidden in place.
+ */
+.screen {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  height: calc(var(--rows) * 1lh);
+  overflow: hidden;
+}
+
+.session {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  transition: transform var(--duration-fade) var(--ease-out);
+}
+
+.session > * {
+  flex: none;
+}
+
+.session > [data-pending] {
+  visibility: hidden;
+}
+
+/*
+ * The live reporter's spinner line. It prints under the first line, and each failure prints above it, so it sits a
+ * line lower per failure (`--printed`, which the scene sets): the command and the first line are the session's first
+ * two, and the session's top is `--lines - --rows` lines above the screen's. At rest it is gone, as when the run ends.
+ */
+.spinner {
+  position: absolute;
+  top: calc((var(--rows) - var(--lines) + 2 + var(--printed, 0)) * 1lh);
+  left: 0;
+  display: block;
+}
+
+.spinner:not([data-spinning]) {
+  visibility: hidden;
+}

@@ -18,7 +18,7 @@ One Next.js app in this repo holds the landing page and the docs. It's built las
 ## Design system
 
 - The site is built on the [visual-check design system](https://claude.ai/artifact/9DqMk3oeC9YBTBFYTE8218), with Tailwind CSS and shadcn/ui. Its README is the brand book: colours in a light and a dark theme, type, spacing, radii, the register shadow, motion and the components.
-- The design system is the source of truth. A change starts there, and its `tokens.css` and fonts are copied into the app unchanged.
+- The design system is the source of truth. A change starts there, and its `tokens.css` and fonts are copied unchanged into `packages/design-system/src/styles/`, the private package `@visual-check/design-system` that the app imports.
 - Tokens are the only source of values. Tailwind's default scales are off, and shadcn's and Fumadocs' variables point at the tokens. No arbitrary Tailwind values, colour literals or raw lengths in components or pages; a missing value becomes a token in the design system first.
 - Every shadcn component is restyled to its design-system spec before it's used, and is done when it looks the same as its preview in both themes. A component the system doesn't have is designed there first.
 - A `DESIGN.md` in the app holds the rules for adding a component or a page, and the root `AGENTS.md` links to it.

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/design-system.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "rtl": false,
+  "aliases": {
+    "components": "@visual-check/design-system",
+    "ui": "@visual-check/design-system",
+    "utils": "@visual-check/design-system/class-names",
+    "lib": "@visual-check/design-system",
+    "hooks": "@visual-check/design-system"
+  },
+  "registries": {}
+}

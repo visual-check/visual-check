@@ -1,7 +1,8 @@
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   cleanUpScripts,
   fakeCliCommand,
@@ -25,6 +26,21 @@ afterEach(cleanUpScripts)
  * Whether the tests run on Windows, where a signal can't be sent to the script.
  */
 const windows = process.platform === 'win32'
+
+// On Windows the fake CLI finds its keeper with PowerShell's `Get-CimInstance` (`keeperPidOf` in fake-cli.mjs). The
+// first such query on a fresh runner starts PowerShell and the WMI service cold, and once took longer than a test's
+// 15 s wait for the CLI to capture; later ones take about a second. One query here pays that cost before any test waits.
+beforeAll(() => {
+  if (windows) {
+    spawnSync(
+      'powershell.exe',
+      ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${process.pid}").ParentProcessId`],
+      {
+        windowsHide: true,
+      },
+    )
+  }
+}, 120_000)
 
 /**
  * The env vars that point the fake CLI at the install's calls file, plus `env`.

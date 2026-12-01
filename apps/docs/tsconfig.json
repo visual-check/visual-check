@@ -10,9 +10,23 @@
     "declarationMap": false,
     "sourceMap": false,
     "allowJs": true,
+    "checkJs": true,
     "incremental": true,
-    "plugins": [{ "name": "next" }]
+    "plugins": [{ "name": "next" }],
+    "paths": {
+      "@/*": ["./src/*"],
+      "collections/*": ["./.source/*"]
+    }
   },
-  "include": ["next-env.d.ts", "next.config.ts", "src", ".next/types/**/*.ts"],
+  "include": [
+    "next-env.d.ts",
+    "next.config.ts",
+    "source.config.ts",
+    "vitest.config.ts",
+    "vitest.site.config.ts",
+    "src",
+    "test",
+    ".next/types/**/*.ts"
+  ],
   "exclude": ["node_modules"]
 }

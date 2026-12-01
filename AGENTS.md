@@ -14,7 +14,11 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ### Source layout
 
-Adding, moving or exporting code in any package's `src/`: follow `docs/agents/source-layout.md`.
+Adding, moving or exporting code in any package's or app's `src/`: follow `docs/agents/source-layout.md`.
+
+### Docs site
+
+Adding a page to the docs site or writing its copy: follow `apps/docs/DESIGN.md`. Adding or changing a design-system component, token or font: follow `packages/design-system/DESIGN.md`.
 
 ### Commits
 

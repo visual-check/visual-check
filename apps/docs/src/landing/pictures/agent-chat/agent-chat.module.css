@@ -1,0 +1,189 @@
+/*
+ * A coding agent's chat, prototype F's agent demo (f.html › .d-agent*, .d-msg*, .d-tool*, .d-fbtn), in its values. The
+ * end state is the default, so the chat is complete at rest. The agent scene hides each step with `data-pending`, in
+ * place, and types the request into the empty field, so nothing shifts the layout while it plays. No rule here sets
+ * `visibility: visible`: a line inside a hidden tool call stays hidden.
+ */
+/* One column that never grows past the stage, however long the line being typed. */
+.chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  min-height: 560px;
+  font-family: var(--font-sans);
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  font: 600 13px / 18px var(--font-sans);
+}
+
+.folder {
+  color: var(--text-muted);
+  font: 500 12px / 18px var(--font-mono);
+}
+
+/* The conversation, from the top: messages and tool calls, each kept in place until the scene shows it. */
+.log {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  font: 400 14px / 22px var(--font-sans);
+}
+
+.log [data-pending] {
+  visibility: hidden;
+}
+
+.message {
+  min-width: 0;
+  max-width: 64ch;
+}
+
+.message p + p,
+.message ul + p {
+  margin-top: 8px;
+}
+
+.message ul {
+  margin-top: 6px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.message li + li {
+  margin-top: 4px;
+}
+
+/* The reader's message, at the right on a tint. */
+.mine {
+  justify-self: end;
+  padding: 8px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.from {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text-muted);
+  font: 600 12px / 16px var(--font-sans);
+}
+
+.code {
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font: 500 12.5px / 20px var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* A tool call, on the code ground: the tool and what it acts on, then its output. */
+.tool {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  font: 400 12.5px / 20px var(--font-mono);
+}
+
+.toolHead {
+  display: flex;
+  gap: 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--code-border);
+  overflow-wrap: anywhere;
+}
+
+.toolHead > b {
+  flex: none;
+  font-weight: 600;
+}
+
+.toolOutput {
+  padding: 8px 12px;
+}
+
+/* A line wraps rather than scrolls, so a phone's chat needs no scroller. */
+.toolOutput > span {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A diff, as code review shows one (review-panels.module.css): its rule in the chat's colour, each line's tint across. */
+.diff .toolHead {
+  border-bottom-color: var(--border-subtle);
+}
+
+.diff .toolOutput {
+  padding: 8px 0;
+}
+
+.diff .toolOutput > span {
+  padding: 0 12px;
+}
+
+/* The field the reader types in, and its button. */
+.compose {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/*
+ * One line, however long the request: the text starts at the left, and once it is wider than the field, it moves left
+ * by as much as it overflows, so its end stays in view, as a field scrolls to its caret. It moves by transform, the
+ * field's width (`100cqw`) less its own (`100%`), so nothing shifts the layout; the field clips its start.
+ */
+.field {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 6px 10px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: 400 14px / 20px var(--font-sans);
+  white-space: nowrap;
+  container-type: inline-size;
+}
+
+.typed {
+  display: inline-block;
+  vertical-align: top;
+  transform: translateX(min(0px, calc(100cqw - 100%)));
+}
+
+.typed:empty::before {
+  content: "Ask the agent";
+  color: var(--text-muted);
+}
+
+/* F's frame button, 28 pixels tall: its line, padding and border. */
+.send {
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font: 600 13px / 18px var(--font-sans);
+}
+
+/* A phone, as in F: the chat as tall as its conversation, with a closer edge. */
+@media (max-width: 640px) {
+  .chat {
+    min-height: 0;
+  }
+
+  .log {
+    padding: 12px;
+  }
+}

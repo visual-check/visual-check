@@ -1,0 +1,44 @@
+---
+title: Getting started
+description: Set up visual-check in one command, write the first baselines, then check every Storybook story.
+---
+
+You need Node.js 22.17 or later and Docker.
+
+<Steps>
+<Step>
+
+## Set up
+
+```bash
+npx @visual-check/cli init
+```
+
+It finds your Storybooks, sets them up and adds two npm scripts: `visual:update` and `visual:check`.
+
+</Step>
+<Step>
+
+## Write the first baselines
+
+Start Storybook and keep it running. Then run:
+
+```bash
+npm run visual:update
+```
+
+</Step>
+<Step>
+
+## Check the stories
+
+```bash
+npm run visual:check
+```
+
+</Step>
+</Steps>
+
+Commit the changes, baselines included.
+
+In CI, use the [GitHub Action](https://github.com/visual-check/action).

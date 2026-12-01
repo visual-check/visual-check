@@ -52,8 +52,17 @@ function keeperPidOf() {
   }
 
   const query = `(Get-CimInstance Win32_Process -Filter "ProcessId=${process.ppid}").ParentProcessId`
-  const result = spawnSync('powershell.exe', ['-NoProfile', '-Command', query], { encoding: 'utf8', windowsHide: true })
-  const pid = Number(result.stdout.trim())
+  const result = spawnSync('powershell.exe', ['-NoProfile', '-Command', query], {
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 30_000,
+  })
+  const pid = Number(result.stdout?.trim())
+
+  if (!(Number.isInteger(pid) && pid > 0)) {
+    // Says why on stderr, which a test that waits for this fake shows when the wait times out.
+    process.stderr.write(`fake cli couldn't find its keeper: ${result.error?.message ?? result.stderr}\n`)
+  }
 
   return Number.isInteger(pid) && pid > 0 ? pid : null
 }

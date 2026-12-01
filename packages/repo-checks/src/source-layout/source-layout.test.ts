@@ -61,6 +61,89 @@ describe('findSourceLayoutProblems', () => {
         'packages/cli/src/config/ is a module with no zone: add zone "cli/config" with pattern "packages/cli/src/config/**" to .fallowrc.json boundaries',
       ])
     })
+
+    it('names the app folder and the zone to add for a module in an app', () => {
+      const files = [...cleanFiles, file('apps/docs/src/landing/hero.tsx')]
+
+      expect(findSourceLayoutProblems(files, cleanBoundaries)).toEqual([
+        'apps/docs/src/landing/ is a module with no zone: add zone "docs/landing" with pattern "apps/docs/src/landing/**" to .fallowrc.json boundaries',
+      ])
+    })
+
+    it("treats an app's src/app/ as Next.js route entries, which need no zone", () => {
+      const files = [
+        ...cleanFiles,
+        file('apps/docs/src/app/layout.tsx'),
+        file('apps/docs/src/app/docs/[[...slug]]/page.tsx'),
+      ]
+
+      expect(findSourceLayoutProblems(files, cleanBoundaries)).toEqual([])
+    })
+
+    it("still asks for a zone for a package's src/app/", () => {
+      const files = [...cleanFiles, file('packages/cli/src/app/run.ts')]
+
+      expect(findSourceLayoutProblems(files, cleanBoundaries)).toEqual([
+        'packages/cli/src/app/ is a module with no zone: add zone "cli/app" with pattern "packages/cli/src/app/**" to .fallowrc.json boundaries',
+      ])
+    })
+  })
+
+  describe('app zone', () => {
+    const appFiles = [...cleanFiles, file('apps/docs/src/site-chrome/footer.tsx')]
+
+    it('accepts the pattern of the app folder', () => {
+      const boundaries: FallowBoundaries = {
+        zones: [...cleanBoundaries.zones, { name: 'docs/site-chrome', patterns: ['apps/docs/src/site-chrome/**'] }],
+        rules: [...cleanBoundaries.rules, { from: 'docs/site-chrome', allow: [] }],
+      }
+
+      expect(findSourceLayoutProblems(appFiles, boundaries)).toEqual([])
+    })
+
+    it('expects the pattern of the app folder when the module is in an app', () => {
+      const boundaries: FallowBoundaries = {
+        zones: [...cleanBoundaries.zones, { name: 'docs/site-chrome', patterns: ['apps/docs/src/**'] }],
+        rules: [...cleanBoundaries.rules, { from: 'docs/site-chrome', allow: [] }],
+      }
+
+      expect(findSourceLayoutProblems(appFiles, boundaries)).toEqual([
+        'Zone "docs/site-chrome" must have exactly the pattern ["apps/docs/src/site-chrome/**"], found ["apps/docs/src/**"]',
+      ])
+    })
+
+    it("expects the app folder when an app's zone names the packages folder", () => {
+      const boundaries: FallowBoundaries = {
+        zones: [...cleanBoundaries.zones, { name: 'docs/site-chrome', patterns: ['packages/docs/src/site-chrome/**'] }],
+        rules: [...cleanBoundaries.rules, { from: 'docs/site-chrome', allow: [] }],
+      }
+
+      expect(findSourceLayoutProblems(appFiles, boundaries)).toEqual([
+        'Zone "docs/site-chrome" must have exactly the pattern ["apps/docs/src/site-chrome/**"], found ["packages/docs/src/site-chrome/**"]',
+      ])
+    })
+
+    it("expects the packages folder when a package's zone names the apps folder", () => {
+      const boundaries: FallowBoundaries = {
+        zones: [{ name: 'cli/commands', patterns: ['apps/cli/src/commands/**'] }],
+        rules: cleanBoundaries.rules,
+      }
+
+      expect(findSourceLayoutProblems(cleanFiles, boundaries)).toEqual([
+        'Zone "cli/commands" must have exactly the pattern ["packages/cli/src/commands/**"], found ["apps/cli/src/commands/**"]',
+      ])
+    })
+
+    it('reports a stale app zone whose folder has no files', () => {
+      const boundaries: FallowBoundaries = {
+        zones: [...cleanBoundaries.zones, { name: 'docs/gone', patterns: ['apps/docs/src/gone/**'] }],
+        rules: [...cleanBoundaries.rules, { from: 'docs/gone', allow: [] }],
+      }
+
+      expect(findSourceLayoutProblems(cleanFiles, boundaries)).toEqual([
+        'Zone "docs/gone" is stale: apps/docs/src/gone/ has no files, remove the zone and its rule',
+      ])
+    })
   })
 
   describe('malformed zone', () => {
@@ -139,6 +222,13 @@ describe('findSourceLayoutProblems', () => {
 
     it('flags a re-export in a package entry too', () => {
       const files = [...cleanFiles, file('packages/cli/src/index.ts', glue('export { a } ', "from './commands/a.ts'"))]
+
+      expect(findSourceLayoutProblems(files, cleanBoundaries)).toHaveLength(1)
+    })
+
+    it("flags a re-export in an app's route entry too", () => {
+      const content = glue('export { default } ', "from '../landing/page.tsx'")
+      const files = [...cleanFiles, file('apps/docs/src/app/page.tsx', content)]
 
       expect(findSourceLayoutProblems(files, cleanBoundaries)).toHaveLength(1)
     })
@@ -226,6 +316,14 @@ describe('findSourceLayoutProblems', () => {
       ])
     })
 
+    it("flags a catch-all folder in an app's src/app/", () => {
+      const files = [...cleanFiles, file('apps/docs/src/app/utils/format.ts')]
+
+      expect(findSourceLayoutProblems(files, cleanBoundaries)).toEqual([
+        'apps/docs/src/app/utils/ is a catch-all folder: name it for what it does in the domain, or move its files into the module that owns them',
+      ])
+    })
+
     it('allows a file named like a catch-all folder', () => {
       const files = [...cleanFiles, file('packages/cli/src/commands/utils.ts')]
 
@@ -235,11 +333,12 @@ describe('findSourceLayoutProblems', () => {
 })
 
 describe('real workspace', () => {
-  it('reads source files from every package', () => {
+  it('reads source files from every package and app', () => {
     const paths = readSourceFiles(repoRoot).map((sourceFile) => sourceFile.path)
 
     expect(paths).toContain('packages/repo-checks/src/source-layout/source-layout.ts')
     expect(paths).toContain('packages/cli/src/commands/run-cli.ts')
+    expect(paths).toContain('apps/docs/src/app/page.tsx')
     expect(paths.every((path) => !path.includes('\\'))).toBe(true)
   })
 

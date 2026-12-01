@@ -12,7 +12,9 @@
     "test-storybooks/storybook-11-vue/visual-check.config.ts",
     "test-storybooks/storybook-9-angular/visual-check.config.ts",
     "test-storybooks/storybook-10-angular/visual-check.config.ts",
-    "test-storybooks/storybook-11-angular/visual-check.config.ts"
+    "test-storybooks/storybook-11-angular/visual-check.config.ts",
+    "packages/design-system/visual-check.config.ts",
+    "apps/docs/visual-check.config.ts"
   ],
   "ignorePatterns": ["test-storybooks/storybook-10-react/static/**", "test-storybooks/setup/fixtures/**"],
   "workspaces": {
@@ -111,7 +113,30 @@
       { "name": "repo-checks/chromium-bump", "patterns": ["packages/repo-checks/src/chromium-bump/**"] },
       { "name": "repo-checks/no-playwright", "patterns": ["packages/repo-checks/src/no-playwright/**"] },
       { "name": "repo-checks/public-types", "patterns": ["packages/repo-checks/src/public-types/**"] },
-      { "name": "repo-checks/source-layout", "patterns": ["packages/repo-checks/src/source-layout/**"] }
+      { "name": "repo-checks/source-layout", "patterns": ["packages/repo-checks/src/source-layout/**"] },
+      { "name": "repo-checks/docs-site-tokens", "patterns": ["packages/repo-checks/src/docs-site-tokens/**"] },
+      { "name": "repo-checks/docs-links", "patterns": ["packages/repo-checks/src/docs-links/**"] },
+      { "name": "design-system/button", "patterns": ["packages/design-system/src/button/**"] },
+      { "name": "design-system/class-names", "patterns": ["packages/design-system/src/class-names/**"] },
+      { "name": "design-system/code-block", "patterns": ["packages/design-system/src/code-block/**"] },
+      { "name": "design-system/container", "patterns": ["packages/design-system/src/container/**"] },
+      { "name": "design-system/copy-button", "patterns": ["packages/design-system/src/copy-button/**"] },
+      { "name": "design-system/foundations", "patterns": ["packages/design-system/src/foundations/**"] },
+      { "name": "design-system/icons", "patterns": ["packages/design-system/src/icons/**"] },
+      { "name": "design-system/logo", "patterns": ["packages/design-system/src/logo/**"] },
+      { "name": "design-system/package-manager", "patterns": ["packages/design-system/src/package-manager/**"] },
+      { "name": "design-system/print-marks", "patterns": ["packages/design-system/src/print-marks/**"] },
+      { "name": "design-system/status-badge", "patterns": ["packages/design-system/src/status-badge/**"] },
+      { "name": "design-system/styles", "patterns": ["packages/design-system/src/styles/**"] },
+      { "name": "design-system/text-link", "patterns": ["packages/design-system/src/text-link/**"] },
+      { "name": "design-system/theme", "patterns": ["packages/design-system/src/theme/**"] },
+      { "name": "docs/site-chrome", "patterns": ["apps/docs/src/site-chrome/**"] },
+      { "name": "docs/docs-source", "patterns": ["apps/docs/src/docs-source/**"] },
+      { "name": "docs/landing/scenes", "patterns": ["apps/docs/src/landing/scenes/**"] },
+      { "name": "docs/landing/pictures", "patterns": ["apps/docs/src/landing/pictures/**"] },
+      { "name": "docs/landing/data", "patterns": ["apps/docs/src/landing/data/**"] },
+      { "name": "docs/landing", "patterns": ["apps/docs/src/landing/**"] },
+      { "name": "docs/site-metadata", "patterns": ["apps/docs/src/site-metadata/**"] }
     ],
     "rules": [
       { "from": "cli/capture/driver/cdp", "allow": ["cli/capture/driver"] },
@@ -203,18 +228,117 @@
       { "from": "repo-checks/chromium-bump", "allow": ["repo-checks/chromium-checksums", "repo-checks/workspace"] },
       { "from": "repo-checks/no-playwright", "allow": ["repo-checks/workspace"] },
       { "from": "repo-checks/public-types", "allow": ["repo-checks/workspace"] },
-      { "from": "repo-checks/source-layout", "allow": ["repo-checks/workspace"] }
+      { "from": "repo-checks/source-layout", "allow": ["repo-checks/workspace"] },
+      { "from": "repo-checks/docs-site-tokens", "allow": ["repo-checks/workspace"] },
+      { "from": "repo-checks/docs-links", "allow": ["repo-checks/workspace"] },
+      { "from": "design-system/button", "allow": ["design-system/class-names", "design-system/icons"] },
+      { "from": "design-system/class-names", "allow": [] },
+      {
+        "from": "design-system/code-block",
+        "allow": [
+          "design-system/button",
+          "design-system/class-names",
+          "design-system/copy-button",
+          "design-system/package-manager"
+        ]
+      },
+      { "from": "design-system/container", "allow": [] },
+      { "from": "design-system/copy-button", "allow": ["design-system/package-manager"] },
+      { "from": "design-system/foundations", "allow": ["design-system/styles"] },
+      { "from": "design-system/icons", "allow": ["design-system/class-names"] },
+      { "from": "design-system/logo", "allow": ["design-system/class-names"] },
+      { "from": "design-system/package-manager", "allow": [] },
+      { "from": "design-system/print-marks", "allow": ["design-system/class-names"] },
+      { "from": "design-system/status-badge", "allow": ["design-system/class-names"] },
+      { "from": "design-system/styles", "allow": [] },
+      { "from": "design-system/text-link", "allow": [] },
+      { "from": "design-system/theme", "allow": ["design-system/button", "design-system/icons"] },
+      {
+        "from": "docs/site-chrome",
+        "allow": [
+          "design-system/button",
+          "design-system/class-names",
+          "design-system/container",
+          "design-system/icons",
+          "design-system/logo",
+          "design-system/theme",
+          "docs/site-metadata"
+        ]
+      },
+      { "from": "docs/docs-source", "allow": ["design-system/icons", "design-system/logo", "docs/site-metadata"] },
+      {
+        "from": "docs/landing/scenes",
+        "allow": [
+          "design-system/button",
+          "design-system/class-names",
+          "design-system/code-block",
+          "design-system/icons",
+          "design-system/package-manager",
+          "docs/landing/data"
+        ]
+      },
+      {
+        "from": "docs/landing/pictures",
+        "allow": [
+          "design-system/class-names",
+          "design-system/code-block",
+          "design-system/package-manager",
+          "design-system/status-badge",
+          "docs/landing/data",
+          "docs/landing/scenes"
+        ]
+      },
+      { "from": "docs/landing/data", "allow": ["docs/site-metadata"] },
+      {
+        "from": "docs/landing",
+        "allow": [
+          "design-system/button",
+          "design-system/class-names",
+          "design-system/code-block",
+          "design-system/container",
+          "design-system/icons",
+          "design-system/package-manager",
+          "design-system/print-marks",
+          "design-system/status-badge",
+          "design-system/text-link",
+          "docs/landing/data",
+          "docs/landing/pictures",
+          "docs/landing/scenes",
+          "docs/site-metadata"
+        ]
+      },
+      { "from": "docs/site-metadata", "allow": [] }
     ],
     "coverage": {
       "requireAllFiles": true,
       "allowUnmatched": [
+        "apps/docs/content/**",
         "apps/docs/next.config.ts",
-        "apps/docs/src/app/layout.tsx",
-        "apps/docs/src/app/page.tsx",
+        "apps/docs/postcss.config.mjs",
+        "apps/docs/source.config.ts",
+        "apps/docs/vitest.config.ts",
+        "apps/docs/vitest.site.config.ts",
+        "apps/docs/.storybook/main.ts",
+        "apps/docs/.storybook/preview.tsx",
+        "apps/docs/.storybook/preview.css",
+        "apps/docs/.storybook/cli-version.ts",
+        "apps/docs/.storybook/visual-check.ts",
+        "apps/docs/visual-check.config.ts",
+        "apps/docs/src/app/**",
+        "apps/docs/test/*.test.ts",
         "packages/cli/src/addon-build.ts",
         "packages/cli/src/addon-child.ts",
         "packages/cli/src/bin.ts",
         "packages/cli/src/index.ts",
+        "packages/design-system/vitest.config.ts",
+        "packages/design-system/.storybook/main.ts",
+        "packages/design-system/.storybook/preview.tsx",
+        "packages/design-system/.storybook/preview.css",
+        "packages/design-system/.storybook/visual-check.ts",
+        "packages/design-system/visual-check.config.ts",
+        "packages/design-system/storybook/package-manager.tsx",
+        "packages/design-system/storybook/theme.tsx",
+        "packages/design-system/storybook/vite.ts",
         "packages/storybook/src/index.ts",
         "packages/storybook/src/react.ts",
         "packages/storybook/src/vue.ts",

@@ -1,0 +1,283 @@
+/*
+ * GitHub's pull request page on its Checks tab, prototype F's pull request demo (f.html › .d-pr*, .d-checks*, .d-chk*,
+ * .d-glyph, .d-summary*), in its values. The end state is the default, so the page is complete at rest. The scene sets
+ * each check's `data-state` and picks its glyph's and word's variant, picks the line over the checks, and prints the
+ * summary's lines by clearing their `data-pending`. Parts are shown and hidden with visibility, and only opacity moves,
+ * so nothing shifts the layout while it plays. No rule here sets `visibility: visible`.
+ */
+.page {
+  min-height: 520px;
+  font-family: var(--font-sans);
+  container-type: inline-size;
+}
+
+.page code {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.head {
+  padding: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.title {
+  font: 700 20px / 26px var(--font-display);
+}
+
+.meta {
+  margin-top: 4px;
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.open {
+  color: var(--info-fg);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tabs > span {
+  padding: 10px 8px;
+  font: 600 13px / 18px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.tabs > .activeTab {
+  color: var(--text-primary);
+  box-shadow: inset 0 -2px 0 var(--text-cyan);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 16px;
+  padding: 16px;
+}
+
+/* A stacked variant (`showVariant`): every one takes the same cell, and only the current one shows. */
+.variant {
+  grid-area: 1 / 1;
+}
+
+.variant:not([data-current]) {
+  visibility: hidden;
+}
+
+/* The checks: the line over them, then a row each. */
+.checks {
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+/* Every version of the line over the checks, stacked, so the box is as tall as the tallest. */
+.checksHead {
+  display: grid;
+  padding: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.summaryLine {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  gap: 2px 10px;
+}
+
+.summaryLine > b {
+  font: var(--text-ui);
+}
+
+.summaryLine > small {
+  grid-column: 2;
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.checkList {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+/* A check, pressed while the scene names it in `data-pressed`: a tint that fades in. */
+.check {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 8px 12px;
+  font: 400 13px / 18px var(--font-sans);
+}
+
+.check::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg-surface);
+  opacity: 0;
+}
+
+.check[data-pressed]::before {
+  opacity: 1;
+}
+
+.checkName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* A check's word in every state, stacked, so the row keeps the width of the longest. */
+.checkState {
+  display: grid;
+  grid-column: 2;
+  justify-items: start;
+  color: var(--text-muted);
+}
+
+.details {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  color: var(--text-cyan);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Only a failing check links to its details. */
+.check:not([data-state="failed"]) > .details {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* A check's glyph, in its state's colours; a check's glyphs for every state are stacked in it. */
+.glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font: 700 12px / 1 var(--font-mono);
+}
+
+[data-state="queued"] > .glyph {
+  color: var(--text-muted);
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}
+
+[data-state="running"] > .glyph {
+  color: var(--caution-fg);
+  background: var(--caution-bg);
+}
+
+[data-state="passed"] > .glyph {
+  color: var(--info-fg);
+  background: var(--info-bg);
+}
+
+[data-state="failed"] > .glyph {
+  color: var(--danger-fg);
+  background: var(--danger-bg);
+}
+
+/* The failing job's step summary, which keeps its place while it waits to print. */
+.summary {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  font: 400 14px / 22px var(--font-sans);
+}
+
+.summary[data-pending],
+.summary > [data-pending] {
+  visibility: hidden;
+}
+
+.summary code {
+  font: 500 11.5px / 16px var(--font-mono);
+}
+
+.job {
+  font: 500 12px / 16px var(--font-mono);
+  color: var(--text-muted);
+}
+
+.summaryHeading {
+  font: 700 16px / 22px var(--font-sans);
+}
+
+/* On a narrow page the table scrolls inside the summary; the focus ring is drawn inside the scroller. */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.tableWrap:focus-visible {
+  outline-offset: -2px;
+}
+
+.table {
+  width: 100%;
+  font: 400 12px / 16px var(--font-sans);
+}
+
+.table :is(th, td) {
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  box-shadow: inset 0 0 0 0.5px var(--border-subtle);
+}
+
+.table th {
+  background: var(--bg-surface);
+  font-weight: 700;
+  hyphens: none;
+}
+
+/* A story's id wraps anywhere, so the message keeps its room. */
+.story {
+  overflow-wrap: anywhere;
+}
+
+.differs {
+  color: var(--change-fg);
+  font-weight: 600;
+}
+
+/* design-system.css turns transitions off under reduced motion for every element, but these rules are more specific. */
+@media (prefers-reduced-motion: no-preference) {
+  .check::before {
+    transition: opacity var(--duration-fade) var(--ease-out);
+  }
+}
+
+/* A page under F's 700 pixels or so, as on a phone: the summary under the checks. */
+@container (max-width: 700px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A phone's page: the table's cells close up and the longest headers break at their soft hyphens, so the message
+ * stays in view. */
+@container (max-width: 400px) {
+  .table :is(th, td) {
+    padding: 6px 4px;
+  }
+
+  .table th {
+    hyphens: manual;
+  }
+}

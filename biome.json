@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!**/CHANGELOG.md"]
+    "includes": ["**", "!**/CHANGELOG.md", "!packages/design-system/src/styles/tokens.css"]
   },
   "formatter": {
     "enabled": true,
@@ -69,7 +69,13 @@
         "test-storybooks/storybook-10-html/stories/grid.stories.ts",
         "test-storybooks/storybook-10-html/*.ts",
         "test-storybooks/storybook-10-vue/stories/grid.stories.ts",
-        "test-storybooks/storybook-10-angular/stories/grid.stories.ts"
+        "test-storybooks/storybook-10-angular/stories/grid.stories.ts",
+        "apps/docs/src/docs-source/source/source.ts",
+        "apps/docs/visual-check.config.ts",
+        "apps/docs/.storybook/visual-check.ts",
+        "packages/design-system/src/foundations/design-tokens.ts",
+        "packages/design-system/visual-check.config.ts",
+        "packages/design-system/.storybook/visual-check.ts"
       ],
       "linter": {
         "rules": {
@@ -357,6 +363,61 @@
     {
       "includes": ["packages/cli/skill/SKILL.md"],
       "formatter": { "enabled": false }
+    },
+    {
+      "includes": ["apps/docs/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "pixelmatch": "Only packages/cli/src/visual-diff/ compares images, through pixelmatch.",
+                  "sharp": "Only packages/cli/src/visual-diff/ decodes and encodes images, through sharp.",
+                  "yauzl": "Only packages/cli/src/browser-download/ unzips, through yauzl."
+                },
+                "patterns": [
+                  {
+                    "group": ["..", "../**", "./../**"],
+                    "message": "The docs app imports across folders through the @/ alias, as in @/site-chrome/footer/footer."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/design-system/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "pixelmatch": "Only packages/cli/src/visual-diff/ compares images, through pixelmatch.",
+                  "sharp": "Only packages/cli/src/visual-diff/ decodes and encodes images, through sharp.",
+                  "yauzl": "Only packages/cli/src/browser-download/ unzips, through yauzl.",
+                  "@visual-check/design-system": "Import within the design system with a relative path."
+                },
+                "patterns": [
+                  {
+                    "group": ["@visual-check/design-system/**"],
+                    "message": "Import within the design system with a relative path."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/docs/**/*.css", "packages/design-system/**/*.css"],
+      "css": { "parser": { "tailwindDirectives": true } }
     }
   ],
   "javascript": {

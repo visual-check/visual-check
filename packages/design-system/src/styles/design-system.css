@@ -1,0 +1,416 @@
+/*
+ * The design system's stylesheet, which a site imports and adds its own sources to. Every value comes from tokens.css,
+ * a copy of the design system's tokens. Tailwind's default colour, spacing, radius, shadow, font, type, easing, blur
+ * and perspective scales are off, and the tokens are mapped below. Tailwind's bare-number utilities for borders and
+ * durations still exist: DESIGN.md says which to use. Naming rule: DESIGN.md › Tokens.
+ */
+@import "tailwindcss" source(none);
+/* In the base layer, so its type classes (.h1, .body …) sit below every utility. */
+@import "./tokens.css" layer(base);
+@import "./shadcn-variables.css" layer(base);
+
+/* The design system's own source: all of src/, except the stories and the foundations, which only its Storybook shows. */
+@source "../";
+@source not "../**/*.stories.tsx";
+@source not "../foundations/*";
+/* The `container` constant in container.ts is an identifier, not a class. */
+@source not inline("container");
+
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant hover-state (&:hover, &.is-hover);
+@custom-variant active-state (&:active, &.is-active);
+/* The header's link to the section in view. */
+@custom-variant current (&[aria-current]:not([aria-current="false"]));
+/* Safari's own disclosure triangle on a summary: details-marker:hidden. */
+@custom-variant details-marker (&::-webkit-details-marker);
+
+/*
+ * `inline` makes each utility read the token itself (`bg-page` is `background-color: var(--bg-page)`).
+ * `reference` keeps Tailwind from writing these keys as custom properties, so a key named like its
+ * token (`--radius-md: var(--radius-md)`) never shadows the token's value.
+ */
+@theme inline reference {
+  /*
+   * Tailwind's defaults off. Type is set with the type-* utilities below, never with font sizes or weights.
+   * The one weight, font-bold, is for the bold parts inside a component's type style, such as a badge's count.
+   */
+  --color-*: initial;
+  --spacing-*: initial;
+  --spacing: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --font-*: initial;
+  --font-weight-*: initial;
+  --text-*: initial;
+  --leading-*: initial;
+  --tracking-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+  --blur-*: initial;
+  --perspective-*: initial;
+  --container-*: initial;
+  --max-width-*: initial;
+
+  /* Grounds and fills. */
+  --background-color-page: var(--bg-page);
+  --background-color-surface: var(--bg-surface);
+  --background-color-raised: var(--bg-raised);
+  --background-color-inverse: var(--bg-inverse);
+  --background-color-brand-cyan: var(--brand-cyan);
+  --background-color-brand-magenta: var(--brand-magenta);
+  --background-color-brand-ink: var(--brand-ink);
+  --background-color-brand-paper: var(--brand-paper);
+  --background-color-action-primary: var(--action-primary);
+  --background-color-action-primary-hover: var(--action-primary-hover);
+  --background-color-action-accent: var(--action-accent);
+  --background-color-action-accent-hover: var(--action-accent-hover);
+  --background-color-code: var(--code-bg);
+  /* A diff line's tint: bg-code-added and -removed in a code block, bg-diff-added and -removed on a page ground. */
+  --background-color-code-added: var(--code-added-bg);
+  --background-color-code-removed: var(--code-removed-bg);
+  --background-color-info: var(--info-bg);
+  --background-color-change: var(--change-bg);
+  --background-color-danger: var(--danger-bg);
+  --background-color-caution: var(--caution-bg);
+  --background-color-neutral: var(--neutral-bg);
+  --background-color-diff-added: var(--diff-added-bg);
+  --background-color-diff-removed: var(--diff-removed-bg);
+  /* Text colours as fills: the header links' underlines, and the colour bar's ink patch. */
+  --background-color-text-primary: var(--text-primary);
+  --background-color-text-muted: var(--text-muted);
+  --background-color-text-cyan: var(--text-cyan);
+
+  /* Text. */
+  --text-color-primary: var(--text-primary);
+  --text-color-muted: var(--text-muted);
+  --text-color-inverse: var(--text-inverse);
+  --text-color-cyan: var(--text-cyan);
+  --text-color-magenta: var(--text-magenta);
+  --text-color-on-action-primary: var(--on-action-primary);
+  --text-color-on-action-accent: var(--on-action-accent);
+  --text-color-code: var(--code-fg);
+  --text-color-code-muted: var(--code-muted);
+  --text-color-code-cyan: var(--code-cyan);
+  --text-color-code-magenta: var(--code-magenta);
+  /* A diff line and its sign: text-code-added and -removed in a code block, text-diff-added and -removed on a page. */
+  --text-color-code-added: var(--code-added);
+  --text-color-code-removed: var(--code-removed);
+  --text-color-info: var(--info-fg);
+  --text-color-change: var(--change-fg);
+  --text-color-danger: var(--danger-fg);
+  --text-color-caution: var(--caution-fg);
+  --text-color-neutral: var(--neutral-fg);
+  --text-color-diff-added: var(--diff-added-fg);
+  --text-color-diff-removed: var(--diff-removed-fg);
+  /* Paper in both themes: labels on the brand's plate colours. */
+  --text-color-brand-paper: var(--brand-paper);
+
+  /* Borders and the focus ring. */
+  --border-color-subtle: var(--border-subtle);
+  --border-color-strong: var(--border-strong);
+  --border-color-code: var(--code-border);
+  --border-color-code-bg: var(--code-bg);
+  --border-color-text-primary: var(--text-primary);
+  --outline-color-focus: var(--focus);
+  --ring-color-focus: var(--focus);
+
+  /* Space: p-1 … p-24, m-, gap-, inset-, translate- and the rest, on the space tokens' steps only. */
+  --spacing-0: 0;
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-6: var(--space-6);
+  --spacing-8: var(--space-8);
+  --spacing-12: var(--space-12);
+  --spacing-16: var(--space-16);
+  --spacing-18: var(--space-18);
+  --spacing-24: var(--space-24);
+
+  /* Sizes: h-control (min-h-, max-h- too), size-icon, max-w-container. */
+  --height-control: var(--size-control);
+  --height-control-sm: var(--size-control-sm);
+  --height-control-lg: var(--size-control-lg);
+  --height-icon-button: var(--size-icon-button);
+  --height-logo: var(--size-logo);
+  --height-logo-sm: var(--size-logo-sm);
+  --height-header: var(--size-header);
+  --size-icon: var(--size-icon);
+  --size-icon-lg: var(--size-icon-lg);
+  --size-icon-button: var(--size-icon-button);
+  --max-width-container: var(--size-container);
+  /* Line lengths and a marketing page's columns: max-w-measure, max-w-hero-title, max-w-closing, min-w-copy-button. */
+  --max-width-measure: var(--size-measure);
+  --max-width-measure-narrow: var(--size-measure-narrow);
+  --max-width-measure-heading: var(--size-measure-heading);
+  --max-width-hero-title: var(--size-hero-title-width);
+  --max-width-closing: var(--size-closing-width);
+  --min-width-closing-command: var(--size-closing-command-min);
+  --max-width-closing-command: var(--size-closing-command-max);
+  --min-width-copy-button: var(--size-copy-button-min);
+
+  /* One component's off-grid paddings and gaps: py-button-pad-y, pr-badge-pad-right, gap-badge, w-badge-glyph. */
+  --padding-button-pad-y: var(--size-button-pad-y);
+  --padding-button-sm-pad-y: var(--size-button-sm-pad-y);
+  --padding-button-lg-pad-x: var(--size-button-lg-pad-x);
+  --padding-badge-pad-y: var(--size-badge-pad-y);
+  --padding-badge-pad-right: var(--size-badge-pad-right);
+  --padding-code-copy-pad-y: var(--size-code-copy-pad-y);
+  --padding-code-copy-pad-x: var(--size-code-copy-pad-x);
+  --padding-inline-code-pad-y: var(--size-inline-code-pad-y);
+  --padding-inline-code-pad-x: var(--size-inline-code-pad-x);
+  --padding-table-cell-pad-y: var(--size-table-cell-pad-y);
+  --gap-badge: var(--size-badge-gap);
+  --width-badge-glyph: var(--size-badge-glyph);
+  /* Header links: px-nav-link-pad-x, and the nav's underline (bottom-nav-underline-inset, h-underline-strong). */
+  --padding-nav-link-pad-x: var(--size-nav-link-pad-x);
+  --inset-nav-underline-inset: var(--size-nav-underline-inset);
+  --height-underline-strong: var(--size-underline-strong);
+  /* Text links: decoration-underline at rest, decoration-underline-strong on hover, underline-offset-underline. */
+  --text-decoration-thickness-underline: var(--size-underline);
+  --text-decoration-thickness-underline-strong: var(--size-underline-strong);
+  --text-underline-offset-underline: var(--size-underline-offset);
+  /* The arrow's hover nudge: translate-x-register. */
+  --translate-register: var(--size-register);
+  /* A column that sticks under a header bar, `space-6` below it: top-below-header. */
+  --inset-below-header: calc(var(--size-header) + var(--space-6));
+  /*
+   * Print marks, phones first. A crop mark's arm: w-crop-mark-sm md:w-crop-mark (h- for the upright one), its gap
+   * from the corner: right-crop-gap-sm md:right-crop-gap. size-reg-mark, size-colour-patch. A margin note's text:
+   * pl-note-indent; its leader: w-note-leader, top-note-leader-top.
+   */
+  --width-crop-mark: var(--size-crop-mark);
+  --width-crop-mark-sm: var(--size-crop-mark-sm);
+  --height-crop-mark: var(--size-crop-mark);
+  --height-crop-mark-sm: var(--size-crop-mark-sm);
+  --inset-crop-gap: var(--size-crop-gap);
+  --inset-crop-gap-sm: var(--size-crop-gap-sm);
+  --size-reg-mark: var(--size-reg-mark);
+  --size-colour-patch: var(--size-colour-patch);
+  --padding-note-indent: var(--size-note-indent);
+  --width-note-leader: var(--size-note-leader);
+  --inset-note-leader-top: var(--size-note-leader-top);
+
+  /* Unitless values the system's components use as they are: a disabled control, a badge's glyph and count. */
+  --opacity-disabled: 0.45;
+  --font-weight-bold: 700;
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-pill: var(--radius-pill);
+
+  --shadow-register: var(--shadow-register);
+  --shadow-raised: var(--shadow-raised);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --default-font-family: var(--font-sans);
+  --default-mono-font-family: var(--font-mono);
+
+  --tracking-hero: var(--tracking-hero);
+  --tracking-display: var(--tracking-display);
+  --tracking-closing: var(--tracking-closing);
+  --tracking-h1: var(--tracking-h1);
+  --tracking-h2: var(--tracking-h2);
+  --tracking-figure: var(--tracking-figure);
+  --tracking-nav-link: var(--tracking-nav-link);
+  --tracking-label: var(--tracking-label);
+
+  --ease-spring: var(--ease-spring);
+  --ease-snap: var(--ease-snap);
+  --ease-out: var(--ease-out);
+  --transition-duration-spring: var(--duration-spring);
+  --transition-duration-snap: var(--duration-snap);
+  --transition-duration-fade: var(--duration-fade);
+  --transition-duration-slide: var(--duration-slide);
+  /* A bare `transition-*` fades like the system's colour changes. */
+  --default-transition-duration: var(--duration-fade);
+  --default-transition-timing-function: var(--ease-out);
+  /* transition-fade: text, background and border colours fade. Unlike transition-colors, the focus ring doesn't. */
+  --transition-property-fade: color, background-color, border-color;
+}
+
+/* One utility per type style. Each sets the whole style, so `type-h2 md:type-h1` swaps it cleanly. */
+/* The hero's size is fluid: its font size comes after the style. */
+@utility type-hero {
+  font: var(--text-hero);
+  font-size: var(--size-hero-text);
+  letter-spacing: var(--tracking-hero);
+}
+@utility type-display {
+  font: var(--text-display);
+  letter-spacing: var(--tracking-display);
+}
+@utility type-closing {
+  font: var(--text-closing);
+  letter-spacing: var(--tracking-closing);
+}
+@utility type-h1 {
+  font: var(--text-h1);
+  letter-spacing: var(--tracking-h1);
+}
+@utility type-h2 {
+  font: var(--text-h2);
+  letter-spacing: var(--tracking-h2);
+}
+@utility type-h3 {
+  font: var(--text-h3);
+  letter-spacing: 0;
+}
+@utility type-figure {
+  font: var(--text-figure);
+  letter-spacing: var(--tracking-figure);
+}
+@utility type-nav-link {
+  font: var(--text-nav-link);
+  letter-spacing: var(--tracking-nav-link);
+}
+@utility type-body-lg {
+  font: var(--text-body-lg);
+  letter-spacing: 0;
+}
+@utility type-body {
+  font: var(--text-body);
+  letter-spacing: 0;
+}
+@utility type-body-strong {
+  font: var(--text-body-strong);
+  letter-spacing: 0;
+}
+@utility type-ui-lg {
+  font: var(--text-ui-lg);
+  letter-spacing: 0;
+}
+@utility type-ui {
+  font: var(--text-ui);
+  letter-spacing: 0;
+}
+@utility type-ui-sm {
+  font: var(--text-ui-sm);
+  letter-spacing: 0;
+}
+@utility type-small {
+  font: var(--text-small);
+  letter-spacing: 0;
+}
+@utility type-code {
+  font: var(--text-code);
+  letter-spacing: 0;
+}
+@utility type-command {
+  font: var(--text-command);
+  letter-spacing: 0;
+}
+@utility type-command-lg {
+  font: var(--text-command-lg);
+  letter-spacing: 0;
+}
+@utility type-code-inline {
+  font: var(--text-code-inline);
+  letter-spacing: 0;
+}
+@utility type-label {
+  font: var(--text-label);
+  letter-spacing: var(--tracking-label);
+}
+@utility type-keycap {
+  font: var(--text-keycap);
+  letter-spacing: 0;
+}
+@utility type-callout-glyph {
+  font: var(--text-callout-glyph);
+  letter-spacing: 0;
+}
+
+/*
+ * Button plates (bundle.css › .vc-btn--*). At rest they sit in register under the button, as zero offsets in
+ * the plates' colours, so hover springs between two lists of the same shape and only the offsets move.
+ */
+@utility plates-primary {
+  box-shadow:
+    0 0 0 0 var(--brand-cyan),
+    0 0 0 0 var(--brand-magenta);
+}
+@utility plates-primary-out {
+  box-shadow: var(--shadow-register);
+}
+@utility plates-accent {
+  box-shadow:
+    0 0 0 0 var(--brand-cyan),
+    0 0 0 0 transparent;
+}
+@utility plates-accent-out {
+  box-shadow:
+    calc(-1 * var(--size-register)) calc(-1 * var(--size-register)) 0 0 var(--brand-cyan),
+    0 0 0 0 transparent;
+}
+@utility plates-secondary {
+  box-shadow:
+    0 0 0 0 var(--text-primary),
+    0 0 0 0 transparent;
+}
+@utility plates-secondary-out {
+  box-shadow:
+    var(--size-register) var(--size-register) 0 0 var(--text-primary),
+    0 0 0 0 transparent;
+}
+/* A button's two timings: plates spring, colours fade. */
+@utility transition-plates {
+  transition:
+    box-shadow var(--duration-spring) var(--ease-spring),
+    background-color var(--duration-fade) var(--ease-out),
+    border-color var(--duration-fade) var(--ease-out);
+}
+/* An underline that slides between links: its place and width slide, its colour and opacity fade. */
+@utility transition-slide {
+  transition:
+    left var(--duration-slide) var(--ease-out),
+    width var(--duration-slide) var(--ease-out),
+    background-color var(--duration-fade) var(--ease-out),
+    opacity var(--duration-fade) var(--ease-out);
+}
+/* The icon button's icon (bundle.css › .vc-icon-btn .vc-icon): pops and tilts on hover, shrinks on press. */
+@utility icon-pop {
+  transform: scale(1.15) rotate(-8deg);
+}
+@utility icon-press {
+  transform: scale(0.88);
+}
+
+@layer base {
+  body {
+    @apply bg-page text-primary type-body;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-focus;
+  }
+}
+
+/* Outside the layers, so it wins over every utility's transition. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none;
+    transition: none;
+  }
+}
+
+/*
+ * Package-manager forms (package-manager.ts). A command is in the HTML once per package manager, each form with
+ * data-pm-variant, and only the one <html data-pm> names shows: npm when it is unset. The head script sets it from the
+ * reader's last choice before the first paint, so no command changes under the reader.
+ */
+html:not([data-pm]) [data-pm-variant]:not([data-pm-variant="npm"]),
+html[data-pm="npm"] [data-pm-variant]:not([data-pm-variant="npm"]),
+html[data-pm="pnpm"] [data-pm-variant]:not([data-pm-variant="pnpm"]),
+html[data-pm="yarn"] [data-pm-variant]:not([data-pm-variant="yarn"]),
+html[data-pm="bun"] [data-pm-variant]:not([data-pm-variant="bun"]) {
+  display: none;
+}

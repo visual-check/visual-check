@@ -1,0 +1,67 @@
+/*
+ * The docs site's stylesheet: the design system's, plus the rules only this site's own parts need. Every value comes
+ * from the design system's tokens.
+ */
+@import "@visual-check/design-system/styles/design-system.css";
+
+/*
+ * The design system's stylesheet scans its own source; this adds the site's, except the stories and the fixtures,
+ * which only the tests and the Storybook use. The Storybook's .storybook/preview.css adds them back.
+ */
+@source "../";
+@source not "../**/*.stories.tsx";
+@source not "../**/*.fixture.{ts,tsx}";
+
+@layer base {
+  /* The landing page's header bar covers the top of the page, so anchors and focused elements scroll to below it. */
+  :root:has([data-header-bar]) {
+    scroll-padding-top: var(--size-header);
+  }
+}
+
+/*
+ * Demo scenes (src/landing/scenes/). A stage is server-rendered in its end state. Unless the reader asked for reduced
+ * motion, the head script sets data-motion="play" on <html>, and a stage's content stays hidden in place until its
+ * scene claims the stage, in its start state or, when it won't play, its end state. Without JavaScript, or when the
+ * runtime isn't ready within 5 seconds, the attribute is gone and the end state shows. Outside the layers, like the
+ * design system's reduced-motion rule, so no utility shows the content early.
+ */
+html[data-motion="play"] [data-scene-stage]:not([data-scene-claimed]) > * {
+  visibility: hidden;
+}
+
+/*
+ * A button outside a scene's controls that plays one of its chapters
+ * (src/landing/scenes/scene-controls/chapter-triggers.ts) keeps its place hidden until the controls run and mark it
+ * ready: without JavaScript it would do nothing.
+ */
+[data-scene-chapter]:not([data-scene-ready]) {
+  visibility: hidden;
+}
+
+/*
+ * Tab panels (src/landing/tabs-island/tabs-island.tsx). The server renders the first panel shown and the others
+ * `hidden`. The head script sets data-tabs="wait" on <html> before the first paint, and the island sets "ready" once it
+ * runs. Without the attribute, as without JavaScript or when the island isn't ready within 5 seconds, every panel shows
+ * and the tabs hide. Tailwind's base layer hides [hidden] with !important; this rule, important in the same layer,
+ * outranks it by specificity.
+ */
+@layer base {
+  html:not([data-tabs]) [data-tab-panel][hidden] {
+    /* biome-ignore lint/complexity/noImportantStyles: only an important rule outranks Tailwind's important [hidden]. */
+    display: block !important;
+  }
+}
+
+html:not([data-tabs]) [data-tab-list] {
+  display: none;
+}
+
+/*
+ * The caret after the text a scene is typing: the element's end border, with a negative margin as wide, so nothing
+ * after it moves when the caret comes and goes.
+ */
+[data-typing] {
+  border-inline-end: var(--size-underline-strong) solid var(--code-cyan);
+  margin-inline-end: calc(-1 * var(--size-underline-strong));
+}

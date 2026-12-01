@@ -1,0 +1,128 @@
+/*
+ * The first-run terminal (how-it-works.tsx), inside the design system's code block. The screen is `--rows` lines
+ * tall (`--phone-rows` on phones), a line being the code type's line height (`1lh`), so the stage keeps its height while the session plays, and
+ * as wide as its longest line, so the code block scrolls sideways over all of it.
+ *
+ * The session's box is the screen's, and its lines sit at its bottom and run up out of it, as a terminal shows them
+ * once the last command has ended: the screen hides what is above its top. While the scene plays, it moves the session
+ * down by transform to the line it has printed last. So no box the reader sees ever moves: not while the lines print,
+ * and not when the scene takes out the lines it added, which are above the screen by then.
+ */
+.screen {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  height: calc(var(--rows) * 1lh);
+  overflow: hidden;
+}
+
+/* Phones, below the site's 768px breakpoint: fewer lines, so the start state is never a screen of empty terminal. */
+@media (max-width: 767px) {
+  .screen {
+    height: calc(var(--phone-rows, var(--rows)) * 1lh);
+  }
+}
+
+.session {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  transition: transform var(--duration-fade) var(--ease-out);
+}
+
+/*
+ * A chapter's lines are the session's own, with no box around them: a box that held lines on the screen and lines the
+ * scene takes out above it would move.
+ */
+.chapter {
+  display: contents;
+}
+
+.chapter > * {
+  flex: none;
+}
+
+/* Lines the scene hasn't printed yet are hidden in place. */
+.session [data-line][data-pending] {
+  visibility: hidden;
+}
+
+/* The title's note that Storybook runs in a second tab, from the update script on. */
+.cue[data-pending] {
+  visibility: hidden;
+}
+
+/* A line in stacked wordings (`showVariant`): every one takes the same cell, and only the current one shows. */
+.variants,
+.question,
+.setupCommand {
+  display: grid;
+}
+
+.variants > [data-variant],
+.question > [data-variant],
+.setupCommand > [data-variant] {
+  grid-area: 1 / 1;
+}
+
+.variants > [data-variant]:not([data-current]),
+.question > [data-variant]:not([data-current]),
+.setupCommand > [data-variant]:not([data-current]) {
+  visibility: hidden;
+}
+
+/*
+ * The question init is asking: four lines over the answered line it becomes and the three lines under it, which the
+ * scene hasn't printed yet. `--asking` is its place among the questions, so it moves down a line per answer. At rest no
+ * question is asked.
+ */
+.question {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateY(calc(var(--asking, 0) * 1lh));
+}
+
+.question:not([data-asking]) {
+  visibility: hidden;
+}
+
+/*
+ * A setup step's line: pending dim, running with the spinner in the accent colour, done with the glyph and title in
+ * it. The time is dim.
+ */
+.step[data-state="pending"] {
+  color: var(--code-muted);
+}
+
+.step:not([data-state="pending"]) > [data-glyph],
+.step[data-state="done"] > [data-title] {
+  color: var(--code-cyan);
+}
+
+.step > [data-time] {
+  color: var(--code-muted);
+}
+
+/* While a step runs, its command takes the line under it, and the steps below move down a line. */
+.step[data-pushed] {
+  transform: translateY(1lh);
+}
+
+.setupCommand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateY(calc((var(--running, 0) + 1) * 1lh));
+}
+
+.setupCommand:not([data-running]) {
+  visibility: hidden;
+}
+
+/* The text field's cursor on the default's first character: the CLI draws it inverse, over the dim default. */
+.cursor {
+  background: var(--code-muted);
+  color: var(--code-bg);
+}

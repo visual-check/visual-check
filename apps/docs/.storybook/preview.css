@@ -1,0 +1,7 @@
+/*
+ * The site's stylesheet, plus the utilities only the stories use: site.css leaves the stories and the fixtures out of
+ * its sources, so the site doesn't ship them.
+ */
+@import "../src/app/site.css";
+@source "../src/**/*.stories.tsx";
+@source "../src/**/*.fixture.{ts,tsx}";

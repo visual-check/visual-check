@@ -13,7 +13,8 @@ Review covers the rest.
 ## Entries and modules
 
 - `src/` holds **entries** and **modules**. _Enforced: Fallow fails on a file outside every module._
-- An **entry** is a file package.json names: `bin`, `exports` or a script. It reads arguments and environment, hands them to modules, writes what they return and sets the exit code. The logic, parsing included, lives in modules. List each entry by name in `.fallowrc.json` › `boundaries.coverage.allowUnmatched`, the list of files allowed outside a module. Tool config files that fall under coverage go there by name too. A types-only `exports` subpath for another of our packages may name a module's file, as `@visual-check/cli/internal/addon-protocol` does, so its `@public` tags hold there.
+- The rules cover an app's `apps/<app>/src/` too. Its zones are named `<app>/<module>`, with the pattern `apps/<app>/src/<module>/**`. In a Next.js app, `src/app/` holds the route files: they are entries, listed in `allowUnmatched` by one glob such as `apps/docs/src/app/**`, so that folder needs no zone.
+- An **entry** is a file package.json names: `bin`, `exports` or a script. It reads arguments and environment, hands them to modules, writes what they return and sets the exit code. The logic, parsing included, lives in modules. List each entry by name in `.fallowrc.json` › `boundaries.coverage.allowUnmatched`, the list of files allowed outside a module. Tool config files that fall under coverage go there by name too. A types-only `exports` subpath for another of our packages may name a module's file, as `@visual-check/cli/internal/addon-protocol` does, so its `@public` tags hold there. A private source package that an app compiles through `transpilePackages`, such as `@visual-check/design-system`, has no `index.ts`: each of its `exports` subpaths names the module file whose exports are tagged `@public`, because Biome's `noPrivateImports` doesn't follow re-exports.
 - A file a package ships as it is, outside `src/`, such as the agent skill's runner script `packages/cli/skill/scripts/run.mjs`, is plain JavaScript that imports only Node's built-in modules. It is typed with JSDoc that `tsc` checks, through `allowJs` and `checkJs` in the package's `tsconfig.json`. List it in `allowUnmatched` like an entry. Its tests live in `<package>/test/` and import the functions it tags `@public`.
 - A **module** is a kebab-case folder. Name a domain module with its [GLOSSARY.md](../../GLOSSARY.md) term. When the domain concept has no term yet, add it to the glossary in the same change. Name a module with no domain concept for what it does: `commands/`, `config/`, `child-process/`, or in `repo-checks` the check it runs. _Enforced (the source-layout check): `utils`, `util`, `helpers`, `helper`, `common`, `shared`, `lib`, `types`, `services`, `models` and `misc` are never folder names._
 - Keep modules **deep**: a few `@public` exports with a lot behind them. Merge modules that always change together. A helper lives in the module that uses it.
@@ -24,12 +25,15 @@ Review covers the rest.
 - An export is private to its folder and that folder's subfolders. Tag the exports that form the module's interface with `@public` in their JSDoc block. _Enforced: Biome `noPrivateImports` with `defaultVisibility: "package"`._
 - Import a symbol from the file that defines it. No file re-exports, types included. A package's `src/index.ts` imports the `@public` symbols it publishes, then exports them. _Enforced: Biome `noBarrelFile` and `noReExportAll`, plus the source-layout check for type re-exports._
 - `.fallowrc.json` › `boundaries` names which module may import which. _Enforced: Fallow `boundary-violation`; import cycles fail too. The source-layout check fails on a module folder without a zone, on a zone without a rule, and on any other zone shape._
+- An app imports across folders through its `@/` alias, as in `@/site-chrome/footer/footer`; packages keep relative imports. An app imports a workspace package by its name, through a subpath the package's `exports` lists, as in `@visual-check/design-system/button`; never through a relative path into `packages/`. _Enforced: Biome `noRestrictedImports` bans `../` in `apps/docs/`._
 - A dynamic `import()` skips Biome's `@public` check, so point it only at a `@public` symbol's file. Fallow's zones still apply.
 - Fix a layout error by moving, tagging or allowing. Never suppress it. _Enforced: the source-layout check fails on a `biome-ignore` for these rules and on a `fallow-ignore` for `boundary-violation`, `boundary-coverage`, `boundary-call-violation` or `circular-dependency`._
 
 ## Submodules
 
-- A subfolder is a **submodule** with an interface of its own. Its parent sees only what it tags `@public`, and it can import its parent's untagged exports. Nest only when the submodule hides real behaviour, such as `capture/driver/cdp/`.
+- A subfolder is a **submodule** with an interface of its own. Its parent sees only what it tags `@public`, and it can import its parent's untagged exports. Outside UI code, nest only when the submodule hides real behaviour, such as `capture/driver/cdp/`.
+- UI code in an app or in the design-system package keeps one folder per component. The folder holds the component, its stories, its tests and its CSS module, as in `apps/docs/src/landing/pictures/check-terminal/`. A module with many components groups their folders by role, as `apps/docs/src/landing/` does with `sections/`, `pictures/` and `scenes/`. A folder of component folders holds no loose files beside them.
+- In UI code, a helper that only one component uses lives in that component's folder. Code that several components share lives in a folder named for what it holds, such as `data/` or `pictures/terminal-parts/`.
 - A submodule's `@public` exports are visible to every module allowed to import its parent. To keep them in, give the submodule its own zone, listed before its parent's zone (Fallow uses the first zone that matches): `{ "name": "cli/capture/driver", "patterns": ["packages/cli/src/capture/driver/**"] }`.
 
 ## Adding a module
@@ -50,7 +54,7 @@ Done when `pnpm lint:fallow`, `pnpm lint:biome` and `pnpm test` pass.
 
 ## Tests
 
-- Unit tests sit beside the code as `<file>.test.ts`, or `<file>.test.tsx` for a component. TypeScript fixture builders sit beside the test that uses them. A `<module>/fixtures/` folder holds data files only (JSON, images), because a `.ts` file there would be a submodule.
+- Unit tests sit beside the code as `<file>.test.ts`, or `<file>.test.tsx` for a component. A TypeScript fixture builder sits beside the test that uses it. When tests in several folders share a fixture builder, it gets a folder of its own beside theirs, such as `pictures/picture-stage/`, and tags what they import `@public`. A `<module>/fixtures/` folder holds data files only (JSON, images), because a `.ts` file there would be a submodule.
 - A TypeScript fixture builder is named `<name>.fixture.ts`, or `<name>.fixture.tsx` when it holds JSX, and builds leave it out.
 - Tests of an entry or of the built package live in `<package>/test/` as `*.test.ts`.
 

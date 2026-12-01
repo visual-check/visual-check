@@ -1,0 +1,45 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.stories.tsx",
+        "!src/foundations/**",
+        "!.storybook/**",
+        "!.visual-check/**",
+        "!visual-check.config.ts"
+      ]
+    },
+    "build-storybook": {
+      "dependsOn": ["^build"],
+      "inputs": [".storybook/**", "src/**", "storybook/**", "package.json", "tsconfig.json"],
+      "outputs": ["storybook-static/**"]
+    },
+    "visual-check:test": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "passThroughEnv": [
+        "TEST_STORYBOOK_IMAGE",
+        "VISUAL_CHECK_CACHE_DIR",
+        "HTTPS_PROXY",
+        "https_proxy",
+        "NO_PROXY",
+        "no_proxy"
+      ]
+    },
+    "visual-check:update": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "passThroughEnv": [
+        "TEST_STORYBOOK_IMAGE",
+        "VISUAL_CHECK_CACHE_DIR",
+        "HTTPS_PROXY",
+        "https_proxy",
+        "NO_PROXY",
+        "no_proxy"
+      ]
+    }
+  }
+}

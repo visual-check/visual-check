@@ -3,7 +3,50 @@
   "extends": ["//"],
   "tasks": {
     "build": {
+      "env": ["VERCEL_ENV"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.stories.tsx",
+        "!**/*.fixture.{ts,tsx}",
+        "!.storybook/**",
+        "!.visual-check/**",
+        "!visual-check.config.ts"
+      ],
       "outputs": [".next/**", "!.next/cache/**"]
+    },
+    "build-storybook": {
+      "dependsOn": ["^build"],
+      "env": ["DESIGN_SYSTEM_STORYBOOK_URL"],
+      "inputs": [".storybook/**", "src/**", "package.json", "tsconfig.json"],
+      "outputs": ["storybook-static/**"]
+    },
+    "test:site": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
+    "visual-check:test": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "passThroughEnv": [
+        "TEST_STORYBOOK_IMAGE",
+        "VISUAL_CHECK_CACHE_DIR",
+        "HTTPS_PROXY",
+        "https_proxy",
+        "NO_PROXY",
+        "no_proxy"
+      ]
+    },
+    "visual-check:update": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "passThroughEnv": [
+        "TEST_STORYBOOK_IMAGE",
+        "VISUAL_CHECK_CACHE_DIR",
+        "HTTPS_PROXY",
+        "https_proxy",
+        "NO_PROXY",
+        "no_proxy"
+      ]
     }
   }
 }

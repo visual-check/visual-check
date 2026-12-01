@@ -1,0 +1,186 @@
+/*
+ * Fumadocs' stylesheet, imported only by the docs layout, after the app's site.css. Fumadocs' classes need Tailwind's
+ * default scales, so this sheet has its own theme and utilities and no preflight (design-system.css has it). It never
+ * scans our src/: Fumadocs lists its own classes. Its colours, radii, shadows and fonts point at tokens. Rules below
+ * the theme are unlayered, so they win over Fumadocs' utilities.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "@fumadocs/base-ui/css/preset.css";
+@import "@fumadocs/base-ui/css/generated/spacious.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Radii, shadows, fonts and the easing Fumadocs uses, on the tokens. `reference` keeps these keys out of the CSS, so a
+ * key named like a token (`--radius-md`) never shadows the token's value; `inline` makes each utility read the token.
+ * rounded-sm, -md and -lg read as they do in design-system.css, so a site component on a docs page keeps its radius;
+ * cards, code blocks, popovers and the page panel (rounded-xl, rounded-2xl) take radius-lg. Menus, popovers and the
+ * search dialog take shadow-raised; the page panel has only its outline, as cards do.
+ */
+@theme inline reference {
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-lg);
+  --radius-2xl: var(--radius-lg);
+  --shadow-sm: 0 0 transparent;
+  --shadow-md: var(--shadow-raised);
+  --shadow-lg: var(--shadow-raised);
+  --shadow-xl: var(--shadow-raised);
+  --shadow-2xl: var(--shadow-raised);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --ease-out: var(--ease-out);
+  --ease-in-out: var(--ease-out);
+  /* A bare `transition-*` fades as in design-system.css. */
+  --default-transition-duration: var(--duration-fade);
+  --default-transition-timing-function: var(--ease-out);
+}
+
+/*
+ * Fumadocs' colours. The tokens switch with the theme on <html>, so one mapping serves light and dark. `static`
+ * writes each one, as Fumadocs' own CSS reads them with var().
+ */
+@theme static {
+  --color-fd-background: var(--bg-page);
+  --color-fd-foreground: var(--text-primary);
+  --color-fd-card: var(--bg-raised);
+  --color-fd-card-foreground: var(--text-primary);
+  --color-fd-popover: var(--bg-raised);
+  --color-fd-popover-foreground: var(--text-primary);
+  --color-fd-muted: var(--bg-surface);
+  --color-fd-muted-foreground: var(--text-muted);
+  --color-fd-secondary: var(--bg-surface);
+  --color-fd-secondary-foreground: var(--text-primary);
+  --color-fd-accent: var(--bg-surface);
+  --color-fd-accent-foreground: var(--text-primary);
+  --color-fd-border: var(--border-subtle);
+  /* Links and the current page. Text on a cyan fill takes the page ground: text-cyan's own pair. */
+  --color-fd-primary: var(--text-cyan);
+  --color-fd-primary-foreground: var(--bg-page);
+  --color-fd-ring: var(--focus);
+  /* The search dialog's scrim: the ink, as in the docs prototype. */
+  --color-fd-overlay: color-mix(in srgb, var(--brand-ink) 48%, transparent);
+  /* Callouts. */
+  --color-fd-info: var(--info-fg);
+  --color-fd-warning: var(--caution-fg);
+  --color-fd-error: var(--danger-fg);
+  --color-fd-success: var(--info-fg);
+  --color-fd-idea: var(--text-magenta);
+  /* Added and removed lines in a code block, on code-bg: the code diff's green and red. Fumadocs adds the `+` and `-`. */
+  --color-fd-diff-add: var(--code-added-bg);
+  --color-fd-diff-add-symbol: var(--code-added);
+  --color-fd-diff-remove: var(--code-removed-bg);
+  --color-fd-diff-remove-symbol: var(--code-removed);
+}
+
+/* Fumadocs' skip link goes to its article, which the page names #main for the root layout's skip link. One is enough. */
+#fd-spacious-layout > a[href="#nd-page"] {
+  display: none;
+}
+
+/*
+ * The Spacious layout draws its frame (the sidebar, the phone's header bars, the ground around the page panel) in
+ * the card colour: there it is the surface. Cards in the page stay raised.
+ */
+#fd-spacious-layout {
+  --color-fd-card: var(--bg-surface);
+}
+
+#nd-page-panel {
+  --color-fd-card: var(--bg-raised);
+}
+
+/* The current page in the sidebar sits on the selected-item tint, where its cyan text keeps its contrast. */
+:is(#nd-sidebar, #nd-sidebar-mobile) a[aria-current="page"] {
+  background-color: var(--bg-raised);
+}
+
+/* Fumadocs' controls take the system's focus ring in place of their own box-shadow ring. */
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-fd-ring;
+  outline-style: solid;
+  --tw-ring-shadow: 0 0 transparent;
+}
+
+/* A code block clips its corners, so the ring of its scrolling area is drawn inside. */
+figure.shiki > [tabindex]:focus-visible {
+  @apply -outline-offset-2;
+}
+
+/* Fumadocs' icons (Lucide) in the system's stroke. */
+.lucide {
+  stroke-width: 1.5;
+}
+
+/* The links of the table of contents. Fumadocs gives each the `prose` class. */
+a.prose {
+  font: var(--text-small);
+}
+
+/* The skip link lands below the page panel's header bar. */
+#main {
+  scroll-margin-top: var(--fd-header-height);
+}
+
+/* The page title and its description. Below md the title steps down to h2, as headings do across the site. */
+#main > h1 {
+  font: var(--text-h2);
+  letter-spacing: var(--tracking-h2);
+
+  @variant md {
+    font: var(--text-h1);
+    letter-spacing: var(--tracking-h1);
+  }
+}
+
+#main > h1 + p {
+  font: var(--text-body-lg);
+}
+
+#main .prose {
+  --tw-prose-body: var(--text-primary);
+  --tw-prose-links: var(--text-cyan);
+  font: var(--text-body);
+
+  & h2 {
+    font: var(--text-h2);
+    letter-spacing: var(--tracking-h2);
+  }
+
+  & h3 {
+    font: var(--text-h3);
+  }
+
+  & :not(pre) > code {
+    padding: var(--size-inline-code-pad-y) var(--size-inline-code-pad-x);
+    border-radius: var(--radius-sm);
+    font: var(--text-code-inline);
+  }
+}
+
+/* Code blocks sit on the ink in both themes, like the system's code block. Inside one, Fumadocs' colours are the code tokens. */
+figure.shiki {
+  --color-fd-card: var(--code-bg);
+  --color-fd-secondary: var(--code-bg);
+  --color-fd-border: var(--code-border);
+  --color-fd-muted-foreground: var(--code-muted);
+  --color-fd-accent-foreground: var(--code-fg);
+  border-color: var(--code-bg);
+  color: var(--code-fg);
+
+  @variant dark {
+    border-color: var(--border-subtle);
+  }
+
+  & figcaption {
+    font: var(--text-label);
+    letter-spacing: var(--tracking-label);
+  }
+
+  & pre {
+    font: var(--text-code);
+  }
+}
