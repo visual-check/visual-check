@@ -13,6 +13,11 @@ const noTransitions = '*,*::before,*::after{transition:none!important}'
 // Where these stories' next-themes keeps its theme. It is cleared before each render, so no choice carries over.
 const storageKey = 'visual-check-storybook-theme'
 
+// next-themes renders its head script inside the provider. In an app the server renders it, but a story renders on the
+// client, where React warns about a script tag it won't run. A JSON script is data, so React renders it without the
+// warning, and `withTheme` has already put the theme on `<html>`.
+const inertScript = { type: 'application/json' }
+
 /**
  * The `theme` global's definition for a Storybook's `globalTypes`: light or dark, from the toolbar. Its initial value
  * goes in `initialGlobals` as `theme: 'light'`.
@@ -101,6 +106,7 @@ export const withThemeContext: Decorator = (Story, context) => {
       forcedTheme={theme}
       storageKey={storageKey}
       disableTransitionOnChange
+      scriptProps={inertScript}
     >
       <Story />
     </ThemeProvider>
