@@ -1,24 +1,87 @@
-import { CodeBlock, InlineCode, Prompt } from '@/design-system/code-block'
+import { InlineCode } from '@/design-system/code-block'
+import { AgentChat } from '@/landing/pictures/agent-chat'
+import { SceneControls } from '@/landing/scenes/scene-controls'
+import { SceneStage } from '@/landing/scenes/scene-stage'
 import { Band } from './band'
+import { buttonChange } from './button-change'
+import { exampleRun } from './example-run'
+import { firstRun } from './first-run'
 import { ProductText } from './product-text'
 
+const stageId = 'agent-stage'
+
 /**
- * The agent skill `init` adds, and the line an agent runs.
+ * What the skill tells the agent, from `packages/cli/skill/SKILL.md`: its rules on tolerance, disabled stories and
+ * `update`, on images, and on fixes.
+ */
+const rules = [
+  'Ask you before raising a tolerance, disabling a story or updating baselines to make a failure pass.',
+  'Report the paths of snapshots, baselines and visual diffs instead of opening the images.',
+  'Propose each fix with its code, and apply it only once you agree.',
+]
+
+/**
+ * The lead and the skill's rules, beside the demo. Each rule has a margin note's leader line, dropped to about the
+ * middle of its first `body-lg` line, as the problem's points have.
+ */
+function AgentIntro() {
+  return (
+    <>
+      <p className="max-w-measure text-pretty type-body-lg">
+        <InlineCode>init</InlineCode>
+        <ProductText text=" can add a skill for your coding agent. After it changes UI code, the agent runs visual-check before it calls the work done, and tells you which stories moved and where their visual diffs are." />
+      </p>
+      <div className="grid gap-4">
+        <h3 className="type-h3">What the skill tells your agent</h3>
+        {/* Safari drops a list's semantics with `list-style: none`, so the role puts them back. */}
+        {/* biome-ignore lint/a11y/noRedundantRoles: Safari needs it on a list without markers. */}
+        <ul role="list" className="grid max-w-measure gap-4">
+          {rules.map((rule) => (
+            <li
+              key={rule}
+              className="relative pl-note-indent text-pretty type-body-lg before:absolute before:top-4 before:left-0 before:w-note-leader before:border-t before:text-muted"
+            >
+              {rule}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  )
+}
+
+/**
+ * The demo: a coding agent's chat as a scene that plays once, and its controls under it.
+ */
+function AgentDemo() {
+  return (
+    <div className="grid grid-cols-1 gap-3">
+      <SceneStage
+        id={stageId}
+        label="A coding agent changes the buttons' padding, runs visual-check through its skill and reports the two stories that differ."
+      >
+        <AgentChat run={exampleRun()} storybook={firstRun().storybook} change={buttonChange} />
+      </SceneStage>
+      <SceneControls scene="agent" stage={stageId} />
+    </div>
+  )
+}
+
+/**
+ * The coding agent, prototype F's agent section: the heading, what the skill `init` can add does and what it tells
+ * the agent, beside a chat in which an agent changes the Button, runs visual-check through the skill and reports the
+ * stories that moved.
  * @public
  */
 export function Agent() {
   return (
-    <Band id="agent" tone="page" title="Your coding agent can't see the UI.">
-      <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
-        <p className="text-muted type-body-lg">
-          <InlineCode>init</InlineCode>
-          <ProductText text=" adds an agent skill. After a UI change, your agent runs visual-check and tells you which stories changed. It updates baselines only when you ask." />
-        </p>
-        <CodeBlock title="What your agent runs">
-          <Prompt />
-          node .agents/skills/visual-check/scripts/run.mjs test
-        </CodeBlock>
-      </div>
-    </Band>
+    <Band
+      besideFirst
+      id="agent"
+      tone="page"
+      title="Your agent can't see the UI it changes"
+      intro={<AgentIntro />}
+      beside={<AgentDemo />}
+    />
   )
 }

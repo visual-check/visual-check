@@ -22,6 +22,10 @@ export interface ReviewPanelProps {
  */
 export interface CodeReviewPanelProps extends ReviewPanelProps {
   /**
+   * The stylesheet the change is in, such as `src/button/Button.css`.
+   */
+  file: string
+  /**
    * The Button's padding before and after the change, which the diff shows.
    */
   padding: { before: Padding; after: Padding }
@@ -95,8 +99,6 @@ function Panel({ title, meta, footer, children, className }: PanelProps) {
   )
 }
 
-const reviewedFile = 'src/button/Button.css'
-
 /**
  * One line of the diff.
  */
@@ -148,12 +150,12 @@ function DiffLine({ number, text, change }: DiffLineProps) {
  * screen readers that says what changed.
  * @public
  */
-export function CodeReviewPanel({ padding, ...frame }: CodeReviewPanelProps) {
+export function CodeReviewPanel({ file, padding, ...frame }: CodeReviewPanelProps) {
   return (
     <Panel {...frame} title="What code review shows" meta="+1 −1" footer="The reviewer approved this one-line change.">
-      <p className="sr-only">One line changed in {reviewedFile}.</p>
+      <p className="sr-only">One line changed in {file}.</p>
       <pre className={cn('overflow-x-auto py-3', styles.diff)}>
-        <DiffLine number="" text={reviewedFile} />
+        <DiffLine number="" text={file} />
         {diffLines(padding).map((line) => (
           <DiffLine key={`${line.number} ${line.text}`} {...line} />
         ))}

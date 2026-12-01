@@ -4,10 +4,14 @@ import type { Padding } from '@/landing/pictures/padding-css'
 /**
  * The one change the landing page's demos show, so they all tell the same story: the shared Button's padding, and the
  * two stories it moved. The hero's plates, their caption and the example output show it, and so do the problem
- * section's diff and its list of changed stories.
+ * section's diff and its list of changed stories, and the coding agent's edit and report.
  * @public
  */
 export const buttonChange: {
+  /**
+   * The stylesheet the change is in.
+   */
+  file: string
   /**
    * The Button's padding before and after the change.
    */
@@ -22,6 +26,7 @@ export const buttonChange: {
    */
   modal: ModalChange
 } = {
+  file: 'src/button/Button.css',
   padding: { before: [10, 16], after: [8, 20] },
   button: { changed: 312, allowed: 20 },
   modal: { mode: 'mobile', changed: 1904, allowed: 80, tolerance: 20, scale: 2 },

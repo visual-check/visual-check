@@ -53,6 +53,7 @@ export const sampleRun: CheckRun = {
       mode: '',
       snapshot: 'web  components-button--default',
       message: '312 differ, 20 allowed',
+      pixels: 312,
       diff: '.visual-check/report/images/web/components-button--default.diff.png',
     },
     {
@@ -61,6 +62,7 @@ export const sampleRun: CheckRun = {
       mode: 'mobile',
       snapshot: 'web  components-modal--default  mobile',
       message: '1904 differ, 80 allowed (20 at scale 2)',
+      pixels: 1904,
       diff: '.visual-check/report/images/web/components-modal--default.mobile.diff.png',
     },
   ],

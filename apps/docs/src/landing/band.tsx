@@ -20,9 +20,9 @@ interface BandBase {
    */
   title: ReactNode
   /**
-   * The section's content, below the heading.
+   * The section's content, below the heading. A section whose figure beside the heading is all it shows has none.
    */
-  children: ReactNode
+  children?: ReactNode
   /**
    * Adds crop marks at the corners of the section's content, as on the hero, the features, the FAQ and the last call.
    */
@@ -76,6 +76,11 @@ interface SectionBand extends BandBase {
    * intro. Nothing to render, such as `null`, keeps the usual head.
    */
   beside?: ReactNode
+  /**
+   * Puts the figure before the heading and intro from `lg`, `space-12` apart and centred on each other, as in prototype
+   * F's agent section, where the figure is the section's whole content.
+   */
+  besideFirst?: boolean
 }
 
 /**
@@ -98,7 +103,7 @@ function PressMarks() {
 /**
  * The band's head, `space-12` over the content as in prototype F: an `h2` over the section's blocks, with `beside` a
  * figure next to them and `space-24` over the content, or with `hero` the page's `h1` over a sentence, `space-8` over
- * the content on phones.
+ * the content on phones. With no content under it, it has no space under it either.
  */
 function BandHeading({
   band,
@@ -133,18 +138,24 @@ function BandHeading({
 
   if (band.beside) {
     return (
-      <div className="mb-24 grid grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:gap-x-16">
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-12 lg:grid-cols-2',
+          band.besideFirst ? 'items-center' : 'items-start lg:gap-x-16',
+          band.children !== undefined && 'mb-24',
+        )}
+      >
         <div className="grid min-w-0 content-start gap-6">
           {heading}
           {band.intro}
         </div>
-        {band.beside}
+        {band.besideFirst ? <div className="min-w-0 lg:order-first">{band.beside}</div> : band.beside}
       </div>
     )
   }
 
   return (
-    <div className="mb-12 grid gap-4">
+    <div className={cn('grid gap-4', band.children !== undefined && 'mb-12')}>
       {heading}
       {band.intro}
     </div>

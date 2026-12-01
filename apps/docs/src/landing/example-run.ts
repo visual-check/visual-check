@@ -30,6 +30,7 @@ function failure(story: string, change: StoryChange | ModalChange, mode = ''): R
     mode,
     snapshot: [storybook, story, mode].filter((part) => part !== '').join('  '),
     message: differsMessage(change),
+    pixels: change.changed,
     diff: `.visual-check/report/images/${storybook}/${story}${modeSuffix}.diff.png`,
   }
 }

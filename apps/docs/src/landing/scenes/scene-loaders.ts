@@ -14,6 +14,7 @@ export const sceneLoaders = {
   storybook: () => import('./storybook-scene'),
   'pull-request': () => import('./pull-request-scene'),
   'first-run': () => import('./first-run-scene'),
+  agent: () => import('./agent-scene'),
   'sample-terminal': () => import('./sample-scene'),
 } satisfies Record<string, SceneLoader>
 

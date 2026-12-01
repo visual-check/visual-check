@@ -32,6 +32,7 @@ describe('exampleRun', () => {
         mode: '',
         snapshot: 'web  components-button--default',
         message: differsMessage(buttonChange.button),
+        pixels: buttonChange.button.changed,
         diff: '.visual-check/report/images/web/components-button--default.diff.png',
       },
       {
@@ -40,6 +41,7 @@ describe('exampleRun', () => {
         mode: 'mobile',
         snapshot: 'web  components-modal--default  mobile',
         message: differsMessage(buttonChange.modal),
+        pixels: buttonChange.modal.changed,
         diff: '.visual-check/report/images/web/components-modal--default.mobile.diff.png',
       },
     ])

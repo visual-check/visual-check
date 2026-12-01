@@ -59,6 +59,10 @@ export interface RunFailure {
    */
   message: string
   /**
+   * The pixels that differ, `pixels.differ` in the JSON report, which a coding agent reports.
+   */
+  pixels: number
+  /**
    * The path of its visual diff in the report.
    */
   diff: string
