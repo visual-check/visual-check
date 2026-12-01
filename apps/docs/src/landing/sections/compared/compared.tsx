@@ -450,7 +450,7 @@ const rows: readonly Row[] = [
     cells: { visualCheck: yes(), chromatic: no(), percy: no(), argos: no(), playwrightVitest: yes() },
   },
   {
-    label: 'Checks every story without tests to write',
+    label: 'Checks all your stories, no tests to write',
     cells: {
       visualCheck: yes(),
       chromatic: yes(),

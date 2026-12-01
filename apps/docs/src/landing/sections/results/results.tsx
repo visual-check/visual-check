@@ -100,7 +100,7 @@ function demos(): Demo[] {
       detail: 'The Visual check panel',
       heading: 'In Storybook',
       text: (
-        <ProductText text="The visual-check addon adds a Visual check panel to Storybook 10. Press Check to compare the open story with its baselines in each of its modes, such as dark, and Update when the change is intended." />
+        <ProductText text="The visual-check addon adds a Visual check panel to Storybook. Press Check to compare the open story with its baselines in each of its modes, such as dark, and Update when the change is intended." />
       ),
       picture: <StorybookAddon />,
       label: "The Storybook addon finds a visual diff in each of a story's two modes, then writes their baselines.",
@@ -112,7 +112,7 @@ function demos(): Demo[] {
       name: 'Pull request',
       detail: 'The checks on the pull request',
       heading: 'In the pull request',
-      text: 'When a story changed, the check on your pull request fails, and its step summary lists every snapshot that changed. Here one job checks both of our Storybooks, so its summary has a part for each.',
+      text: 'When your UI changed, the check on your pull request fails, and its step summary lists every snapshot that changed. In this example one job checks visual-check’s own two Storybooks, its design system’s and this site’s, so the summary has a part for each.',
       picture: <PullRequestPage run={run} />,
       label:
         "A pull request's check of our two Storybooks fails, and its step summary lists the eight snapshots that changed.",

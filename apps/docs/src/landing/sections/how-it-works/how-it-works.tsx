@@ -90,11 +90,19 @@ const steps: Step[] = [
   {
     heading: 'Check every change',
     chapter: 'check',
-    text: 'With Storybook running, this snapshots every story your changes can affect and compares each one with its baseline. If a story changed, you get its name, how many pixels changed and a visual diff image, and the command fails.',
+    text: (
+      <>
+        With Storybook running, this compares your UI with its baselines. On your machine it checks only the affected
+        stories by default: it finds the files your branch changed from <Code>main</Code>, follows the imports back from
+        each one and snapshots just the stories that use them. So a change to one component checks that component and
+        every screen built with it. When it can’t work out what a change affects, it checks every story. If a snapshot
+        changed, you get its story, how many pixels changed and a visual diff image, and the command fails.
+      </>
+    ),
   },
   {
     heading: 'Run it in CI',
-    text: 'Add this workflow and every pull request gets checked. It builds and serves your Storybook, then runs the check. The run fails when a story changed, and its report shows which ones.',
+    text: 'Add this workflow and every pull request gets checked. It builds and serves your Storybook, then checks every story. The run fails when your UI changed, and its report shows where.',
   },
 ]
 
@@ -271,7 +279,7 @@ export function HowItWorks() {
       intro={
         <p className="max-w-measure text-pretty type-body-lg">
           You set <span className="whitespace-nowrap">visual-check</span> up once, with <Code>init</Code>. After that,
-          one command saves how your stories look as baselines, and another compares your changes with them.
+          one command saves how your UI looks as baselines, and another compares your changes with them.
         </p>
       }
     >

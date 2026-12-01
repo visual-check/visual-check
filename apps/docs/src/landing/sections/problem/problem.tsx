@@ -7,7 +7,7 @@ import { Band } from '@/landing/sections/band/band'
  * What code review misses, and what other tools get wrong, in the reader's words.
  */
 const points = [
-  'A shared token or component is used by many stories. Change one line of it and every one of those stories can look different, but the review shows only that line.',
+  'A shared token or component is used all over your product. Change one line of it and every screen that uses it can look different, but the review shows only that line.',
   'Visual tests in other tools often fail in CI when nothing changed, because a laptop and a CI runner draw fonts slightly differently.',
 ]
 
@@ -30,8 +30,8 @@ function ProblemIntro() {
         ))}
       </ul>
       <p className="mt-2 max-w-measure text-pretty type-body-lg">
-        visual-check compares every one of those stories with its baseline, a snapshot you approved earlier, and shows
-        you each change as a picture.
+        visual-check snapshots each part of your UI from its Storybook, compares it with its baseline, a snapshot you
+        approved earlier, and shows you each change as a picture.
       </p>
     </>
   )

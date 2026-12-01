@@ -177,7 +177,7 @@ function StoryExample() {
  */
 const features: readonly Feature[] = [
   {
-    heading: 'Fast enough for every pull request',
+    heading: 'Fast on every pull request',
     text: (
       <>
         On your machine it snapshots only the stories your changes can affect. In CI it checks every story, and{' '}
@@ -197,7 +197,7 @@ const features: readonly Feature[] = [
     ],
   },
   {
-    heading: 'Built for real stories',
+    heading: 'Built for real interfaces',
     text: 'It waits for fonts and images before each snapshot, captures animations at their last frame and looping ones at their first, and lets you mask parts that change on their own, such as a clock.',
     notes: [
       {
@@ -289,10 +289,10 @@ export function Features() {
       title="The same snapshots on every computer"
       intro={
         <p className="max-w-measure text-pretty type-body-lg">
-          Visual tests usually break when a story is rendered on a different computer, because fonts and anti-aliasing
-          come out slightly differently. <span className="whitespace-nowrap">visual-check</span> runs its browser inside
-          its own Docker image, pinned to an exact version, so a baseline saved on a Mac passes in Linux CI and on
-          Windows.
+          Visual tests usually break when the same UI is rendered on a different computer, because fonts and
+          anti-aliasing come out slightly differently. <span className="whitespace-nowrap">visual-check</span> runs its
+          browser inside its own Docker image, pinned to an exact version, so a baseline saved on a Mac passes in Linux
+          CI and on Windows.
         </p>
       }
       beside={<SameSnapshotsFigure />}

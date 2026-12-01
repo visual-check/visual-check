@@ -86,14 +86,15 @@ export function Hero() {
       marks
       id="hero"
       tone="page"
-      title="Proof every story before it ships."
+      title="Proof every UI change before it ships."
       lead="visual-check is free, open-source visual regression testing for Storybook."
     >
       <div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:gap-x-16">
         <div className="grid min-w-0 content-start gap-6 lg:flex-5">
           <p className="max-w-measure text-pretty type-body-lg">
-            A one-line change to a shared component can change how dozens of stories look, and code review shows only
-            the code. visual-check snapshots every story and shows you exactly what changed.
+            A one-line change to a shared component can change how dozens of screens in your app look, and code review
+            shows only the code. visual-check snapshots your UI through its Storybook and shows you exactly what
+            changed.
           </p>
           <div className="grid gap-3">
             <PackageManagerTabs />

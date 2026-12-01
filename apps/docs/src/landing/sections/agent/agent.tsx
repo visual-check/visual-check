@@ -15,6 +15,7 @@ const stageId = 'agent-stage'
  * `update`, and on fixes.
  */
 const rules = [
+  'Run visual-check on its own after every UI change, so you don’t have to remember to.',
   'Ask you before raising a tolerance, disabling a story or updating baselines to make a failure pass.',
   'Propose each fix with its code, and apply it only once you agree.',
 ]
@@ -28,7 +29,7 @@ function AgentIntro() {
     <>
       <p className="max-w-measure text-pretty type-body-lg">
         <InlineCode className="bg-raised">init</InlineCode>
-        <ProductText text=" can add a skill, a set of instructions for your coding agent. After the agent changes UI code, the skill has it run visual-check before it calls the work done, and tell you which stories changed and where their visual diffs are." />
+        <ProductText text=" can add a skill, a set of instructions for your coding agent. You no longer have to remember to run visual tests: after the agent changes UI code, the skill has it run visual-check by itself before it calls the work done, and tell you what changed on screen and where the visual diffs are." />
       </p>
       <div className="grid gap-4">
         <h3 className="type-h3">What the skill tells your agent</h3>

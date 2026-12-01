@@ -30,7 +30,7 @@ function Content() {
 function Intro() {
   return (
     <p className="max-w-measure text-pretty type-body-lg">
-      <ProductText text="You set visual-check up once, with init. After that, one command saves how your stories look as baselines, and another compares your changes with them." />
+      <ProductText text="You set visual-check up once, with init. After that, one command saves how your UI looks as baselines, and another compares your changes with them." />
     </p>
   )
 }
@@ -85,7 +85,7 @@ export const Hero: Story = {
       marks
       id="hero"
       tone="page"
-      title="Proof every story before it ships."
+      title="Proof every UI change before it ships."
       lead="visual-check is free, open-source visual regression testing for Storybook."
     >
       <Content />
