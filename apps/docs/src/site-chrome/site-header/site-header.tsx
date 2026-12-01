@@ -1,11 +1,11 @@
+import { Button, IconButton } from '@/design-system/button'
+import { cn } from '@/design-system/class-names'
+import { container } from '@/design-system/container'
+import { GitHubIcon } from '@/design-system/icons'
+import { Logo } from '@/design-system/logo'
+import { ThemeToggle } from '@/design-system/theme-toggle'
 import { githubUrl } from '@/site-metadata/site'
-import { Button, IconButton } from './button'
-import { cn } from './class-names'
-import { container } from './container'
-import { GitHubIcon } from './icons'
-import { Logo } from './logo'
 import { type PageSection, SiteHeaderBar } from './site-header-bar'
-import { ThemeToggle } from './theme-toggle'
 
 /**
  * The logo as a link: to the home page from the top row, back to the top from the bar.

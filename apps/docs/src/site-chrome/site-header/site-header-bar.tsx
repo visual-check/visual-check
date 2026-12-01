@@ -1,7 +1,7 @@
 'use client'
 
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { container } from './container'
+import { container } from '@/design-system/container'
 import { hasScrolledAbove, inViewAfter, lastInView, revealRootMargin } from './site-header-scroll'
 
 /**
@@ -57,7 +57,8 @@ function headerHeight(): string {
  * The header bar's behaviour (bundle.css › .vc-header__bar): it slides down once `revealAfter` has scrolled above it,
  * however the page got there, and back up when that comes back. While hidden it is inert and out of the accessibility
  * tree, so a keyboard never reaches it; when it hides with the focus in it, `focusOnHide` takes the focus first. Its
- * link to the section in view gets `aria-current`. Two observers, nothing on scroll.
+ * link to the section in view gets `aria-current`. Two observers, nothing on scroll. The `:root:has([data-header-bar])` rule in site.css, which sets `scroll-padding-top`,
+ * depends on this element's `data-header-bar` attribute.
  */
 export function SiteHeaderBar({ revealAfter, sections, logo, actions, focusOnHide }: SiteHeaderBarProps) {
   const [shown, setShown] = useState(false)

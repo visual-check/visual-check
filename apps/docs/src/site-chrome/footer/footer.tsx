@@ -1,8 +1,8 @@
+import { cn } from '@/design-system/class-names'
+import { container } from '@/design-system/container'
+import { Logo } from '@/design-system/logo'
+import { ThemeToggle } from '@/design-system/theme-toggle'
 import { githubUrl, npmUrl } from '@/site-metadata/site'
-import { cn } from './class-names'
-import { container } from './container'
-import { Logo } from './logo'
-import { ThemeToggle } from './theme-toggle'
 
 const links = [
   { label: 'Docs', href: '/docs' },
