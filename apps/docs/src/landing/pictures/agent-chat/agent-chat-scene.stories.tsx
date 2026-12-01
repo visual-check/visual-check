@@ -20,7 +20,7 @@ function AgentStage() {
 }
 
 const meta = {
-  title: 'Landing/Scenes/Agent',
+  title: 'Landing/Scenes/AgentChat',
   component: AgentStage,
   parameters: { layout: 'padded' },
   decorators: [withDemoColumn],

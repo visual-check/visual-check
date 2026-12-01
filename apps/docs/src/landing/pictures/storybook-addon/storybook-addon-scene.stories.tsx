@@ -19,7 +19,7 @@ function StorybookStage() {
 }
 
 const meta = {
-  title: 'Landing/Scenes/Storybook',
+  title: 'Landing/Scenes/StorybookAddon',
   component: StorybookStage,
   parameters: { layout: 'padded' },
   decorators: [withDemoColumn],

@@ -19,7 +19,7 @@ function TerminalStage() {
 }
 
 const meta = {
-  title: 'Landing/Scenes/Terminal',
+  title: 'Landing/Scenes/CheckTerminal',
   component: TerminalStage,
   parameters: { layout: 'padded' },
   decorators: [withDemoColumn],

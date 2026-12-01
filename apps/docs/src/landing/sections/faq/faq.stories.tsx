@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Faq } from './faq'
 
 const meta = {
-  title: 'Landing/Sections/FAQ',
+  title: 'Landing/Sections/Faq',
   component: Faq,
 } satisfies Meta<typeof Faq>
 

@@ -20,7 +20,7 @@ function PullRequestStage() {
 }
 
 const meta = {
-  title: 'Landing/Scenes/Pull request',
+  title: 'Landing/Scenes/PullRequestPage',
   component: PullRequestStage,
   parameters: { layout: 'padded' },
   decorators: [withDemoColumn],

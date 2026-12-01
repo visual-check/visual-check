@@ -11,7 +11,7 @@ const revealAfter = 'story-reveal-after'
 const framesToShow = 120
 
 const meta = {
-  title: 'Site chrome/Site header',
+  title: 'Site chrome/SiteHeader',
   component: SiteHeader,
   decorators: [withThemeContext],
   args: {

@@ -21,7 +21,7 @@ function FirstRunStage() {
 }
 
 const meta = {
-  title: 'Landing/Scenes/First run',
+  title: 'Landing/Scenes/FirstRunTerminal',
   component: FirstRunStage,
   parameters: { layout: 'padded' },
   decorators: [withDemoColumn],

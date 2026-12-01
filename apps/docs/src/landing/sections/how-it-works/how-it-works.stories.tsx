@@ -3,7 +3,7 @@ import { scenesSettled } from '@/landing/pictures/picture-stage/scene-story.fixt
 import { HowItWorks } from './how-it-works'
 
 const meta = {
-  title: 'Landing/Sections/How it works',
+  title: 'Landing/Sections/HowItWorks',
   component: HowItWorks,
 } satisfies Meta<typeof HowItWorks>
 

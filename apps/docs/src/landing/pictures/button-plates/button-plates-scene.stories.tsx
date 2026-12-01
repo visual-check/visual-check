@@ -21,7 +21,7 @@ function HeroStage() {
 }
 
 const meta = {
-  title: 'Landing/Scenes/Hero',
+  title: 'Landing/Scenes/ButtonPlates',
   component: HeroStage,
   parameters: { layout: 'padded' },
   decorators: [withDemoColumn],

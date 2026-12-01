@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { LastCall } from './last-call'
 
 const meta = {
-  title: 'Landing/Sections/Last call',
+  title: 'Landing/Sections/LastCall',
   component: LastCall,
 } satisfies Meta<typeof LastCall>
 
