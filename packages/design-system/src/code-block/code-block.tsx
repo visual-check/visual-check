@@ -116,11 +116,12 @@ interface CodeBarProps extends Pick<CodeBlockProps, 'note' | 'copyText' | 'copyL
 }
 
 /**
- * The bar over the code: the title, then the note and the copy button.
+ * The bar over the code: the title, then the note and the copy button. They sit on the baseline of the title's first
+ * line, so they stay beside it when the title wraps on a phone. On one line that is where centring puts them too.
  */
 function CodeBar({ title, titleId, note, copyText, copyLabel }: CodeBarProps) {
   return (
-    <div className="flex items-center justify-between gap-4 border-code border-b px-4 py-2 text-code-muted type-label">
+    <div className="flex items-baseline justify-between gap-4 border-code border-b px-4 py-2 text-code-muted type-label">
       <span id={titleId}>{title}</span>
       {note === undefined ? null : <span>{note}</span>}
       {copyText === undefined ? null : <CopyButton text={copyText} label={copyLabel ?? 'Copy the code'} />}
