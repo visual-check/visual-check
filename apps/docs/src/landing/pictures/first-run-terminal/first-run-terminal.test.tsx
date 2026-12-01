@@ -4,7 +4,7 @@ import { commandFor } from '@visual-check/design-system/package-manager'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FirstRun } from '@/landing/data/first-run'
-import { firstRunStories } from '@/landing/data/first-run-stories'
+import { firstRunBaselines } from '@/landing/data/first-run-baselines'
 import { stageWith, stateOf } from '@/landing/pictures/picture-stage/picture-stage.fixture'
 import firstRunScene from '@/landing/scenes/first-run-terminal/first-run-scene'
 import { createSceneController, type SceneSnapshot } from '@/landing/scenes/runtime/scene'
@@ -16,16 +16,22 @@ import { FirstRunTerminal } from './first-run-terminal'
 const sampleRun: FirstRun = {
   version: '1.2.3',
   browserVersion: '157.0.0',
-  folder: '~/acme',
-  storybook: { folder: 'acme', name: 'web', url: 'http://127.0.0.1:6006' },
-  snapshots: 108,
-  workers: 4,
-  seconds: 11.4,
-  headers: {
-    update: 'visual-check 1.2.3 · update · 108 snapshots · 4 workers',
-    check: 'visual-check 1.2.3 · test · 108 snapshots · 4 workers',
+  folder: '~/visual-check',
+  storybook: {
+    folder: 'packages/design-system',
+    name: 'design-system',
+    url: 'http://127.0.0.1:6007',
+    packageName: '@visual-check/design-system',
   },
-  baselines: firstRunStories,
+  snapshots: 82,
+  workers: 11,
+  seconds: 7.5,
+  headers: {
+    update: 'visual-check 1.2.3 · update · 82 snapshots · 11 workers',
+    check: 'visual-check 1.2.3 · test · 82 snapshots · 11 workers',
+  },
+  baselines: firstRunBaselines,
+  baselinesDir: 'packages/design-system/.visual-check/baselines',
   report: '.visual-check/report/report.json',
   ciDocs: 'https://visual-check.vercel.app/docs/ci',
 }
@@ -81,15 +87,15 @@ describe('the first-run scene on the terminal the server renders', () => {
       commandFor('bun', 'check'),
     )
     expect(onScreen(stage)).toEqual([
-      'written .visual-check/baselines/wip-togglebutton--disabled.png',
-      'written .visual-check/baselines/wip-togglebutton--radio-checked.png',
-      'written .visual-check/baselines/wip-togglebutton--radio-unchecked.png',
-      'written .visual-check/baselines/wip-togglebutton--inside-toggle-group.png',
-      'written .visual-check/baselines/design-system-typography--typography-system.png',
+      'written packages/design-system/.visual-check/baselines/components-themeswitch--default.dark.png',
+      'written packages/design-system/.visual-check/baselines/components-themetoggle--default.png',
+      'written packages/design-system/.visual-check/baselines/components-themetoggle--default.dark.png',
+      'written packages/design-system/.visual-check/baselines/components-themetoggle--hover.png',
+      'written packages/design-system/.visual-check/baselines/components-themetoggle--hover.dark.png',
       'Report: .visual-check/report/report.json',
       expect.stringContaining('npm run visual:check'),
-      'visual-check 1.2.3 · test · 108 snapshots · 4 workers',
-      '108 passed · 11.4s',
+      'visual-check 1.2.3 · test · 82 snapshots · 11 workers',
+      '82 passed · 7.5s',
       'Report: .visual-check/report/report.json',
     ])
     expect(stage.querySelector('[data-pending], [data-asking], [data-running], [data-pushed]')).toBeNull()
@@ -100,7 +106,7 @@ describe('the first-run scene on the terminal the server renders', () => {
     const stage = stageWith(markup)
 
     expect(stage.querySelectorAll('[data-chapter="update"] [data-line]')).toHaveLength(3 + (rows - 5) + 1)
-    expect(printed(stage)).toContain('108 written')
+    expect(printed(stage)).toContain('82 written')
   })
 
   it('words init as the CLI does: answered questions, setup steps done, then the next steps', () => {
@@ -109,11 +115,13 @@ describe('the first-run scene on the terminal the server renders', () => {
     expect(printed(stage)).toEqual(
       expect.arrayContaining([
         '✓✓ visual-check init · v1.2.3',
-        '✓ Name of the Storybook in acme web',
+        '✓ Name of the Storybook in packages/design-system design-system',
         '✓ Install the agent skill? yes',
-        '━━━━━━━━━━━━━━━━━━━━ 5/5 · 12s',
-        "✓ Install visual-check's packages 5.4s",
-        '· storybook add edited .storybook/main.ts; check its formatting.',
+        '━━━━━━━━━━━━━━━━━━━━ 6/6 · 12s',
+        "✓ Install visual-check's packages 2.2s",
+        "✓ Install visual-check's packages in packages/design-system 3.3s",
+        '· storybook add edited packages/design-system/.storybook/main.ts; check its formatting.',
+        'To check only one Storybook, run the scripts in its package: packages/design-system.',
         'To run visual-check in CI, see https://visual-check.vercel.app/docs/ci.',
       ]),
     )
@@ -121,7 +129,11 @@ describe('the first-run scene on the terminal the server renders', () => {
       [...stage.querySelectorAll('[data-chapter="init"] [data-pm-variant="pnpm"]')]
         .filter((form) => form.closest('[data-command], [data-setup-command]') === null)
         .map((form) => form.textContent),
-    ).toEqual(['pnpm run storybook       ', 'pnpm run visual:update   ', 'pnpm run visual:check    '])
+    ).toEqual([
+      'pnpm --filter @visual-check/design-system run storybook   ',
+      `pnpm run visual:update${' '.repeat(36)}`,
+      `pnpm run visual:check${' '.repeat(37)}`,
+    ])
   })
 
   it('resets to the start state: an empty prompt, every baseline waiting to print, and Storybook not running yet', () => {
@@ -132,7 +144,7 @@ describe('the first-run scene on the terminal the server renders', () => {
     const lines = stage.querySelectorAll('[data-line]').length
 
     expect(printed(stage)).toEqual(['$ '])
-    expect(stage.querySelectorAll('[data-chapter="update"] [data-line]')).toHaveLength(3 + firstRunStories.length + 1)
+    expect(stage.querySelectorAll('[data-chapter="update"] [data-line]')).toHaveLength(3 + firstRunBaselines.length + 1)
     expect(stage.querySelector('[data-cue]')?.hasAttribute('data-pending')).toBe(true)
     expect(transformOf(stage)).toBe(`translateY(${lines - rows}lh)`)
   })
@@ -148,7 +160,9 @@ describe('the first-run scene on the terminal the server renders', () => {
 
     expect(question()?.hasAttribute('data-asking')).toBe(true)
     expect(question()?.style.getPropertyValue('--asking')).toBe('0')
-    expect(question()?.querySelector('[data-current]')?.textContent).toContain('Name of the Storybook in acme')
+    expect(question()?.querySelector('[data-current]')?.textContent).toContain(
+      'Name of the Storybook in packages/design-system',
+    )
 
     await vi.advanceTimersByTimeAsync(900)
 
@@ -167,14 +181,15 @@ describe('the first-run scene on the terminal the server renders', () => {
       'pending',
       'pending',
       'pending',
+      'pending',
     ])
     expect(steps[1]?.querySelector('[data-time]')?.textContent).toMatch(/^ \d\.\ds$/)
     expect(command?.hasAttribute('data-running')).toBe(true)
     expect(command?.querySelector('[data-current] [data-pm-variant="npm"]')?.textContent).toBe(
-      'npm install --save-dev --save-exact @visual-check/cli@1.2.3 @visual-check/storybook@1.2.3 @visual-check/storybook-addon@1.2.3',
+      'npm install --save-dev --save-exact @visual-check/cli@1.2.3',
     )
-    expect(steps.map((step) => step.hasAttribute('data-pushed'))).toEqual([false, false, true, true, true])
-    expect(stage.querySelector('[data-setup-bar] [data-count]')?.textContent).toBe('1/5')
+    expect(steps.map((step) => step.hasAttribute('data-pushed'))).toEqual([false, false, true, true, true, true])
+    expect(stage.querySelector('[data-setup-bar] [data-count]')?.textContent).toBe('1/6')
   })
 
   it('says Storybook runs in a second tab, then counts the update in milliseconds under a second', async () => {
@@ -187,7 +202,7 @@ describe('the first-run scene on the terminal the server renders', () => {
     await vi.advanceTimersByTimeAsync(1460)
 
     expect(stage.querySelector('[data-cue]')?.hasAttribute('data-pending')).toBe(false)
-    expect(spinner()?.textContent).toMatch(/^\S \d+\/108 snapshots · 4 workers · \d+ ms$/)
+    expect(spinner()?.textContent).toMatch(/^\S \d+\/82 snapshots · 11 workers · \d+ ms$/)
     expect(transformOf(stage)).toMatch(/^translateY\(\d+lh\)$/)
   })
 
@@ -226,9 +241,9 @@ describe('the first-run scene on the terminal the server renders', () => {
 
     expect(onScreen(stage).slice(0, 4)).toEqual([
       expect.stringContaining('npm run visual:update'),
-      'visual-check 1.2.3 · update · 108 snapshots · 4 workers',
-      '108 written',
-      'written .visual-check/baselines/components-alert--success.png',
+      'visual-check 1.2.3 · update · 82 snapshots · 11 workers',
+      '82 written',
+      'written packages/design-system/.visual-check/baselines/components-button--default.png',
     ])
 
     controller.show(2)

@@ -14,7 +14,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * A pull request's checks in their end state: one visual-check shard failed, and its step summary lists the two
- * stories that changed.
+ * A pull request's checks in their end state: the check of our two Storybooks failed, and its step summary lists the
+ * snapshots that changed.
  */
 export const Default: Story = {}

@@ -57,7 +57,7 @@ function AgentDemo() {
     <div className="grid grid-cols-1 gap-3">
       <SceneStage
         id={stageId}
-        label="A coding agent changes the buttons' padding, runs visual-check through its skill and reports the two stories that changed."
+        label="A coding agent changes the buttons' padding, runs visual-check through its skill and reports the four stories that changed."
       >
         <AgentChat run={exampleRun()} storybook={firstRun().storybook} change={buttonChange} />
       </SceneStage>

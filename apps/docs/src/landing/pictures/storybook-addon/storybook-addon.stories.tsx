@@ -12,7 +12,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * Storybook with the checkout story open and the visual-check addon's panel under it, in its end state: a check found
- * two visual diffs and an update wrote their baselines.
+ * The design system's Storybook with the Button's Default story open and the visual-check addon's panel under it, in
+ * its end state: a check found a visual diff in each of its two modes and an update wrote their baselines.
  */
 export const Default: Story = {}

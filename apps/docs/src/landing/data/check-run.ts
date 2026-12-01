@@ -14,26 +14,6 @@ export interface StoryChange {
 }
 
 /**
- * A story's change in one mode, whose snapshot is taken at a scale: its tolerance in CSS pixels is multiplied by the
- * scale squared, so 20 pixels allow 80 at scale 2.
- * @public
- */
-export interface ModalChange extends StoryChange {
-  /**
-   * The mode.
-   */
-  mode: string
-  /**
-   * The tolerance in CSS pixels.
-   */
-  tolerance: number
-  /**
-   * The mode's scale.
-   */
-  scale: number
-}
-
-/**
  * A snapshot that differs from its baseline, as visual-check reports it.
  * @public
  */
@@ -55,7 +35,7 @@ export interface RunFailure {
    */
   snapshot: string
   /**
-   * What changed, as the CLI says after `differs:`, such as `312 differ, 20 allowed`.
+   * What changed, as the CLI says after `differs:`, such as `1358 differ, 20 allowed`.
    */
   message: string
   /**
@@ -74,7 +54,7 @@ export interface RunFailure {
  */
 export interface CheckRun {
   /**
-   * The repo's folder the run happens in, which a terminal's title names, such as `~/acme`.
+   * The repo's folder the run happens in, which a terminal's title names, such as `~/visual-check`.
    */
   folder: string
   /**
@@ -106,24 +86,35 @@ export interface CheckRun {
    */
   report: string
   /**
-   * The same check split into shards on CI, and the shard that holds every failure.
+   * The snapshots that differ in the order the live reporter printed them, each as it finished: a `✗` line each.
+   * `failures` lists them in the order of the end block, the order of the Storybook's index.
    */
-  shard: {
-    /**
-     * The shard's number, from 1.
-     */
-    index: number
-    /**
-     * How many shards there are.
-     */
-    count: number
-    /**
-     * The first line of its step summary: the CLI's version, the command and the shard.
-     */
-    heading: string
-    /**
-     * The snapshots that passed in it.
-     */
-    passed: number
-  }
+  printed: RunFailure[]
+  /**
+   * How many snapshots were done when each of `printed` printed, in the same order, for the live reporter's spinner.
+   */
+  printedAt: number[]
+  /**
+   * The step summaries the run's CI job writes, one per Storybook it checks, in order.
+   */
+  summaries: StepSummary[]
+}
+
+/**
+ * A step summary visual-check writes on GitHub Actions: its heading, its counts, and the snapshots that differ.
+ * @public
+ */
+export interface StepSummary {
+  /**
+   * The heading: the CLI's version and the command.
+   */
+  heading: string
+  /**
+   * The counts line, such as `74 passed · 8 differs`.
+   */
+  counts: string
+  /**
+   * The snapshots that differ, in the summary's table.
+   */
+  failures: RunFailure[]
 }

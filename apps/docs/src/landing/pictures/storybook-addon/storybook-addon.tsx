@@ -1,7 +1,6 @@
 import { cn } from '@visual-check/design-system/class-names'
 import { StatusBadge } from '@visual-check/design-system/status-badge'
 import type { ReactNode } from 'react'
-import { OrderSummary } from '@/landing/pictures/order-summary/order-summary'
 import {
   type AddonStatus,
   addonStatuses,
@@ -11,23 +10,57 @@ import {
 import styles from './storybook-addon.module.css'
 
 /**
- * Storybook's sidebar: the story's component and its stories, then the others. `current` marks the open story.
+ * The design system's Storybook's sidebar, as it lists its stories: the Button and its stories, then the next
+ * components. `current` marks the open story.
  */
 const tree = [
-  { name: 'Checkout', kind: styles.group },
-  { name: 'Order summary', kind: styles.component },
-  { name: 'Default', kind: cn(styles.story, styles.current) },
-  { name: 'Empty basket', kind: styles.story },
   { name: 'Components', kind: styles.group },
   { name: 'Button', kind: styles.component },
-  { name: 'Modal', kind: styles.component },
-  { name: 'Tabs', kind: styles.component },
+  { name: 'Default', kind: cn(styles.story, styles.current) },
+  { name: 'Variants', kind: styles.story },
+  { name: 'Hover', kind: styles.story },
+  { name: 'Active', kind: styles.story },
+  { name: 'Links', kind: styles.story },
+  { name: 'Small', kind: styles.story },
+  { name: 'CodeBlock', kind: styles.component },
+  { name: 'CommandBlock', kind: styles.component },
+  { name: 'CopyButton', kind: styles.component },
 ]
 
 /**
  * The baselines the update writes, beside the story's id.
  */
-const baselines = '.visual-check/baselines/checkout-ordersummary--default'
+const baselines = '.visual-check/baselines/components-button--default'
+
+/**
+ * The story's images in the light theme, from the run's report, cropped to the button and the story's padding: the
+ * baseline, the snapshot after the change, and the visual diff.
+ */
+const images: Record<'baseline' | 'snapshot' | 'diff', string> = {
+  baseline: '/landing/button-default.baseline.png',
+  snapshot: '/landing/button-default.snapshot.png',
+  diff: '/landing/button-default.diff.png',
+}
+
+/**
+ * One of the story's images, at its size, scaled with the frame.
+ */
+function Capture({
+  src,
+  className,
+}: {
+  /**
+   * The image.
+   */
+  src: string
+  /**
+   * The layer's classes.
+   */
+  className: string | undefined
+}) {
+  // biome-ignore lint/performance/noImgElement: a picture renders in the site's Storybook too, where next/image can't run, and each image is a small PNG at its own size.
+  return <img alt="" src={src} width={152} height={74} className={cn(styles.capture, className)} />
+}
 
 /**
  * A row of the addon's panel: the mode, its result as a status badge, and a note.
@@ -52,22 +85,22 @@ interface PanelRow {
 }
 
 /**
- * The check's rows, one per mode: two modes differ, one passes. The first that differs starts selected.
+ * The check's rows, one per mode, as the addon showed them for the change: both modes differ. The first starts
+ * selected.
  */
 const checkRows: PanelRow[] = [
   {
     mode: 'default',
     name: 'Default',
     badge: <StatusBadge status="changed">Visual diff</StatusBadge>,
-    note: '1288 differ, 20 allowed',
+    note: '1358 differ, 20 allowed',
   },
   {
     mode: 'dark',
     name: 'dark',
     badge: <StatusBadge status="changed">Visual diff</StatusBadge>,
-    note: '1296 differ, 20 allowed',
+    note: '1338 differ, 20 allowed',
   },
-  { mode: 'mobile', name: 'mobile', badge: <StatusBadge status="passed">Passed</StatusBadge> },
 ]
 
 /**
@@ -96,27 +129,21 @@ function QuietBadge({ status, word }: QuietBadgeProps) {
 }
 
 /**
- * The update's rows: the two baselines that differed are written, the one that matched is left as it was. Each note
- * starts with the badge's word, so screen readers skip the badge.
+ * The update's rows: both baselines that differed are written. Each note starts with the badge's word, so screen
+ * readers skip the badge.
  */
 const updateRows: PanelRow[] = [
   {
     mode: 'default',
     name: 'Default',
     badge: <QuietBadge status="passed" word="Written" />,
-    note: `Written: differs: 1288 differ, 20 allowed · ${baselines}.png`,
+    note: `Written: differs: 1358 differ, 20 allowed · ${baselines}.png`,
   },
   {
     mode: 'dark',
     name: 'dark',
     badge: <QuietBadge status="passed" word="Written" />,
-    note: `Written: differs: 1296 differ, 20 allowed · ${baselines}.dark.png`,
-  },
-  {
-    mode: 'mobile',
-    name: 'mobile',
-    badge: <QuietBadge status="orphan" word="Untouched" />,
-    note: `Untouched: identical, byte for byte · ${baselines}.mobile.png`,
+    note: `Written: differs: 1338 differ, 20 allowed · ${baselines}.dark.png`,
   },
 ]
 
@@ -139,14 +166,12 @@ interface StatusWords {
  */
 const statusWords: Record<AddonStatus, StatusWords> = {
   starting: { words: 'Starting…' },
-  'capturing-default': { words: 'Capturing 1 of 3…' },
-  'capturing-dark': { words: 'Capturing 2 of 3…' },
-  'capturing-mobile': { words: 'Capturing 3 of 3…' },
+  'capturing-default': { words: 'Capturing 1 of 2…' },
+  'capturing-dark': { words: 'Capturing 2 of 2…' },
   diffs: { words: '2 visual diffs', tone: 'text-change' },
-  'updating-default': { words: 'Updating 1 of 3…' },
-  'updating-dark': { words: 'Updating 2 of 3…' },
-  'updating-mobile': { words: 'Updating 3 of 3…' },
-  written: { words: '2 written, 1 untouched', tone: 'text-info' },
+  'updating-default': { words: 'Updating 1 of 2…' },
+  'updating-dark': { words: 'Updating 2 of 2…' },
+  written: { words: '2 written', tone: 'text-info' },
 }
 
 /**
@@ -224,28 +249,23 @@ function Viewer() {
       </div>
       <div data-wipe="" className={styles.viewerStage}>
         <div className={styles.frame}>
-          <div className={cn(styles.capture, styles.baselineCapture)}>
-            <OrderSummary version="baseline" />
-          </div>
-          <div className={cn(styles.capture, styles.snapshotCapture)}>
-            <OrderSummary version="snapshot" />
-          </div>
-          <div className={cn(styles.capture, styles.diffCapture)}>
-            <OrderSummary diff version="baseline" />
-            <OrderSummary diff version="snapshot" />
-          </div>
+          <Capture src={images.baseline} className={styles.baselineCapture} />
+          <Capture src={images.snapshot} className={styles.snapshotCapture} />
+          <Capture src={images.diff} className={styles.diffCapture} />
           <span className={styles.handle} />
         </div>
       </div>
-      <p className={styles.message}>1288 differ, 20 allowed</p>
+      <p className={styles.message}>1358 differ, 20 allowed</p>
     </div>
   )
 }
 
 /**
- * The Storybook demo's picture, prototype F's (f.html › .d-sbk): Storybook with the checkout story open and the
- * visual-check addon's panel under it, after a check found two visual diffs and an update wrote their baselines.
- * Storybook's chrome is a picture of someone else's UI; the panel's badges are visual-check's own. Server-only markup
+ * The Storybook demo's picture, prototype F's (f.html › .d-sbk): the design system's Storybook with the Button's
+ * Default story open after the padding change, and the visual-check addon's panel under it, after a check found
+ * visual diffs in both of its modes and an update wrote their baselines, in the addon's words for that run. The story
+ * and the viewer show the run's own images. Storybook's chrome is a picture of someone else's UI; the panel's badges
+ * are visual-check's own. Server-only markup
  * in its end state, for a `SceneStage`: the Storybook scene clears `data-shown` and the status, then presses Check,
  * adds the steps (scenes/storybook-addon/storybook-steps.ts) as the panel captures each mode, wipes between the
  * baseline and the snapshot, and presses Update. The check's rows and viewer and the update's rows are stacked in one
@@ -272,11 +292,8 @@ export function StorybookAddon() {
       </div>
       <div className={styles.main}>
         <div className={styles.canvas}>
-          <div className={styles.canvasCapture}>
-            <div className={styles.capture}>
-              <OrderSummary version="snapshot" className={styles.canvasStory} />
-            </div>
-          </div>
+          {/* biome-ignore lint/performance/noImgElement: a picture renders in the site's Storybook too, where next/image can't run, and each image is a small PNG at its own size. */}
+          <img alt="" src={images.snapshot} width={152} height={74} className={styles.canvasStory} />
         </div>
         <div className={styles.panel}>
           <div aria-hidden="true" className={styles.panelTabs}>

@@ -1,9 +1,8 @@
 import { cn } from '@visual-check/design-system/class-names'
 import { PackageManagerCommand } from '@visual-check/design-system/code-block'
 import type { ReactNode } from 'react'
-import type { Padding } from '@/landing/data/button-change'
 import type { CheckRun, RunFailure } from '@/landing/data/check-run'
-import { paddingCss } from '@/landing/pictures/padding-css/padding-css'
+import { buttonDiff } from '@/landing/pictures/button-diff/button-diff'
 import styles from './agent-chat.module.css'
 
 /**
@@ -20,26 +19,22 @@ export interface AgentChatProps {
    */
   storybook: {
     /**
-     * Its name in the config, such as `web`.
+     * Its name in the config, such as `design-system`.
      */
     name: string
     /**
-     * Its URL, such as `http://127.0.0.1:6006`.
+     * Its URL, such as `http://127.0.0.1:6007`.
      */
     url: string
   }
   /**
-   * The change the agent makes: the stylesheet, and the Button's padding before and after.
+   * The change the agent makes: the file whose line `buttonDiff` it changes.
    */
   change: {
     /**
-     * The stylesheet, such as `src/button/Button.css`.
+     * The file, such as `packages/design-system/src/button/button.tsx`.
      */
     file: string
-    /**
-     * The padding before and after.
-     */
-    padding: { before: Padding; after: Padding }
   }
 }
 
@@ -136,32 +131,48 @@ function Tool({
 }
 
 /**
- * A failure as the agent reports it, in the shape `SKILL.md` asks for: the story, its mode or "no mode" for the
- * default capture, the pixels that changed, with a thousands separator as the problem section writes them, and the
- * visual diff's path. After the first, a path is shortened to its file name, as a
- * person writes the second of two paths in the same folder.
+ * A story that changed, as the agent reports it, in the shape `SKILL.md` asks for: the story, then the pixels that
+ * changed in each of its modes, "no mode" for the default capture, with a thousands separator as the problem section
+ * writes them.
  */
-function FailureItem({
-  failure,
-  first,
+function StoryItem({
+  failures,
 }: {
   /**
-   * The failure.
+   * The story's failures, one per mode, in the run's order.
    */
-  failure: RunFailure
-  /**
-   * Whether it is the first the agent lists.
-   */
-  first: boolean
+  failures: readonly RunFailure[]
 }) {
-  const diff = first ? failure.diff : `…/${failure.diff.split('/').at(-1)}`
+  const changes = failures.map(
+    (failure, index) =>
+      `${pixels.format(failure.pixels)}${index === 0 ? ' pixels changed' : ''} ${failure.mode === '' ? 'with no mode' : `in ${failure.mode}`}`,
+  )
 
   return (
     <li>
-      <Code>{failure.story}</Code> ({failure.mode === '' ? 'no mode' : failure.mode}): {pixels.format(failure.pixels)}{' '}
-      pixels changed. Diff: <Code>{diff}</Code>
+      <Code>{failures[0]?.story}</Code>: {changes.join(', ')}.
     </li>
   )
+}
+
+/**
+ * The run's failures grouped by story, in the run's order.
+ */
+function byStory(failures: readonly RunFailure[]): RunFailure[][] {
+  const stories = new Map<string, RunFailure[]>()
+
+  for (const failure of failures) {
+    stories.set(failure.story, [...(stories.get(failure.story) ?? []), failure])
+  }
+
+  return [...stories.values()]
+}
+
+/**
+ * The folder of a visual diff's path.
+ */
+function folderOf(path: string): string {
+  return `${path.split('/').slice(0, -1).join('/')}/`
 }
 
 /**
@@ -176,6 +187,7 @@ function FailureItem({
  */
 export function AgentChat({ run, storybook, change }: AgentChatProps) {
   const stylesheet = change.file.split('/').at(-1)
+  const code = (text: string) => text.trimStart()
 
   return (
     <div
@@ -195,8 +207,8 @@ export function AgentChat({ run, storybook, change }: AgentChatProps) {
           </p>
         </Message>
         <Tool diff name="Edit" target={change.file}>
-          <span className="bg-diff-removed text-diff-removed">{`−  padding: ${paddingCss(change.padding.before)};`}</span>
-          <span className="bg-diff-added text-diff-added">{`+  padding: ${paddingCss(change.padding.after)};`}</span>
+          <span className="bg-diff-removed text-diff-removed">{`−  ${code(buttonDiff.before)}`}</span>
+          <span className="bg-diff-added text-diff-added">{`+  ${code(buttonDiff.after)}`}</span>
         </Tool>
         <Tool name="Run" target={runnerCommand}>
           <span data-step="" className="text-code-muted">
@@ -212,12 +224,13 @@ export function AgentChat({ run, storybook, change }: AgentChatProps) {
             changed.
           </p>
           <ul>
-            {run.failures.map((failure, index) => (
-              <FailureItem key={failure.snapshot} failure={failure} first={index === 0} />
+            {byStory(run.failures).map((failures) => (
+              <StoryItem key={failures[0]?.story} failures={failures} />
             ))}
           </ul>
           <p>
-            Both come from my padding change in <Code>{stylesheet}</Code>. If they're intended, run{' '}
+            Their visual diffs are in <Code>{folderOf(run.failures[0]?.diff ?? '')}</Code>. All of them come from my
+            padding change in <Code>{stylesheet}</Code>. If they're intended, run{' '}
             <Code>
               <PackageManagerCommand action="update" />
             </Code>

@@ -1,11 +1,11 @@
 import { siteUrl } from '@/site-metadata/site/site'
 import { browserVersion, cliVersion } from './cli-version'
 import { exampleRun } from './example-run'
-import { firstRunStories } from './first-run-stories'
+import { firstRunBaselines } from './first-run-baselines'
 
 /**
- * The session the first-run terminal shows: visual-check set up in a repo with one Storybook at its root, the first
- * baselines written, then the first check.
+ * The session the first-run terminal shows: visual-check set up at the root of a workspace with one Storybook in a
+ * package, the first baselines written, then the first check.
  * @public
  */
 export interface FirstRun {
@@ -18,12 +18,12 @@ export interface FirstRun {
    */
   browserVersion: string
   /**
-   * The repo's folder, which the terminal's title names, such as `~/acme`.
+   * The repo's folder, which the terminal's title names, such as `~/visual-check`.
    */
   folder: string
   /**
-   * The Storybook at the repo's root: the folder init names it by, which is the repo's, and its name and URL, the
-   * answers to init's first two questions.
+   * The Storybook in the workspace's package: the folder init names it by, which is the package's, and its name and
+   * URL, the answers to init's first two questions, and the package's name.
    */
   storybook: StorybookAnswers
   /**
@@ -43,9 +43,13 @@ export interface FirstRun {
    */
   headers: Record<'update' | 'check', string>
   /**
-   * The IDs of the stories whose baselines the update script writes, in the order it prints them.
+   * The keys of the baselines the update script writes, in the order it prints them.
    */
   baselines: readonly string[]
+  /**
+   * The folder the update script writes the baselines to, relative to the repo's root.
+   */
+  baselinesDir: string
   /**
    * The report's path, which both scripts print last.
    */
@@ -73,13 +77,19 @@ export interface StorybookAnswers {
    * Its URL.
    */
   url: string
+  /**
+   * The name of the workspace package it is in, which the command that starts it filters by.
+   */
+  packageName: string
 }
 
 /**
- * The session the "How it works" terminal shows, from the CLI this site documents: init sets visual-check up in the
- * example run's repo, which has one Storybook at its root, so init names it after the repo's folder and calls it web.
- * Then the update script writes the first baselines, one per story of the sb11 test app (`firstRunStories`), and the
- * check script takes the example run's snapshots with its workers, which all pass.
+ * The session the "How it works" terminal shows, as a real first run in this repo printed it on 2026-12-01
+ * (how: the header of example-run.ts), with the CLI this site documents: init sets visual-check up at the
+ * root of the example run's repo for the design system's Storybook, in `packages/design-system`, and takes the
+ * default answers, which name it after its package. Then the update script writes the first baselines, one per story
+ * and mode (`firstRunBaselines`), and the check script takes the same snapshots with the example run's workers, which
+ * all pass in 7.5 seconds.
  * @public
  */
 export function firstRun(): FirstRun {
@@ -90,15 +100,21 @@ export function firstRun(): FirstRun {
     version,
     browserVersion: browserVersion(),
     folder: run.folder,
-    storybook: { folder: run.folder.split('/').at(-1) ?? run.folder, name: 'web', url: 'http://127.0.0.1:6006' },
+    storybook: {
+      folder: 'packages/design-system',
+      name: 'design-system',
+      url: 'http://127.0.0.1:6007',
+      packageName: '@visual-check/design-system',
+    },
     snapshots: run.snapshots,
     workers: run.workers,
-    seconds: run.seconds,
+    seconds: 7.5,
     headers: {
       update: `visual-check ${version} · update · ${run.snapshots} snapshots · ${run.workers} workers`,
       check: run.header,
     },
-    baselines: firstRunStories,
+    baselines: firstRunBaselines,
+    baselinesDir: 'packages/design-system/.visual-check/baselines',
     report: run.report,
     ciDocs: `${siteUrl}/docs/ci`,
   }

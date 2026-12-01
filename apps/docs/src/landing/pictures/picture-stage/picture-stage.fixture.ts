@@ -1,4 +1,4 @@
-import type { CheckRun } from '@/landing/data/check-run'
+import type { CheckRun, RunFailure } from '@/landing/data/check-run'
 
 /**
  * A stage, as `SceneStage` renders it, holding a picture's server markup, in the test's DOM.
@@ -39,36 +39,42 @@ export function stateOf(stage: Element): string {
 }
 
 /**
- * A run like the landing page's, with its own version, for the pictures that show it.
+ * A snapshot of the design system's Button story that differs, in a mode or none.
+ */
+function buttonFailure(mode: string, pixels: number): RunFailure {
+  const story = 'components-button--default'
+
+  return {
+    storybook: 'design-system',
+    story,
+    mode,
+    snapshot: ['design-system', story, mode].filter((part) => part !== '').join('  '),
+    message: `${pixels} differ, 20 allowed`,
+    pixels,
+    diff: `.visual-check/report/images/design-system/${story}${mode === '' ? '' : `.${mode}`}.diff.png`,
+  }
+}
+
+const light = buttonFailure('', 1358)
+const dark = buttonFailure('dark', 1338)
+
+/**
+ * A run like the landing page's, with its own version and two failures, for the pictures that show it.
  * @public
  */
 export const sampleRun: CheckRun = {
-  folder: '~/acme',
-  header: 'visual-check 1.2.3 · test · 108 snapshots · 4 workers',
-  snapshots: 108,
-  workers: 4,
-  seconds: 11.4,
-  passed: 106,
-  failures: [
-    {
-      storybook: 'web',
-      story: 'components-button--default',
-      mode: '',
-      snapshot: 'web  components-button--default',
-      message: '312 differ, 20 allowed',
-      pixels: 312,
-      diff: '.visual-check/report/images/web/components-button--default.diff.png',
-    },
-    {
-      storybook: 'web',
-      story: 'components-modal--default',
-      mode: 'mobile',
-      snapshot: 'web  components-modal--default  mobile',
-      message: '1904 differ, 80 allowed (20 at scale 2)',
-      pixels: 1904,
-      diff: '.visual-check/report/images/web/components-modal--default.mobile.diff.png',
-    },
-  ],
+  folder: '~/visual-check',
+  header: 'visual-check 1.2.3 · test · 82 snapshots · 11 workers',
+  snapshots: 82,
+  workers: 11,
+  seconds: 8.9,
+  passed: 80,
+  failures: [light, dark],
+  printed: [dark, light],
+  printedAt: [5, 6],
   report: '.visual-check/report/report.json',
-  shard: { index: 1, count: 2, heading: 'visual-check 1.2.3 · test · shard 1/2', passed: 52 },
+  summaries: [
+    { heading: 'visual-check 1.2.3 · test', counts: '80 passed · 2 differs', failures: [light, dark] },
+    { heading: 'visual-check 1.2.3 · test', counts: '129 passed', failures: [] },
+  ],
 }

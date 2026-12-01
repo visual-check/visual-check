@@ -47,6 +47,7 @@ function cliVersionInBrowser(): Plugin {
  * - The design system's Vite config (`@visual-check/design-system/storybook/vite`) adds Tailwind, through its Vite
  *   plugin, for the stylesheet `preview.tsx` imports, and filters out the `'use client'` warnings. The app's
  *   postcss.config.mjs is for Next, so Vite doesn't load it.
+ * - The app's `public/` folder is served at the root, as Next serves it, for the pictures' images of real runs.
  * - The theme global sets the page ground, so Storybook's own backgrounds tool is off.
  * - The design system's Storybook shows under "Design system": the one `storybook dev` serves on port 6007, or, in a
  *   static build, the one `DESIGN_SYSTEM_STORYBOOK_URL` names. Without that variable a static build composes nothing,
@@ -55,6 +56,7 @@ function cliVersionInBrowser(): Plugin {
 const config: StorybookConfig = {
   framework: dirname(require.resolve('@storybook/react-vite/package.json')),
   stories: ['../src/landing/**/*.stories.tsx', '../src/site-chrome/**/*.stories.tsx'],
+  staticDirs: ['../public'],
   core: { disableTelemetry: true },
   features: { backgrounds: false },
   refs: (_config, { configType }) => {

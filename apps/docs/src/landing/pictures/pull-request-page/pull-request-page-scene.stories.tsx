@@ -13,7 +13,10 @@ const stage = 'pull-request-scene'
  */
 function PullRequestStage() {
   return (
-    <SceneStage id={stage} label="A pull request's visual-check shard fails, and its step summary lists two stories.">
+    <SceneStage
+      id={stage}
+      label="A pull request's check of our two Storybooks fails, and its step summary lists the snapshots that changed."
+    >
       <PullRequestPage run={sampleRun} />
     </SceneStage>
   )
@@ -46,8 +49,8 @@ export const EndState: Story = {
 }
 
 /**
- * The end of the first chapter, shown without motion: the checks have run and one shard has failed, before its step
- * summary opens.
+ * The end of the first chapter, shown without motion: the checks have run and the Storybooks' check has failed,
+ * before its step summary opens.
  */
 export const Checks: Story = {
   play: ({ canvasElement }) => showChapter(canvasElement, pullRequestScene, 0),

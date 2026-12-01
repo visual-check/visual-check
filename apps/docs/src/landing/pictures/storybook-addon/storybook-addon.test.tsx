@@ -32,7 +32,7 @@ describe('the Storybook scene on the addon the server renders', () => {
     const stage = stageWith(markup)
 
     expect(shown(stage)).toBe(storybookSteps.join(' '))
-    expect(said(stage)).toEqual(['written: 2 written, 1 untouched'])
+    expect(said(stage)).toEqual(['written: 2 written'])
   })
 
   it('stacks every status the line can say, so it keeps one size', () => {
@@ -41,17 +41,15 @@ describe('the Storybook scene on the addon the server renders', () => {
     expect([...stage.querySelectorAll('[data-status] > [data-variant]')].map((variant) => variant.textContent)).toEqual(
       [
         'Starting…',
-        'Capturing 1 of 3…',
-        'Capturing 2 of 3…',
-        'Capturing 3 of 3…',
+        'Capturing 1 of 2…',
+        'Capturing 2 of 2…',
         '2 visual diffs',
-        'Updating 1 of 3…',
-        'Updating 2 of 3…',
-        'Updating 3 of 3…',
-        '2 written, 1 untouched',
+        'Updating 1 of 2…',
+        'Updating 2 of 2…',
+        '2 written',
       ],
     )
-    expect(addonStatuses).toHaveLength(9)
+    expect(addonStatuses).toHaveLength(7)
   })
 
   it('resets to the start state: no step shown, and nothing said', () => {
@@ -71,11 +69,11 @@ describe('the Storybook scene on the addon the server renders', () => {
     await vi.advanceTimersByTimeAsync(1900)
 
     expect(shown(stage)).toBe('checked default')
-    expect(said(stage)).toEqual(['capturing-dark: Capturing 2 of 3…'])
+    expect(said(stage)).toEqual(['capturing-dark: Capturing 2 of 2…'])
 
     await vi.advanceTimersByTimeAsync(2000)
 
-    expect(shown(stage)).toBe('checked default dark mobile viewer')
+    expect(shown(stage)).toBe('checked default dark viewer')
     expect(stage.querySelector('[data-wipe]')?.getAttribute('style')).toMatch(/^--wipe: \d+\.\d%;?$/)
   })
 

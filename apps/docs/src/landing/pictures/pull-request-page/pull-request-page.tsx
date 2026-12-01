@@ -1,5 +1,5 @@
 import { cn } from '@visual-check/design-system/class-names'
-import type { CheckRun } from '@/landing/data/check-run'
+import type { CheckRun, StepSummary as StepSummaryData } from '@/landing/data/check-run'
 import {
   type CheckState,
   type ChecksSummary,
@@ -14,7 +14,7 @@ import styles from './pull-request-page.module.css'
  */
 export interface PullRequestPageProps {
   /**
-   * The run whose failing shard's step summary it shows.
+   * The run whose CI job's step summaries it shows.
    */
   run: CheckRun
 }
@@ -48,7 +48,7 @@ const stateWords: Record<CheckState, StateWords> = {
  */
 interface Check {
   /**
-   * The calling job's name, then the reusable workflow's job's.
+   * The job's name, after its workflow's.
    */
   name: string
   /**
@@ -87,9 +87,9 @@ const stillRunning = "Some checks haven't completed yet"
 const summaries: Record<ChecksSummary, SummaryLine> = {
   queued: { state: 'queued', title: stillRunning, detail: '4 queued checks' },
   started: { state: 'running', title: stillRunning, detail: '2 in progress and 2 queued checks' },
-  planned: { state: 'running', title: stillRunning, detail: '1 in progress, 2 queued, and 1 successful check' },
-  sharding: { state: 'running', title: stillRunning, detail: '2 in progress and 2 successful checks' },
-  finishing: { state: 'running', title: stillRunning, detail: '1 in progress and 3 successful checks' },
+  'one-passed': { state: 'running', title: stillRunning, detail: '1 in progress, 2 queued, and 1 successful check' },
+  'two-passed': { state: 'running', title: stillRunning, detail: '2 in progress and 2 successful checks' },
+  'three-passed': { state: 'running', title: stillRunning, detail: '1 in progress and 3 successful checks' },
   failed: { state: 'failed', title: 'Some checks were not successful', detail: '1 failing and 3 successful checks' },
 }
 
@@ -138,79 +138,105 @@ interface StepSummaryProps extends PullRequestPageProps {
 }
 
 /**
- * The failing shard's step summary, which visual-check writes: the run's heading and counts, then a table of the
- * stories that differ, then the report artifact. Each line waits in `data-pending` until the scene prints it. The
- * table scrolls inside the summary on a narrow page, so the scroller takes focus.
+ * What visual-check's step summary says under the counts when a snapshot differs.
+ */
+const updateAdvice =
+  'If the changes are intended, update the baselines on your machine: with Storybook running and Docker up, run '
+
+/**
+ * One step's summary, which visual-check writes: the run's heading and counts, then, when a snapshot differs, how to
+ * update the baselines and a table of the snapshots that differ. Each line waits in `data-pending` until the scene
+ * prints it. The table scrolls inside the summary on a narrow page, so the scroller takes focus.
+ */
+function SummaryPart({
+  summary,
+}: {
+  /**
+   * The step's summary.
+   */
+  summary: StepSummaryData
+}) {
+  return (
+    <>
+      <p data-line="" className={styles.summaryHeading}>
+        {summary.heading}
+      </p>
+      <p data-line="">{summary.counts}</p>
+      {summary.failures.length === 0 ? null : (
+        <>
+          <p data-line="">
+            {updateAdvice}
+            <code>visual-check update</code>, then commit the baselines it writes and deletes.
+          </p>
+          <p data-line="">
+            <strong>Failures</strong>
+          </p>
+          {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling area must take focus, so a keyboard can scroll it. */}
+          <section data-line="" aria-label="Failures" tabIndex={0} className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  {/* Soft hyphens let the longest headers break on a phone (see the stylesheet), so the message stays in view. */}
+                  <th>Story&shy;book</th>
+                  <th>Story</th>
+                  <th>Mode</th>
+                  <th>Status</th>
+                  <th>Mes&shy;sage</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.failures.map((failure) => (
+                  <tr key={failure.snapshot}>
+                    <td>{failure.storybook}</td>
+                    <td className={styles.story}>{failure.story}</td>
+                    <td>{failure.mode}</td>
+                    <td className={styles.differs}>differs</td>
+                    <td>{failure.message}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </>
+      )}
+    </>
+  )
+}
+
+/**
+ * The failing job's summary: a part per step that ran visual-check, the design system's check and then the site's.
  */
 function StepSummary({ run, job }: StepSummaryProps) {
-  const { shard, failures } = run
-
   return (
     <div data-summary-box="" className={styles.summary}>
       <span className={styles.job}>{job} · Summary</span>
-      <p data-line="" className={styles.summaryHeading}>
-        {shard.heading}
-      </p>
-      <p data-line="">
-        {shard.passed} passed · {failures.length} differs
-      </p>
-      <p data-line="">
-        <strong>Failures</strong>
-      </p>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling area must take focus, so a keyboard can scroll it. */}
-      <section data-line="" aria-label="Failures" tabIndex={0} className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              {/* Soft hyphens let the longest headers break on a phone (see the stylesheet), so the message stays in view. */}
-              <th>Story&shy;book</th>
-              <th>Story</th>
-              <th>Mode</th>
-              <th>Status</th>
-              <th>Mes&shy;sage</th>
-            </tr>
-          </thead>
-          <tbody>
-            {failures.map((failure) => (
-              <tr key={failure.snapshot}>
-                <td>{failure.storybook}</td>
-                <td className={styles.story}>{failure.story}</td>
-                <td>{failure.mode}</td>
-                <td className={styles.differs}>differs</td>
-                <td>{failure.message}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      <p data-line="">
-        <strong>Report:</strong>{' '}
-        <span className={styles.link}>
-          visual-check-report-{shard.index}-of-{shard.count}
-        </span>{' '}
-        (zipped <code>report.json</code> and images)
-      </p>
+      {run.summaries.map((summary, index) => (
+        // The parts' headings are alike, so their place tells them apart.
+        // biome-ignore lint/suspicious/noArrayIndexKey: the summaries never move.
+        <SummaryPart key={index} summary={summary} />
+      ))}
     </div>
   )
 }
 
 /**
- * The pull request demo's picture, prototype F's (f.html › .d-pr): GitHub's pull request page on its Checks tab, where
- * visual-check's reusable workflow has run. Its plan and consistency check passed, then one of its two shards failed,
- * and that shard's step summary lists the stories that differ. It is a picture of GitHub's UI, whose tabs screen
- * readers skip; the step summary is visual-check's words. Server-only markup in its end state, for a `SceneStage`: the
- * pull request scene queues every check and hides the summary, then runs the checks in the workflow's order
+ * The pull request demo's picture, prototype F's (f.html › .d-pr): GitHub's pull request page on its Checks tab, for a
+ * pull request that makes the change to this repo, with four of the jobs of its CI workflow. Three pass; the job that
+ * checks the design system's Storybook and the site's fails, and its step summary has visual-check's part for each:
+ * the design system's lists the snapshots that differ, the site's that all passed. It is a picture of GitHub's UI,
+ * whose tabs screen readers skip; the step summary is visual-check's words. Server-only markup in its end state, for a
+ * `SceneStage`: the pull request scene queues every check and hides the summary, then runs the checks
  * (scenes/pull-request-page/pull-request-steps.ts), presses the failing one and prints its summary line by line. The
  * summary keeps its place while hidden, so the page never resizes.
  * @public
  */
 export function PullRequestPage({ run }: PullRequestPageProps) {
-  const failing = `Shard ${run.shard.index} of ${run.shard.count}`
+  const failing = 'Own design system and site Storybooks'
   const checks: Check[] = [
-    { name: 'visual / Plan', state: 'passed' },
-    { name: `visual / ${failing}`, state: 'failed', details: true },
-    { name: `visual / Shard 2 of ${run.shard.count}`, state: 'passed' },
-    { name: 'visual / Consistency check', state: 'passed' },
+    { name: 'CI / Lockstep versions', state: 'passed' },
+    { name: `CI / ${failing}`, state: 'failed', details: true },
+    { name: 'CI / Pack / Pack', state: 'passed' },
+    { name: 'CI / Code', state: 'passed' },
   ]
 
   return (
@@ -220,12 +246,10 @@ export function PullRequestPage({ run }: PullRequestPageProps) {
       className={cn('overflow-hidden rounded-lg border border-subtle bg-raised text-primary', styles.page)}
     >
       <div className={styles.head}>
-        <p className={styles.title}>
-          Roomier buttons <span className={styles.number}>#482</span>
-        </p>
+        <p className={styles.title}>Wider, shorter default buttons</p>
         <p className={styles.meta}>
           <b className={styles.open}>Open</b> · wants to merge 1 commit into <code>main</code> from{' '}
-          <code>roomier-buttons</code>
+          <code>wider-buttons</code>
         </p>
       </div>
       <div aria-hidden="true" className={styles.tabs}>

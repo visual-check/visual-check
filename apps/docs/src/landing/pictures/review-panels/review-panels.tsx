@@ -2,9 +2,8 @@ import { cn } from '@visual-check/design-system/class-names'
 import { PackageManagerCommand } from '@visual-check/design-system/code-block'
 import { StatusBadge } from '@visual-check/design-system/status-badge'
 import type { ReactNode } from 'react'
-import type { Padding } from '@/landing/data/button-change'
-import type { ModalChange, StoryChange } from '@/landing/data/check-run'
-import { paddingCss } from '@/landing/pictures/padding-css/padding-css'
+import type { StoryChange } from '@/landing/data/check-run'
+import { buttonDiff, type ChangedLine } from '@/landing/pictures/button-diff/button-diff'
 import styles from './review-panels.module.css'
 
 /**
@@ -24,32 +23,32 @@ export interface ReviewPanelProps {
  */
 export interface CodeReviewPanelProps extends ReviewPanelProps {
   /**
-   * The stylesheet the change is in, such as `src/button/Button.css`.
+   * The file the change is in, such as `packages/design-system/src/button/button.tsx`.
    */
   file: string
-  /**
-   * The Button's padding before and after the change, which the diff shows.
-   */
-  padding: { before: Padding; after: Padding }
 }
 
 /**
- * The visual-check panel's props: what changed in each story the change moved, and the snapshots that passed.
+ * The visual-check panel's props: what changed in the two stories it shows, and the run's counts.
  * @public
  */
 export interface VisualCheckPanelProps extends ReviewPanelProps {
   /**
-   * The Button story.
+   * The Button story, `components-button--default`, in the light theme.
    */
   button: StoryChange
   /**
-   * The modal story, in one mode and at that mode's scale.
+   * The Button's Variants story, `components-button--variants`, in the light theme.
    */
-  modal: ModalChange
+  variants: StoryChange
   /**
    * The snapshots of the run that passed.
    */
   passed: number
+  /**
+   * The snapshots of the run that differ.
+   */
+  changed: number
 }
 
 /**
@@ -120,15 +119,21 @@ interface DiffLineProps {
 }
 
 /**
- * The reviewed diff's lines, after its file name. The one change is the Button's padding.
+ * The indent every line of the diff shares, which the panel leaves out so the code fits.
  */
-function diffLines({ before, after }: CodeReviewPanelProps['padding']): DiffLineProps[] {
+const sharedIndent = '      '
+
+/**
+ * The reviewed diff's lines, after its file name: the changed line removed and added, between the lines around it.
+ */
+function diffLines({ number, before, after, context }: ChangedLine): DiffLineProps[] {
+  const code = (text: string) => text.slice(sharedIndent.length)
+
   return [
-    { number: '12', text: ' .button {' },
-    { number: '13', text: `−  padding: ${paddingCss(before)};`, change: 'bg-diff-removed text-diff-removed' },
-    { number: '13', text: `+  padding: ${paddingCss(after)};`, change: 'bg-diff-added text-diff-added' },
-    { number: '14', text: '   border-radius: 6px;' },
-    { number: '15', text: ' }' },
+    ...context.above.map(([at, text]) => ({ number: String(at), text: ` ${code(text)}` })),
+    { number: String(number), text: `−${code(before)}`, change: 'bg-diff-removed text-diff-removed' },
+    { number: String(number), text: `+${code(after)}`, change: 'bg-diff-added text-diff-added' },
+    ...context.below.map(([at, text]) => ({ number: String(at), text: ` ${code(text)}` })),
   ]
 }
 
@@ -152,79 +157,50 @@ function DiffLine({ number, text, change }: DiffLineProps) {
  * screen readers that says what changed.
  * @public
  */
-export function CodeReviewPanel({ file, padding, ...frame }: CodeReviewPanelProps) {
+export function CodeReviewPanel({ file, ...frame }: CodeReviewPanelProps) {
   return (
     <Panel {...frame} title="What code review shows" meta="+1 −1" footer="The reviewer approved this one-line change.">
       <p className="sr-only">One line changed in {file}.</p>
       <pre className={cn('overflow-x-auto py-3', styles.diff)}>
         <DiffLine number="" text={file} />
-        {diffLines(padding).map((line) => (
-          <DiffLine key={`${line.number} ${line.text}`} {...line} />
+        {diffLines(buttonDiff).map((diffLine) => (
+          <DiffLine key={`${diffLine.number} ${diffLine.text}`} {...diffLine} />
         ))}
       </pre>
     </Panel>
   )
 }
 
-/**
- * The Button story's content: its button, the one the hero's plates print.
- */
-function PublishButton() {
-  return <span className={cn(styles.part, styles.button)}>Publish</span>
-}
-
-/**
- * The modal story's dialog, as it opens on a phone.
- */
-function RemoveCardDialog() {
-  return (
-    <span className={cn(styles.part, styles.dialog)}>
-      <span className={styles.dialogTitle}>Remove this card?</span>
-      The card ending 0042 will be removed.
-      <span className={styles.dialogActions}>
-        <span className={styles.dialogAction}>Cancel</span>
-        <span className={styles.dialogAction}>Remove</span>
-      </span>
-    </span>
-  )
-}
-
 const pixels = new Intl.NumberFormat('en-GB')
 
 /**
- * The stories the change moved: each snapshot's content, the marks visual-check draws over what changed, and a
- * sentence that says what changed, in the `changed` badge's word.
+ * The stories the panel shows, each with its visual diff from the run's report, cropped to the story's content: the
+ * snapshot greyed out and every pixel that changed in magenta, as visual-check draws it.
  */
-function changedStories({ button, modal }: Pick<VisualCheckPanelProps, 'button' | 'modal'>) {
+function changedStories({ button, variants }: Pick<VisualCheckPanelProps, 'button' | 'variants'>) {
   return [
     {
       id: 'components-button--default',
       status: `${pixels.format(button.changed)} pixels changed; ${pixels.format(button.allowed)} are allowed.`,
-      content: <PublishButton />,
-      marks: <PublishButton />,
+      diff: { src: '/landing/button-default.diff.png', width: 152, height: 74 },
     },
     {
-      id: 'components-modal--default',
-      status: `In the ${modal.mode} mode, ${pixels.format(modal.changed)} pixels changed; ${pixels.format(modal.allowed)} are allowed at its ${modal.scale}× scale.`,
-      content: (
-        <>
-          <span className={cn(styles.part, styles.phone)} />
-          <RemoveCardDialog />
-        </>
-      ),
-      marks: <RemoveCardDialog />,
+      id: 'components-button--variants',
+      status: `${pixels.format(variants.changed)} pixels changed; ${pixels.format(variants.allowed)} are allowed.`,
+      diff: { src: '/landing/button-variants.diff.png', width: 561, height: 323 },
     },
   ]
 }
 
 /**
- * What visual-check shows, prototype F's right panel: the stories the same change moved, each a snapshot with the
- * change marked, its id and what changed, over the run's counts in visual-check's status badges. Its header names the
- * check script in the reader's package manager. The snapshots are decorative; the ids and sentences are real text.
+ * What visual-check shows, prototype F's right panel: two of the stories the same change moved, each its visual diff,
+ * its id and what changed, then a line for the others, over the run's counts in visual-check's status badges. Its
+ * header names the check script in the reader's package manager. The visual diffs are decorative; the ids and
+ * sentences are real text.
  * @public
  */
-export function VisualCheckPanel({ button, modal, passed, ...frame }: VisualCheckPanelProps) {
-  const stories = changedStories({ button, modal })
+export function VisualCheckPanel({ button, variants, passed, changed, ...frame }: VisualCheckPanelProps) {
+  const stories = changedStories({ button, variants })
 
   return (
     <Panel
@@ -234,7 +210,7 @@ export function VisualCheckPanel({ button, modal, passed, ...frame }: VisualChec
       footer={
         <>
           <StatusBadge status="passed" count={passed} />
-          <StatusBadge status="changed" count={stories.length} />
+          <StatusBadge status="changed" count={changed} />
         </>
       }
     >
@@ -245,8 +221,8 @@ export function VisualCheckPanel({ button, modal, passed, ...frame }: VisualChec
             className={cn('grid items-center gap-3 border-subtle py-2 not-first:border-t md:gap-4', styles.story)}
           >
             <div aria-hidden="true" className={styles.snapshot}>
-              <div className={styles.content}>{story.content}</div>
-              <div className={styles.marks}>{story.marks}</div>
+              {/* biome-ignore lint/performance/noImgElement: a picture renders in the site's Storybook too, where next/image can't run, and each image is a small PNG at its own size. */}
+              <img alt="" src={story.diff.src} width={story.diff.width} height={story.diff.height} />
             </div>
             <div>
               <span className="block wrap-anywhere type-code">{story.id}</span>
@@ -254,6 +230,10 @@ export function VisualCheckPanel({ button, modal, passed, ...frame }: VisualChec
             </div>
           </li>
         ))}
+        <li className="border-subtle border-t py-3 text-muted type-small">
+          The Hover and Active stories changed too, and all four stories changed in the dark mode as well, so {changed}
+          snapshots changed in all.
+        </li>
       </ul>
     </Panel>
   )

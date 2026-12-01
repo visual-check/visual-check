@@ -13,7 +13,7 @@ const checkSelector = '[data-check]'
 const headSelector = '[data-checks-head]'
 
 /**
- * The failing shard's step summary, and each of its lines.
+ * The failing job's step summary, and each of its lines.
  */
 const summarySelector = '[data-summary-box]'
 const lineSelector = `${summarySelector} [data-line]`
@@ -35,8 +35,8 @@ function setCheck(check: Element, state: CheckState) {
 }
 
 /**
- * The pull request scene (`PullRequestPage`), with prototype F's chapters and the reusable workflow's order. Checks:
- * the plan and the consistency check start together and pass, then both shards start, one passes and the other fails.
+ * The pull request scene (`PullRequestPage`), with prototype F's chapters and timings. Checks: the first and the last
+ * start together and pass, then the other two start, one passes and the Storybooks' check fails.
  * Step summary: the failing check is pressed, and its step summary prints line by line.
  * @public
  */
@@ -57,10 +57,10 @@ const pullRequestScene = defineScene({
     }
   },
   async run(t) {
-    const [plan, failing, other, consistency] = t.$$(checkSelector)
+    const [first, failing, other, last] = t.$$(checkSelector)
     const head = t.$(headSelector)
 
-    if (plan === undefined || failing === undefined || other === undefined || consistency === undefined) {
+    if (first === undefined || failing === undefined || other === undefined || last === undefined) {
       throw new Error('The pull request scene needs four checks')
     }
 
@@ -70,20 +70,20 @@ const pullRequestScene = defineScene({
 
     t.chapter(0)
     await t.wait(400)
-    setCheck(plan, 'running')
-    setCheck(consistency, 'running')
+    setCheck(first, 'running')
+    setCheck(last, 'running')
     summarise('started')
     await t.wait(900)
-    setCheck(plan, 'passed')
-    summarise('planned')
+    setCheck(first, 'passed')
+    summarise('one-passed')
     await t.wait(700)
-    setCheck(consistency, 'passed')
+    setCheck(last, 'passed')
     setCheck(failing, 'running')
     setCheck(other, 'running')
-    summarise('sharding')
+    summarise('two-passed')
     await t.wait(1100)
     setCheck(other, 'passed')
-    summarise('finishing')
+    summarise('three-passed')
     await t.wait(600)
     setCheck(failing, 'failed')
     summarise('failed')

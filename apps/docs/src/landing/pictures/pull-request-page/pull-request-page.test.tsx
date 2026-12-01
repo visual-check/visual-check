@@ -37,20 +37,25 @@ const checks = (stage: HTMLElement) =>
 const head = (stage: HTMLElement) => current(stage.querySelector('[data-checks-head]'))?.replace(/\s+/g, ' ')
 
 describe('the pull request scene on the page the server renders', () => {
-  it('renders the end state: the first shard failing, and its step summary with the CLI version', () => {
+  it("renders the end state: the Storybooks' check failing, and its step summary with the CLI version", () => {
     const stage = stageWith(markup)
 
     expect(checks(stage)).toEqual([
-      'visual / Plan: passed ✓ Successful',
-      'visual / Shard 1 of 2: failed ✕ Failing',
-      'visual / Shard 2 of 2: passed ✓ Successful',
-      'visual / Consistency check: passed ✓ Successful',
+      'CI / Lockstep versions: passed ✓ Successful',
+      'CI / Own design system and site Storybooks: failed ✕ Failing',
+      'CI / Pack / Pack: passed ✓ Successful',
+      'CI / Code: passed ✓ Successful',
     ])
     expect(head(stage)).toBe('✕ Some checks were not successful 1 failing and 3 successful checks')
-    expect(stage.querySelector('[data-summary-box] [data-line]')?.textContent).toBe(
-      'visual-check 1.2.3 · test · shard 1/2',
-    )
-    expect([...stage.querySelectorAll('td')].map((cell) => cell.textContent)).toContain('312 differ, 20 allowed')
+    expect([...stage.querySelectorAll('[data-summary-box] [data-line]')].map((line) => line.textContent)).toEqual([
+      'visual-check 1.2.3 · test',
+      '80 passed · 2 differs',
+      'If the changes are intended, update the baselines on your machine: with Storybook running and Docker up, run visual-check update, then commit the baselines it writes and deletes.',
+      'Failures',
+      expect.stringContaining('design-systemcomponents-button--defaultdiffers1358 differ, 20 allowed'),
+      'visual-check 1.2.3 · test',
+      '129 passed',
+    ])
     expect(stage.querySelector('[data-pending]')).toBeNull()
   })
 
@@ -61,10 +66,10 @@ describe('the pull request scene on the page the server renders', () => {
 
     expect(checks(stage).map((check) => check.split(': ')[1])).toEqual(Array(4).fill('queued ○ Queued'))
     expect(head(stage)).toBe("○ Some checks haven't completed yet 4 queued checks")
-    expect(stage.querySelectorAll('[data-pending]')).toHaveLength(6)
+    expect(stage.querySelectorAll('[data-pending]')).toHaveLength(8)
   })
 
-  it('runs the checks in the reusable workflow’s order, with counts that match every step', async () => {
+  it('runs the checks in turn, with counts that match every step', async () => {
     const stage = stageWith(markup)
     const controller = createSceneController(stage, pullRequestScene, () => {})
     const states = () => checks(stage).map((check) => check.split(': ')[1]?.split(' ')[0])
@@ -77,7 +82,7 @@ describe('the pull request scene on the page the server renders', () => {
       seen.push(`${states().join(' ')} | ${head(stage)}`)
     }
 
-    // Plan, shard 1, shard 2, consistency check: the shards start only once the plan and the consistency check pass.
+    // The first and the last check start first; the middle two once those pass.
     expect(seen).toEqual([
       "running queued queued running | ◌ Some checks haven't completed yet 2 in progress and 2 queued checks",
       "passed queued queued running | ◌ Some checks haven't completed yet 1 in progress, 2 queued, and 1 successful check",

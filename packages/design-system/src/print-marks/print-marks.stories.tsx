@@ -36,8 +36,8 @@ export const Default: Story = {
 export const MarginNotes: Story = {
   render: () => (
     <div className="grid gap-4 md:grid-cols-2">
-      <MarginNote figure="10.8s">
-        to check 108 snapshots in real CI, on a GitHub-hosted runner with 4 workers.
+      <MarginNote figure="14.0s">
+        to check the 129 snapshots of this site’s Storybook in CI, on a GitHub-hosted runner with 4 workers.
       </MarginNote>
       <MarginNote figure="80 ms">
         to a ready story with its own browser driver, instead of 170 ms through a separate run server.

@@ -90,7 +90,7 @@ function demos(): Demo[] {
         </BadgeRow>
       ),
       picture: <CheckTerminal run={run} />,
-      label: 'The check script in a terminal lists the two stories that changed.',
+      label: 'The check script in a terminal lists the eight snapshots that changed.',
       scene: 'terminal',
       chapters: [],
     },
@@ -100,10 +100,10 @@ function demos(): Demo[] {
       detail: 'The Visual check panel',
       heading: 'In Storybook',
       text: (
-        <ProductText text="The visual-check addon adds a Visual check panel to Storybook 10. Press Check to compare the open story with its baselines in each of its modes, such as dark or mobile, and Update when the change is intended." />
+        <ProductText text="The visual-check addon adds a Visual check panel to Storybook 10. Press Check to compare the open story with its baselines in each of its modes, such as dark, and Update when the change is intended." />
       ),
       picture: <StorybookAddon />,
-      label: 'The Storybook addon finds two visual diffs in a story, then writes their baselines.',
+      label: "The Storybook addon finds a visual diff in each of a story's two modes, then writes their baselines.",
       scene: 'storybook',
       chapters: ['Check', 'Slider', 'Update'],
     },
@@ -112,9 +112,10 @@ function demos(): Demo[] {
       name: 'Pull request',
       detail: 'The checks on the pull request',
       heading: 'In the pull request',
-      text: 'When a story changed, the check on your pull request fails, and its step summary lists the story and links the report. With the Action’s reusable workflow, as here, the stories are split into shards that run side by side.',
+      text: 'When a story changed, the check on your pull request fails, and its step summary lists every snapshot that changed. Here one job checks both of our Storybooks, so its summary has a part for each.',
       picture: <PullRequestPage run={run} />,
-      label: "A pull request's visual-check shard fails, and its step summary lists the two stories that changed.",
+      label:
+        "A pull request's check of our two Storybooks fails, and its step summary lists the eight snapshots that changed.",
       scene: 'pull-request',
       chapters: ['Checks', 'Step summary'],
     },

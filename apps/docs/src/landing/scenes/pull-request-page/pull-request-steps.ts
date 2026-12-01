@@ -13,12 +13,11 @@ export const checkStates = ['queued', 'running', 'passed', 'failed'] as const
 export type CheckState = (typeof checkStates)[number]
 
 /**
- * The line over the checks, in the order the scene shows it, as the reusable workflow runs: all four queued, the plan
- * and the consistency check started, the plan done, the consistency check done and both shards started, one shard
- * done, then the other failed. The picture renders each, stacked (`showVariant`), so the box never resizes.
+ * The line over the checks, in the order the scene shows it: all four queued, two started, one of them passed, the
+ * other passed and the last two started, one of those passed, then the other failed. The picture renders each, stacked (`showVariant`), so the box never resizes.
  * @public
  */
-export const checksSummaries = ['queued', 'started', 'planned', 'sharding', 'finishing', 'failed'] as const
+export const checksSummaries = ['queued', 'started', 'one-passed', 'two-passed', 'three-passed', 'failed'] as const
 
 /**
  * One of the lines over the checks.

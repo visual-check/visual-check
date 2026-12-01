@@ -3,6 +3,7 @@
 import { commandFor } from '@visual-check/design-system/package-manager'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { buttonChange } from '@/landing/data/button-change'
 import { sampleRun, stageWith, stateOf } from '@/landing/pictures/picture-stage/picture-stage.fixture'
 import agentScene from '@/landing/scenes/agent-chat/agent-scene'
 import { createSceneController, type SceneSnapshot } from '@/landing/scenes/runtime/scene'
@@ -11,8 +12,8 @@ import { AgentChat } from './agent-chat'
 const markup = renderToStaticMarkup(
   <AgentChat
     run={sampleRun}
-    storybook={{ name: 'web', url: 'http://127.0.0.1:6006' }}
-    change={{ file: 'src/button/Button.css', padding: { before: [10, 16], after: [8, 20] } }}
+    storybook={{ name: 'design-system', url: 'http://127.0.0.1:6007' }}
+    change={buttonChange}
   />,
 )
 
@@ -47,20 +48,16 @@ describe('the agent scene on the chat the server renders', () => {
 
     expect(steps(stage).slice(0, 6)).toEqual([
       `You ${request}`,
-      "Agent I'll change the padding in Button.css.",
-      'Edit src/button/Button.css− padding: 10px 16px;+ padding: 8px 20px;',
-      'Run node .agents/skills/visual-check/scripts/run.mjs testReused Storybook web, which was already running at http://127.0.0.1:6006.exit 1',
-      'Reused Storybook web, which was already running at http://127.0.0.1:6006.',
+      "Agent I'll change the padding in button.tsx.",
+      "Edit packages/design-system/src/button/button.tsx− default: 'min-h-control px-4 py-button-pad-y type-ui',+ default: 'min-h-control px-[20px] py-2 type-ui',",
+      'Run node .agents/skills/visual-check/scripts/run.mjs testReused Storybook design-system, which was already running at http://127.0.0.1:6007.exit 1',
+      'Reused Storybook design-system, which was already running at http://127.0.0.1:6007.',
       'exit 1',
     ])
-    expect(report).toContain('visual-check ran on 108 affected snapshots: 106 passed and 2 changed.')
-    expect(report).toContain(
-      'components-button--default (no mode): 312 pixels changed. Diff: .visual-check/report/images/web/components-button--default.diff.png',
-    )
-    expect(report).toContain(
-      'components-modal--default (mobile): 1,904 pixels changed. Diff: …/components-modal--default.mobile.diff.png',
-    )
-    expect(report).toContain('I reused Storybook web at http://127.0.0.1:6006.')
+    expect(report).toContain('visual-check ran on 82 affected snapshots: 80 passed and 2 changed.')
+    expect(report).toContain('components-button--default: 1,358 pixels changed with no mode, 1,338 in dark.')
+    expect(report).toContain('Their visual diffs are in .visual-check/report/images/design-system/.')
+    expect(report).toContain('I reused Storybook design-system at http://127.0.0.1:6007.')
     expect(stage.querySelector('[data-pm-variant="pnpm"]')?.textContent).toBe(commandFor('pnpm', 'update'))
     expect(field(stage)).toBe('')
     expect(stage.querySelector('[data-pending]')).toBeNull()

@@ -84,9 +84,9 @@ export const WithNote: Story = {
     note: 'Example output',
     children: (
       <>
-        {'106 passed · '}
-        <Tone tone="keyword">2 changed</Tone>
-        {' · 11.4s'}
+        {'74 passed · '}
+        <Tone tone="keyword">8 differs</Tone>
+        {' · 8.9s'}
       </>
     ),
   },

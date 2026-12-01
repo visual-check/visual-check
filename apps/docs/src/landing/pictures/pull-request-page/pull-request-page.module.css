@@ -25,11 +25,6 @@
   font: 700 20px / 26px var(--font-display);
 }
 
-.number {
-  color: var(--text-muted);
-  font-weight: 400;
-}
-
 .meta {
   margin-top: 4px;
   font: var(--text-small);
@@ -195,7 +190,7 @@
   background: var(--danger-bg);
 }
 
-/* The failing shard's step summary, which keeps its place while it waits to print. */
+/* The failing job's step summary, which keeps its place while it waits to print. */
 .summary {
   display: grid;
   gap: 10px;
@@ -259,13 +254,6 @@
 .differs {
   color: var(--change-fg);
   font-weight: 600;
-}
-
-.link {
-  color: var(--text-cyan);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* design-system.css turns transitions off under reduced motion for every element, but these rules are more specific. */

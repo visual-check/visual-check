@@ -285,7 +285,7 @@ describe('the prerendered home page', () => {
       version: string
     }
 
-    expect(textOf(html)).toContain(`visual-check ${cli.version} · test · 108 snapshots · 4 workers`)
+    expect(textOf(html)).toContain(`visual-check ${cli.version} · test · 82 snapshots · 11 workers`)
   })
 
   it('has the sections the header links to, and the install command it watches', () => {

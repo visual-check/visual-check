@@ -62,8 +62,9 @@ function PlatesProof() {
 }
 
 /**
- * What a run of the check script prints when two stories changed, from the CLI this site documents. It sits under the
- * actions, after the install command, so the two columns end about level.
+ * What a run of the check script printed when the Button change moved eight snapshots of the design system's
+ * Storybook, from the CLI this site documents. It sits under the actions, after the install command, so the two
+ * columns end about level.
  */
 function ExampleOutput() {
   return (

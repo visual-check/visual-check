@@ -73,28 +73,19 @@
   min-width: 0;
 }
 
-/* The canvas: the open story, as the user's app draws it. */
+/* The canvas: the open story, its snapshot at its own size on the story's ground. */
 .canvas {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: #f4f4f5;
+  background: #fbfaff;
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.canvasCapture {
-  width: min(232px, 100%);
-  container-type: inline-size;
-}
-
-/* A capture's story in capture pixels: 30em across the frame. */
-.capture {
-  font-size: calc(100cqw / 30);
-  line-height: 1.5;
-}
-
-.capture > .canvasStory {
-  padding: 0;
+.canvasStory {
+  display: block;
+  max-width: 100%;
+  height: auto;
 }
 
 /* The addon's panel: its tab, the Check and Update buttons with the status, then the rows and the viewer. */
@@ -353,19 +344,22 @@
   width: 100%;
   max-width: 340px;
   overflow: hidden;
-  background: #ffffff;
-  container-type: inline-size;
+  background: #fbfaff;
 }
 
-.baselineCapture {
-  position: relative;
+/* An image of the story, scaled up with its pixels kept sharp, as a viewer zooms in. */
+.capture {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
 }
 
 .snapshotCapture,
-.diffCapture,
-.diffCapture > * {
+.diffCapture {
   position: absolute;
   inset: 0;
+  height: 100%;
 }
 
 .snapshotCapture {
@@ -409,15 +403,9 @@
   transform: translate(-50%, -50%);
 }
 
-/* The visual diff: the snapshot greyed out under the pixels that differ. */
-.storybook[data-shown~="diff"] :is(.baselineCapture, .handle, .caption) {
+/* The visual diff alone: the snapshot greyed out under the pixels that differ, as visual-check draws it. */
+.storybook[data-shown~="diff"] :is(.baselineCapture, .snapshotCapture, .handle, .caption) {
   visibility: hidden;
-}
-
-.storybook[data-shown~="diff"] .snapshotCapture {
-  clip-path: none;
-  opacity: 0.2;
-  filter: grayscale(1);
 }
 
 .storybook:not([data-shown~="diff"]) .diffCapture {
@@ -428,7 +416,6 @@
 .storybook[data-shown~="checked"] .empty,
 .storybook:not([data-shown~="default"]) .checkLayer [data-mode="default"],
 .storybook:not([data-shown~="dark"]) .checkLayer [data-mode="dark"],
-.storybook:not([data-shown~="mobile"]) .checkLayer [data-mode="mobile"],
 .storybook:not([data-shown~="viewer"]) .viewer,
 .storybook[data-shown~="updated"] .checkLayer,
 .storybook:not([data-shown~="updated"]) .updateLayer {
@@ -463,7 +450,6 @@
     padding: 12px;
   }
 
-  .canvasCapture,
   .frame {
     width: 200px;
   }

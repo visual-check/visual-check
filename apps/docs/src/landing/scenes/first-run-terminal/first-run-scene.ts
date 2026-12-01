@@ -1,5 +1,5 @@
 import { commandsFor } from '@visual-check/design-system/package-manager'
-import { firstRunStories } from '@/landing/data/first-run-stories'
+import { firstRunBaselines } from '@/landing/data/first-run-baselines'
 import { defineScene } from '@/landing/scenes/runtime/define-scene'
 import { spin } from '@/landing/scenes/runtime/live-spinner'
 import type { SceneTimeline } from '@/landing/scenes/runtime/scene'
@@ -31,7 +31,7 @@ const frames = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
 /**
  * How long each setup step runs in the scene, in init's order.
  */
-const setupStepMs = [300, 1100, 800, 900, 400]
+const setupStepMs = [300, 800, 700, 900, 1100, 300]
 
 /**
  * How long a frame of a running setup step's spinner lasts.
@@ -116,20 +116,21 @@ async function printEach(t: SceneTimeline, lines: Iterable<Element>, gapMs: numb
  */
 function addEarlierBaselines(stage: Element) {
   const first = stage.querySelector('[data-baseline]')
-  const shownFrom = firstRunStories.indexOf(first?.getAttribute('data-baseline') ?? '')
+  const id = first?.getAttribute('data-baseline') ?? ''
+  const shownFrom = firstRunBaselines.indexOf(id)
 
   if (first === null || shownFrom < 0) {
-    throw new Error("The first-run scene's update output has no baseline from its list of stories")
+    throw new Error("The first-run scene's update output has no baseline from its list of baselines")
   }
+
+  // The words before the first baseline's key, such as `written packages/design-system/.visual-check/baselines/`.
+  const lead = (first.textContent ?? '').slice(0, -`${id}.png`.length)
 
   first.insertAdjacentHTML(
     'beforebegin',
-    firstRunStories
+    firstRunBaselines
       .slice(0, shownFrom)
-      .map(
-        (id) =>
-          `<span data-line="" class="block" ${pending}="" ${added}="">written .visual-check/baselines/${id}.png</span>`,
-      )
+      .map((key) => `<span data-line="" class="block" ${pending}="" ${added}="">${lead}${key}.png</span>`)
       .join(''),
   )
 }

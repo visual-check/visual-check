@@ -136,7 +136,7 @@ interface Question {
 }
 
 /**
- * The questions init asks for one Storybook at the repo's root, in its order and words (`packages/cli/src/init/`):
+ * The questions init asks for one Storybook in a workspace package, in its order and words (`packages/cli/src/init/`):
  * none about the package manager, which the lockfile names, and the addon's, since the Storybook is on version 10.
  */
 function questionsOf({ folder, name, url }: StorybookAnswers): Question[] {
@@ -288,7 +288,7 @@ interface SetupStepRun {
    */
   title: string
   /**
-   * How long it took, in tenths of a second: an example's.
+   * How long it took in a real run, in tenths of a second.
    */
   tenths: number
   /**
@@ -298,17 +298,28 @@ interface SetupStepRun {
 }
 
 /**
- * How init adds packages to `devDependencies` at exact versions (`addDevDependenciesCommandOf`).
+ * How each package manager adds dev dependencies at the workspace's root, with init's exact flag: pnpm's and Yarn 1's
+ * need their workspace-root flag there (`packages/cli/src/init/package-manager.ts`).
  */
-const addDevDependencies: Record<PackageManager, string> = {
+const addAtRoot: Record<PackageManager, string> = {
   npm: 'npm install --save-dev --save-exact',
-  pnpm: 'pnpm add --save-dev --save-exact',
-  yarn: 'yarn add --dev --exact',
+  pnpm: 'pnpm add --save-dev --save-exact -w',
+  yarn: 'yarn add --dev --exact -W',
   bun: 'bun add --dev --exact',
 }
 
 /**
- * How init runs a binary the project installed, with Yarn 2 or later (`binCommandOf`).
+ * How each package manager adds dev dependencies to a workspace package, with init's exact flag: npm's runs at the root
+ * and names the package's folder; the others run in the folder.
+ */
+function addToPackage(packageManager: PackageManager, folder: string): string {
+  return packageManager === 'npm'
+    ? `npm install --save-dev --save-exact --workspace ${folder}`
+    : addAtRoot[packageManager].replace(/ -[wW]$/, '')
+}
+
+/**
+ * How each package manager runs a package's bin.
  */
 const runInstalledBin: Record<PackageManager, string> = {
   npm: 'npx',
@@ -318,31 +329,38 @@ const runInstalledBin: Record<PackageManager, string> = {
 }
 
 /**
- * Init's setup steps for one Storybook at the root on Storybook 10, in its order and words, with the commands they
- * run (`packages/cli/src/init/install.ts`).
+ * init's setup steps for a Storybook in a workspace package, in its order and words, with the time each took in a
+ * real first run (how: the header of the landing data's example-run.ts), in tenths of a second: the CLI and the browser at the
+ * workspace's root, then the Storybook package and the addon in the Storybook's package, the addon added to its
+ * config, then the check for unlisted dependencies.
  */
-function setupStepsOf(name: string, version: string, browser: string): SetupStepRun[] {
+function setupStepsOf(storybook: StorybookAnswers, version: string, browser: string): SetupStepRun[] {
   const addon = `@visual-check/storybook-addon@${version}`
 
   return [
     { title: 'Write the files and scripts', tenths: 0 },
     {
       title: "Install visual-check's packages",
-      tenths: 54,
-      command: (packageManager) =>
-        `${addDevDependencies[packageManager]} @visual-check/cli@${version} @visual-check/storybook@${version} ${addon}`,
+      tenths: 22,
+      command: (packageManager) => `${addAtRoot[packageManager]} @visual-check/cli@${version}`,
     },
     {
       title: 'Install the browser package',
-      tenths: 24,
-      command: (packageManager) => `${addDevDependencies[packageManager]} @visual-check/chromium@${browser}`,
+      tenths: 17,
+      command: (packageManager) => `${addAtRoot[packageManager]} @visual-check/chromium@${browser}`,
     },
     {
-      title: `Add the Storybook addon to ${name}`,
-      tenths: 37,
+      title: `Install visual-check's packages in ${storybook.folder}`,
+      tenths: 33,
+      command: (packageManager) =>
+        `${addToPackage(packageManager, storybook.folder)} @visual-check/storybook@${version} ${addon}`,
+    },
+    {
+      title: `Add the Storybook addon to ${storybook.name}`,
+      tenths: 48,
       command: (packageManager) => `${runInstalledBin[packageManager]} storybook add ${addon} --yes --skip-install`,
     },
-    { title: 'Check for unlisted dependencies', tenths: 11 },
+    { title: 'Check for unlisted dependencies', tenths: 3 },
   ]
 }
 
@@ -422,39 +440,72 @@ function SetupBar({
 }
 
 /**
- * The scripts init's next steps run, and what each does.
+ * How each package manager runs a workspace package's script from the root (`runPackageScriptCommandOf` in
+ * `packages/cli/src/init/package-manager.ts`).
  */
-const nextScripts = [
-  { script: 'storybook', text: 'Start Storybook, and keep it running' },
-  { script: 'visual:update', text: 'Write the first baselines' },
-  { script: 'visual:check', text: 'Check the stories against the baselines' },
-]
-
-/**
- * How init words the command that runs a script, the same form in all four package managers (`runScriptCommandOf`).
- */
-function runScript(packageManager: string, script: string): string {
-  return `${packageManager} run ${script}`
+function runPackageScript(packageManager: PackageManager, script: string, storybook: StorybookAnswers): string {
+  switch (packageManager) {
+    case 'npm':
+      return `npm run ${script} --workspace ${storybook.folder}`
+    case 'pnpm':
+      return `pnpm --filter ${storybook.packageName} run ${script}`
+    case 'yarn':
+      return `yarn workspace ${storybook.packageName} run ${script}`
+    case 'bun':
+      return `bun run --filter ${storybook.packageName} ${script}`
+  }
 }
 
 /**
- * Init's next steps: a number, the command, in a column three wider than the longest command, and what it does. The
- * command is the reader's package manager's form, so the column is as wide as that form's longest.
+ * The next steps' commands: start Storybook in its package, then the two scripts init added at the root.
  */
-function NextSteps() {
+function nextScriptsOf(storybook: StorybookAnswers) {
+  return [
+    {
+      key: 'storybook',
+      command: (packageManager: PackageManager) => runPackageScript(packageManager, 'storybook', storybook),
+      text: 'Start Storybook, and keep it running',
+    },
+    {
+      key: 'visual:update',
+      command: (packageManager: PackageManager) => `${packageManager} run visual:update`,
+      text: 'Write the first baselines',
+    },
+    {
+      key: 'visual:check',
+      command: (packageManager: PackageManager) => `${packageManager} run visual:check`,
+      text: 'Check the stories against the baselines',
+    },
+  ]
+}
+
+/**
+ * The next steps, as init's summary numbers them: each command in every package manager's form, padded to the longest
+ * so the words after it line up, then the commit.
+ */
+function NextSteps({
+  storybook,
+}: {
+  /**
+   * The Storybook init set up.
+   */
+  storybook: StorybookAnswers
+}) {
+  const nextScripts = nextScriptsOf(storybook)
+
   return (
     <>
-      {nextScripts.map(({ script, text }, index) => (
-        <TerminalLine key={script}>
+      {nextScripts.map(({ key, command, text }, index) => (
+        <TerminalLine key={key}>
           {`  ${index + 1}  `}
           {packageManagers.map((packageManager) => {
-            const command = runScript(packageManager, script)
-            const width = Math.max(...nextScripts.map((next) => runScript(packageManager, next.script).length)) + 3
+            const line = command(packageManager)
+            const width = Math.max(...nextScripts.map((next) => next.command(packageManager).length)) + 3
 
             return (
               <span key={packageManager} data-pm-variant={packageManager}>
-                <Accent>{command}</Accent>
-                {' '.repeat(width - command.length)}
+                <Accent>{line}</Accent>
+                {' '.repeat(width - line.length)}
               </span>
             )
           })}
@@ -478,7 +529,7 @@ function InitOutput({
   ciDocs,
 }: Pick<FirstRun, 'version' | 'browserVersion' | 'storybook' | 'ciDocs'>) {
   const questions = questionsOf(storybook)
-  const steps = setupStepsOf(storybook.name, version, browserVersion)
+  const steps = setupStepsOf(storybook, version, browserVersion)
 
   return (
     <span data-chapter={'init' satisfies FirstRunChapter} className={styles.chapter}>
@@ -512,17 +563,22 @@ function InitOutput({
         </Bold>
       </TerminalLine>
       <TerminalLine>
-        <Dim>· storybook add edited .storybook/main.ts; check its formatting.</Dim>
+        <Dim>{`· storybook add edited ${storybook.folder}/.storybook/main.ts; check its formatting.`}</Dim>
       </TerminalLine>
       <Blank />
       <TerminalLine>
         <Bold>Next</Bold>
       </TerminalLine>
-      <NextSteps />
+      <NextSteps storybook={storybook} />
       <Blank />
       <TerminalLine>
         <Dim>
-          To set options for every story, see <Accent>.storybook/visual-check.ts</Accent>.
+          To set options for every story, see <Accent>{`${storybook.folder}/.storybook/visual-check.ts`}</Accent>.
+        </Dim>
+      </TerminalLine>
+      <TerminalLine>
+        <Dim>
+          To check only one Storybook, run the scripts in its package: <Accent>{storybook.folder}</Accent>.
         </Dim>
       </TerminalLine>
       <TerminalLine>
@@ -601,6 +657,7 @@ export function FirstRunTerminal({
   folder,
   headers,
   baselines,
+  baselinesDir,
   ...run
 }: FirstRunTerminalProps) {
   return (
@@ -627,7 +684,7 @@ export function FirstRunTerminal({
           <ScriptOutput chapter="update" header={headers.update} counts={`${baselines.length} written`} {...run}>
             {baselines.slice(-(rows - linesAfterBaselines)).map((id) => (
               <TerminalLine key={id} data={{ 'data-baseline': id }}>
-                {`written .visual-check/baselines/${id}.png`}
+                {`written ${baselinesDir}/${id}.png`}
               </TerminalLine>
             ))}
           </ScriptOutput>

@@ -43,35 +43,59 @@
 }
 
 /*
- * The button at 3×, cut out of a box that holds every shape it takes and the spring's overshoot: 22,84 308×132.
- * Baseline, padding 10px 16px: 40,90 272×120. Snapshot, padding 8px 20px, centred: 28,96 296×108. Ink is where both
- * print: 40,96 272×108. The label is centred and the same in both, so it stays paper.
+ * The button at 3×, from the real captures of `components-button--default` (1280×720, the button at 16,16 in both),
+ * cut out of a box that holds every shape it takes and the spring's overshoot: 16,81 369×138. Baseline, padding 10px
+ * 16px, 111×42: 22,87 333×126. Snapshot, padding 8px 20px, 119×40 (the 40px min-height stops it shrinking further):
+ * 22,87 357×120. Ink is where both print: 22,87 333×120. Radius 6px: 18.
  */
 .button {
   position: absolute;
-  left: calc(var(--u) * 22);
-  top: calc(var(--u) * 84);
-  width: calc(var(--u) * 308);
-  height: calc(var(--u) * 132);
-  clip-path: inset(calc(var(--u) * 6) calc(var(--u) * 18) round calc(var(--u) * 18));
+  left: calc(var(--u) * 16);
+  top: calc(var(--u) * 81);
+  width: calc(var(--u) * 369);
+  height: calc(var(--u) * 138);
+  clip-path: inset(
+    calc(var(--u) * 6) calc(var(--u) * 30) calc(var(--u) * 6) calc(var(--u) * 6) round calc(var(--u) * 18)
+  );
   background: currentColor;
 }
 
 .snapshot .button {
-  clip-path: inset(calc(var(--u) * 12) calc(var(--u) * 6) round calc(var(--u) * 18));
+  clip-path: inset(
+    calc(var(--u) * 6) calc(var(--u) * 6) calc(var(--u) * 12) calc(var(--u) * 6) round calc(var(--u) * 18)
+  );
 }
 
 .ink .button {
-  clip-path: inset(calc(var(--u) * 12) calc(var(--u) * 18) round calc(var(--u) * 18));
+  clip-path: inset(
+    calc(var(--u) * 6) calc(var(--u) * 30) calc(var(--u) * 12) calc(var(--u) * 6) round calc(var(--u) * 18)
+  );
 }
 
-/* In the drawing's units, centred on the baseline button. */
+/* In the drawing's units, centred on the baseline button: 15px type at 3×. */
 .label {
   font: 600 45px / 1 var(--font-sans);
   letter-spacing: 0.02em;
-  fill: var(--bg-raised);
   text-anchor: middle;
   dominant-baseline: central;
+}
+
+/* What shows through a label: the paper, or on the ink plate the colour of the one plate that printed there. */
+.paper {
+  fill: var(--bg-raised);
+}
+
+.cyan {
+  fill: var(--brand-cyan);
+}
+
+.magenta {
+  fill: var(--brand-magenta);
+}
+
+/* The snapshot's label, 4px right and 1px up in the capture: 12 and 3 units. */
+.moved {
+  transform: translate(12px, -3px);
 }
 
 .drawing {
@@ -91,8 +115,8 @@
 
 /*
  * The same story printed in register, prototype F's features figure (f.html › .a-imp__art): the ink plate's button
- * between a registration mark at each side. It is drawn at 0.7px per unit of the hero's drawing: the button, 272 × 120
- * units, is 190 × 84px, and a mark, 30 units, is 21px.
+ * between a registration mark at each side. It is drawn at 0.7px per unit of the hero's drawing: the button, 333 × 126
+ * units, is 233 × 88px, and a mark, 30 units, is 21px.
  */
 .register {
   display: flex;
@@ -103,8 +127,8 @@
 
 .registerButton {
   flex: none;
-  width: 190px;
-  height: 84px;
+  width: 233px;
+  height: 88px;
 }
 
 /* The button prints in the plate's colour. */
@@ -184,7 +208,13 @@
 }
 
 .plates:not([data-shown~="change"]) :is(.snapshot, .ink) .button {
-  clip-path: inset(calc(var(--u) * 6) calc(var(--u) * 18) round calc(var(--u) * 18));
+  clip-path: inset(
+    calc(var(--u) * 6) calc(var(--u) * 30) calc(var(--u) * 6) calc(var(--u) * 6) round calc(var(--u) * 18)
+  );
+}
+
+.plates:not([data-shown~="change"]) .moved {
+  transform: none;
 }
 
 .plates:not([data-shown~="mark"]) :is(.ring, .leader) {
@@ -212,6 +242,10 @@
 
   .button {
     transition: clip-path 600ms var(--ease-spring);
+  }
+
+  .moved {
+    transition: transform 600ms var(--ease-spring);
   }
 
   .ring,

@@ -2,7 +2,7 @@
  * The modes the Storybook scene's story is checked in, in the order the addon lists them: one row each.
  * @public
  */
-export const storybookModes = ['default', 'dark', 'mobile'] as const
+export const storybookModes = ['default', 'dark'] as const
 
 /**
  * One of the modes the Storybook scene's story is checked in.

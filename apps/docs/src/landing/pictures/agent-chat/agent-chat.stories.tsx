@@ -9,7 +9,7 @@ const meta = {
   parameters: { layout: 'padded' },
   args: {
     run: sampleRun,
-    storybook: { name: 'web', url: 'http://127.0.0.1:6006' },
+    storybook: { name: 'design-system', url: 'http://127.0.0.1:6007' },
     change: buttonChange,
   },
 } satisfies Meta<typeof AgentChat>

@@ -1,6 +1,6 @@
 import { cn } from '@visual-check/design-system/class-names'
 import { CodeBlock, PackageManagerCommand, Prompt, Tone } from '@visual-check/design-system/code-block'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { CheckRun, RunFailure } from '@/landing/data/check-run'
 import { spinnerAttributes, TerminalLine } from '@/landing/pictures/terminal-parts/terminal-parts'
 import styles from './check-terminal.module.css'
@@ -43,8 +43,8 @@ export interface RunOutputProps {
 
 /**
  * What the check script prints for the run, in the CLI's words and the code tones: its first line, a `✗` line per
- * snapshot that differs, optionally the failures' block, then the counts and the report's path. A line each, for a
- * code block.
+ * snapshot that differs in the order they printed, optionally the failures' block in the Storybook's order, then the
+ * counts and the report's path. A line each, for a code block.
  * @public
  */
 export function RunOutput({ failuresBlock, run }: RunOutputProps) {
@@ -53,7 +53,7 @@ export function RunOutput({ failuresBlock, run }: RunOutputProps) {
       <Line>
         <Tone tone="comment">{run.header}</Tone>
       </Line>
-      {run.failures.map((failure) => (
+      {run.printed.map((failure) => (
         <Line key={failure.snapshot} failure>
           <Tone tone="keyword">✗</Tone>
           {` ${failure.snapshot}  `}
@@ -117,33 +117,55 @@ export interface CheckTerminalProps {
    * The run it shows.
    */
   run: CheckRun
+  /**
+   * How many lines the terminal's screen shows, at most: the output scrolls under it, as a terminal's does.
+   */
+  rows?: number
+}
+
+/**
+ * The lines the terminal prints: the command, the first line, a line per failure as it prints and three per failure
+ * in the end block, the block's rule, the counts and the report's path.
+ */
+function lineCountOf(run: CheckRun): number {
+  return 5 + run.printed.length + run.failures.length * 3
 }
 
 /**
  * The terminal demo's picture, prototype F's: the check script run in a terminal, in the reader's package manager,
- * with visual-check's output for the run. It is a code block, visual-check's own. Server-only markup in its end state,
- * for a `SceneStage`: the terminal scene empties the command and hides each line with `data-pending`, then types the
- * command, runs the live reporter's spinner (`data-spinner`, hidden at rest, which carries the run's totals) and
- * prints the lines. The output is at least 380 pixels tall, as in F, so the stage never resizes.
+ * with visual-check's output for the run. It is a code block, visual-check's own. Its screen is `rows` lines tall and
+ * shows the end of the output, as a terminal does once the run has ended. Server-only markup in its end state, for a
+ * `SceneStage`: the terminal scene empties the command and hides each line with `data-pending`, then types the
+ * command, runs the live reporter's spinner (`data-spinner`, hidden at rest, which carries the run's totals and when
+ * each failure prints) and prints the lines, moving the session so the last one printed shows.
  * @public
  */
-export function CheckTerminal({ run }: CheckTerminalProps) {
+export function CheckTerminal({ run, rows = 15 }: CheckTerminalProps) {
+  const lines = lineCountOf(run)
+
   return (
     <CodeBlock title={`Terminal · ${run.folder}`} note="zsh">
-      <span className={styles.lines}>
-        <span className="block">
-          <Prompt />
-          <span data-command="">
-            <PackageManagerCommand action="check" />
+      <span
+        data-screen=""
+        data-rows={Math.min(rows, lines)}
+        style={{ '--rows': Math.min(rows, lines), '--lines': lines } as CSSProperties}
+        className={styles.screen}
+      >
+        <span data-session="" className={styles.session}>
+          <span data-line="" className="block">
+            <Prompt />
+            <span data-command="">
+              <PackageManagerCommand action="check" />
+            </span>
           </span>
+          <RunOutput failuresBlock run={run} />
+          <span
+            aria-hidden="true"
+            data-printed-at={run.printedAt.join(' ')}
+            {...spinnerAttributes(run)}
+            className={cn('text-code-muted', styles.spinner)}
+          />
         </span>
-        <RunOutput failuresBlock run={run} />
-        <span
-          aria-hidden="true"
-          data-printed={run.failures.length}
-          {...spinnerAttributes(run)}
-          className={cn('text-code-muted', styles.spinner)}
-        />
       </span>
     </CodeBlock>
   )

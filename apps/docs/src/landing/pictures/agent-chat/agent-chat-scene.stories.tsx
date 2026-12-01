@@ -14,7 +14,11 @@ const stage = 'agent-scene'
 function AgentStage() {
   return (
     <SceneStage id={stage} label="A coding agent runs visual-check through its skill and reports two changed stories.">
-      <AgentChat run={sampleRun} storybook={{ name: 'web', url: 'http://127.0.0.1:6006' }} change={buttonChange} />
+      <AgentChat
+        run={sampleRun}
+        storybook={{ name: 'design-system', url: 'http://127.0.0.1:6007' }}
+        change={buttonChange}
+      />
     </SceneStage>
   )
 }

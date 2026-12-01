@@ -12,7 +12,10 @@ const stage = 'storybook-scene'
  */
 function StorybookStage() {
   return (
-    <SceneStage id={stage} label="The Storybook addon finds two visual diffs in a story, then writes their baselines.">
+    <SceneStage
+      id={stage}
+      label="The Storybook addon finds a visual diff in each of a story's two modes, then writes their baselines."
+    >
       <StorybookAddon />
     </SceneStage>
   )
