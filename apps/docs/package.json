@@ -12,8 +12,8 @@
     "test:site": "vitest run --config vitest.site.config.ts",
     "test:type": "next typegen && tsc --noEmit && tsc --noEmit -p .storybook",
     "test:unit": "vitest run",
-    "visual-check:test": "visual-check test",
-    "visual-check:update": "visual-check update"
+    "visual-check:test": "node node_modules/@visual-check/cli/dist/bin.js test",
+    "visual-check:update": "node node_modules/@visual-check/cli/dist/bin.js update"
   },
   "dependencies": {
     "@fumadocs/base-ui": "16.19.3",

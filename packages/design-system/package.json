@@ -33,8 +33,8 @@
     "storybook": "storybook dev -p 6007 --no-open",
     "test:type": "tsc --noEmit && tsc --noEmit -p .storybook",
     "test:unit": "vitest run",
-    "visual-check:test": "visual-check test",
-    "visual-check:update": "visual-check update"
+    "visual-check:test": "node node_modules/@visual-check/cli/dist/bin.js test",
+    "visual-check:update": "node node_modules/@visual-check/cli/dist/bin.js update"
   },
   "dependencies": {
     "@radix-ui/react-slot": "1.5.0",
