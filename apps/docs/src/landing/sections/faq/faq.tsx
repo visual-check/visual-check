@@ -243,7 +243,7 @@ export function Faq() {
         {questions.map(({ question, answer }) => (
           <div key={question} className="mb-8 grid break-inside-avoid content-start gap-2 last:mb-0">
             <dt className="type-h3">{question}</dt>
-            <dd className="grid max-w-measure gap-3 text-pretty type-body">
+            <dd className="grid max-w-measure gap-3 text-pretty text-muted type-body">
               {answer.map((paragraph) => (
                 <p key={paragraph.map(textOf).join('')}>
                   {keyedParts(paragraph).map(({ key, part }) => (
