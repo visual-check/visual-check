@@ -56,10 +56,10 @@ export interface SceneTimeline {
    */
   wait(ms: number): Promise<void>
   /**
-   * Types the text at the end of the element, one character every `msPerChar`, into a Text node, with `data-typing`
-   * on the element meanwhile: site.css draws the caret as its end border, so nothing moves. Given one text per package
-   * manager, such as `commandsFor('check')`, it types each into the element's `data-pm-variant` span for it at once
-   * (`PackageManagerCommand`), so the reader's package manager shows, and still does after they choose another.
+   * Types the text at the end of the element, one character every `msPerChar`, into a Text node, with `data-typing` on
+   * the element meanwhile: the app's site.css draws the caret as its end border, so nothing moves. Given one text per
+   * package manager, such as `commandsFor('check')`, it types each into the element's `data-pm-variant` span for it at
+   * once (`PackageManagerCommand`), so the reader's package manager shows, and still does after they choose another.
    */
   type(target: Element | string, text: string | Readonly<Record<string, string>>, msPerChar?: number): Promise<void>
   /**

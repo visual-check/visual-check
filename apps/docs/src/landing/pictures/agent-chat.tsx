@@ -1,6 +1,6 @@
+import { cn } from '@visual-check/design-system/class-names'
+import { PackageManagerCommand } from '@visual-check/design-system/code-block'
 import type { ReactNode } from 'react'
-import { cn } from '@/design-system/class-names'
-import { PackageManagerCommand } from '@/design-system/code-block'
 import styles from './agent-chat.module.css'
 import type { CheckRun, RunFailure } from './check-run'
 import { type Padding, paddingCss } from './padding-css'

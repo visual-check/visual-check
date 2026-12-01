@@ -32,10 +32,10 @@ interface PackageManagerTabsProps {
 }
 
 /**
- * The package-manager picker: a radio group of npm, pnpm, yarn and bun that looks like a row of tabs. Choosing one
- * sets `<html data-pm>`, which site.css follows to show that form of every command on the page at once, and keeps it
- * in storage, which the head script reads on the next visit. The radios are native, so the arrows move the choice and
- * only the chosen one is in the tab order. It stays hidden, in place, until the page hydrates: before that it would
+ * The package-manager picker: a radio group of npm, pnpm, yarn and bun that looks like a row of tabs. Choosing one sets
+ * `<html data-pm>`, which design-system.css follows to show that form of every command on the page at once, and keeps
+ * it in storage, which the head script reads on the next visit. The radios are native, so the arrows move the choice
+ * and only the chosen one is in the tab order. It stays hidden, in place, until the page hydrates: before that it would
  * look operable and do nothing.
  * @public
  */

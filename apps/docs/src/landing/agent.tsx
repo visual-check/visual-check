@@ -1,4 +1,4 @@
-import { InlineCode } from '@/design-system/code-block'
+import { InlineCode } from '@visual-check/design-system/code-block'
 import { AgentChat } from '@/landing/pictures/agent-chat'
 import { SceneControls } from '@/landing/scenes/scene-controls'
 import { SceneStage } from '@/landing/scenes/scene-stage'

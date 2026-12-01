@@ -1,5 +1,5 @@
-import { cn } from '@/design-system/class-names'
-import { StatusBadge } from '@/design-system/status-badge'
+import { cn } from '@visual-check/design-system/class-names'
+import { StatusBadge } from '@visual-check/design-system/status-badge'
 import { heroSteps } from '@/landing/scenes/hero-steps'
 import styles from './button-plates.module.css'
 import { type Padding, paddingCss } from './padding-css'

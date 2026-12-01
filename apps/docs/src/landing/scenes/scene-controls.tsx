@@ -1,6 +1,6 @@
-import { buttonClasses } from '@/design-system/button'
-import { cn } from '@/design-system/class-names'
-import { PauseIcon, PlayIcon, ReplayIcon } from '@/design-system/icons'
+import { buttonClasses } from '@visual-check/design-system/button'
+import { cn } from '@visual-check/design-system/class-names'
+import { PauseIcon, PlayIcon, ReplayIcon } from '@visual-check/design-system/icons'
 import { SceneIsland } from './scene-island'
 import type { SceneName } from './scene-loaders'
 

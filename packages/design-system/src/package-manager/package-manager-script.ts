@@ -8,10 +8,10 @@ interface PackageManagerRoot {
 }
 
 /**
- * Shows the reader's package manager from the first paint: sets `<html data-pm>` to the stored choice, so site.css
- * shows that form of every command and no command changes under the reader. Storage can be blocked, so it reads it
- * inside `try`, and without a known choice it leaves npm showing. It runs as a string in the head, so it is
- * self-contained.
+ * Shows the reader's package manager from the first paint: sets `<html data-pm>` to the stored choice, so
+ * design-system.css shows that form of every command and no command changes under the reader. Storage can be blocked,
+ * so it reads it inside `try`, and without a known choice it leaves npm showing. It runs as a string in the head, so it
+ * is self-contained.
  */
 function markPackageManager(root: PackageManagerRoot, readChoice: () => string | null, known: readonly string[]) {
   try {

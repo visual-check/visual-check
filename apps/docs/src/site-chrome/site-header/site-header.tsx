@@ -1,9 +1,9 @@
-import { Button, IconButton } from '@/design-system/button'
-import { cn } from '@/design-system/class-names'
-import { container } from '@/design-system/container'
-import { GitHubIcon } from '@/design-system/icons'
-import { Logo } from '@/design-system/logo'
-import { ThemeToggle } from '@/design-system/theme-toggle'
+import { Button, IconButton } from '@visual-check/design-system/button'
+import { cn } from '@visual-check/design-system/class-names'
+import { container } from '@visual-check/design-system/container'
+import { GitHubIcon } from '@visual-check/design-system/icons'
+import { Logo } from '@visual-check/design-system/logo'
+import { ThemeToggle } from '@visual-check/design-system/theme-toggle'
 import { githubUrl } from '@/site-metadata/site'
 import { type PageSection, SiteHeaderBar } from './site-header-bar'
 
@@ -46,11 +46,11 @@ function LogoLink({
 const homeLinkId = 'home-link'
 
 /**
- * The landing page's header (bundle.css › .vc-header): the logo alone in the top row, which scrolls away with the
- * page. Once `revealAfter`, the hero's install command, has scrolled past, a `size-header` bar slides down with
- * links to the page's sections, GitHub, the theme toggle and Get started. While it is on the page, anchors and focused
- * elements scroll to below the bar (site.css). Below `lg` the bar drops the section links, and below `md` GitHub, which
- * the footer links. The docs don't use it.
+ * The landing page's header (bundle.css › .vc-header): the logo alone in the top row, which scrolls away with the page.
+ * Once `revealAfter`, the hero's install command, has scrolled past, a `size-header` bar slides down with links to the
+ * page's sections, GitHub, the theme toggle and Get started. While it is on the page, anchors and focused elements
+ * scroll to below the bar (the app's site.css). Below `lg` the bar drops the section links, and below `md` GitHub,
+ * which the footer links. The docs don't use it.
  * @public
  */
 export function SiteHeader({

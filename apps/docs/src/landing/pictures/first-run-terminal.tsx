@@ -1,6 +1,6 @@
+import { CodeBlock, PackageManagerCommand, Prompt, Tone } from '@visual-check/design-system/code-block'
+import { type CommandAction, type PackageManager, packageManagers } from '@visual-check/design-system/package-manager'
 import type { CSSProperties, ReactNode } from 'react'
-import { CodeBlock, PackageManagerCommand, Prompt, Tone } from '@/design-system/code-block'
-import { type CommandAction, type PackageManager, packageManagers } from '@/design-system/package-manager'
 import { type FirstRunChapter, setupDurationOf, setupStepGlyphs } from '@/landing/scenes/first-run-steps'
 import { durationOf } from '@/landing/scenes/live-spinner'
 import styles from './first-run-terminal.module.css'
@@ -159,7 +159,7 @@ function CommandLine({
 }
 
 /**
- * A text in every package manager's form, each a `data-pm-variant` span, of which site.css shows the reader's.
+ * A text in every package manager's form, each a `data-pm-variant` span, of which design-system.css shows the reader's.
  */
 function PackageManagerForms({
   formOf,
@@ -656,10 +656,10 @@ function ScriptOutput({ chapter, header, counts, children, report, ...run }: Scr
  * finds that every story matches. It is a code block, visual-check's own, with the CLI's words and colours.
  *
  * Server-only markup in its end state, for a `SceneStage`: the screen is `rows` lines tall, `phoneRows` on phones, and
- * the session sits at its bottom, as a terminal shows it once the last command has ended. So the update script's baselines are in the markup
- * only as far as the screen shows them: the first-run scene adds the others while it plays, and takes them out again
- * at the end. It empties the commands, hides each line with `data-pending`, then types and prints them, scrolling the
- * session by transform as it fills the screen, so the stage never resizes.
+ * the session sits at its bottom, as a terminal shows it once the last command has ended. So the update script's
+ * baselines are in the markup only as far as the screen shows them: the first-run scene adds the others while it plays,
+ * and takes them out again at the end. It empties the commands, hides each line with `data-pending`, then types and
+ * prints them, scrolling the session by transform as it fills the screen, so the stage never resizes.
  * @public
  */
 export function FirstRunTerminal({

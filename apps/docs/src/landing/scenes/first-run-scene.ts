@@ -1,4 +1,4 @@
-import { commandsFor } from '@/design-system/package-manager'
+import { commandsFor } from '@visual-check/design-system/package-manager'
 import { defineScene } from './define-scene'
 import {
   type FirstRunChapter,

@@ -1,13 +1,14 @@
+import { firstScreenFonts } from '@visual-check/design-system/font-urls'
+import { packageManagerScript } from '@visual-check/design-system/package-manager-script'
+import { ThemeProvider } from '@visual-check/design-system/theme-provider'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { preload } from 'react-dom'
-import { packageManagerScript } from '@/design-system/package-manager-script'
-import { ThemeProvider } from '@/design-system/theme-provider'
 import { motionScript } from '@/landing/scenes/motion-script'
 import { tabsScript } from '@/landing/tabs-script'
 import { robotsMeta } from '@/site-metadata/indexing'
 import { siteDescription, siteName, siteTitle, siteUrl } from '@/site-metadata/site'
-import '@/design-system/site.css'
+import './site.css'
 
 // What every page shares. Next replaces each key a page sets, whole, so:
 // - the canonical address is in each page's metadata: here, a page that forgot its own would point at the home page;
@@ -23,14 +24,6 @@ export const metadata: Metadata = {
   robots: robotsMeta(process.env.VERCEL_ENV),
   formatDetection: { telephone: false },
 }
-
-// The faces of the first screen's heading, text and code. The bundler gives these the same URLs as site.css. A
-// deployment ID (`?dpl=` on asset URLs) would make them differ, which the prerendered-pages test catches.
-const firstScreenFonts = [
-  new URL('../design-system/fonts/BricolageGrotesque-Variable.woff2', import.meta.url),
-  new URL('../design-system/fonts/AtkinsonHyperlegibleNext-Variable.woff2', import.meta.url),
-  new URL('../design-system/fonts/AtkinsonHyperlegibleMono-Variable.woff2', import.meta.url),
-]
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   for (const font of firstScreenFonts) {

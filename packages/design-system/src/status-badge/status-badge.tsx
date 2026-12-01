@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from './class-names'
+import { cn } from '../class-names/class-names'
 
 // The glossary's states, each with its glyph, its word and its tone (bundle.css › .vc-badge--*).
 const statuses = {

@@ -1,7 +1,7 @@
-import { CommandBlock, CommandCopyButton } from '@/design-system/code-block'
-import { PackageManagerTabs } from '@/design-system/package-manager-tabs'
-import { ColourBar, RegistrationMark } from '@/design-system/print-marks'
-import { textLink } from '@/design-system/text-link'
+import { CommandBlock, CommandCopyButton } from '@visual-check/design-system/code-block'
+import { PackageManagerTabs } from '@visual-check/design-system/package-manager-tabs'
+import { ColourBar, RegistrationMark } from '@visual-check/design-system/print-marks'
+import { textLink } from '@visual-check/design-system/text-link'
 import { Band } from './band'
 
 /**

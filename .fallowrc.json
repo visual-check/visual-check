@@ -114,7 +114,19 @@
       { "name": "repo-checks/source-layout", "patterns": ["packages/repo-checks/src/source-layout/**"] },
       { "name": "repo-checks/docs-site-tokens", "patterns": ["packages/repo-checks/src/docs-site-tokens/**"] },
       { "name": "repo-checks/docs-links", "patterns": ["packages/repo-checks/src/docs-links/**"] },
-      { "name": "docs/design-system", "patterns": ["apps/docs/src/design-system/**"] },
+      { "name": "design-system/button", "patterns": ["packages/design-system/src/button/**"] },
+      { "name": "design-system/class-names", "patterns": ["packages/design-system/src/class-names/**"] },
+      { "name": "design-system/code-block", "patterns": ["packages/design-system/src/code-block/**"] },
+      { "name": "design-system/container", "patterns": ["packages/design-system/src/container/**"] },
+      { "name": "design-system/copy-button", "patterns": ["packages/design-system/src/copy-button/**"] },
+      { "name": "design-system/icons", "patterns": ["packages/design-system/src/icons/**"] },
+      { "name": "design-system/logo", "patterns": ["packages/design-system/src/logo/**"] },
+      { "name": "design-system/package-manager", "patterns": ["packages/design-system/src/package-manager/**"] },
+      { "name": "design-system/print-marks", "patterns": ["packages/design-system/src/print-marks/**"] },
+      { "name": "design-system/status-badge", "patterns": ["packages/design-system/src/status-badge/**"] },
+      { "name": "design-system/styles", "patterns": ["packages/design-system/src/styles/**"] },
+      { "name": "design-system/text-link", "patterns": ["packages/design-system/src/text-link/**"] },
+      { "name": "design-system/theme", "patterns": ["packages/design-system/src/theme/**"] },
       { "name": "docs/site-chrome", "patterns": ["apps/docs/src/site-chrome/**"] },
       { "name": "docs/docs-source", "patterns": ["apps/docs/src/docs-source/**"] },
       { "name": "docs/landing/scenes", "patterns": ["apps/docs/src/landing/scenes/**"] },
@@ -215,14 +227,76 @@
       { "from": "repo-checks/source-layout", "allow": ["repo-checks/workspace"] },
       { "from": "repo-checks/docs-site-tokens", "allow": ["repo-checks/workspace"] },
       { "from": "repo-checks/docs-links", "allow": ["repo-checks/workspace"] },
-      { "from": "docs/design-system", "allow": [] },
-      { "from": "docs/site-chrome", "allow": ["docs/design-system", "docs/site-metadata"] },
-      { "from": "docs/docs-source", "allow": ["docs/design-system", "docs/site-metadata"] },
-      { "from": "docs/landing/scenes", "allow": ["docs/design-system"] },
-      { "from": "docs/landing/pictures", "allow": ["docs/design-system", "docs/landing/scenes"] },
+      { "from": "design-system/button", "allow": ["design-system/class-names", "design-system/icons"] },
+      { "from": "design-system/class-names", "allow": [] },
+      {
+        "from": "design-system/code-block",
+        "allow": [
+          "design-system/button",
+          "design-system/class-names",
+          "design-system/copy-button",
+          "design-system/package-manager"
+        ]
+      },
+      { "from": "design-system/container", "allow": [] },
+      { "from": "design-system/copy-button", "allow": ["design-system/package-manager"] },
+      { "from": "design-system/icons", "allow": ["design-system/class-names"] },
+      { "from": "design-system/logo", "allow": ["design-system/class-names"] },
+      { "from": "design-system/package-manager", "allow": [] },
+      { "from": "design-system/print-marks", "allow": ["design-system/class-names"] },
+      { "from": "design-system/status-badge", "allow": ["design-system/class-names"] },
+      { "from": "design-system/styles", "allow": [] },
+      { "from": "design-system/text-link", "allow": [] },
+      { "from": "design-system/theme", "allow": ["design-system/button", "design-system/icons"] },
+      {
+        "from": "docs/site-chrome",
+        "allow": [
+          "design-system/button",
+          "design-system/class-names",
+          "design-system/container",
+          "design-system/icons",
+          "design-system/logo",
+          "design-system/theme",
+          "docs/site-metadata"
+        ]
+      },
+      { "from": "docs/docs-source", "allow": ["design-system/icons", "design-system/logo", "docs/site-metadata"] },
+      {
+        "from": "docs/landing/scenes",
+        "allow": [
+          "design-system/button",
+          "design-system/class-names",
+          "design-system/code-block",
+          "design-system/icons",
+          "design-system/package-manager"
+        ]
+      },
+      {
+        "from": "docs/landing/pictures",
+        "allow": [
+          "design-system/class-names",
+          "design-system/code-block",
+          "design-system/package-manager",
+          "design-system/status-badge",
+          "docs/landing/scenes"
+        ]
+      },
       {
         "from": "docs/landing",
-        "allow": ["docs/design-system", "docs/landing/pictures", "docs/landing/scenes", "docs/site-metadata"]
+        "allow": [
+          "design-system/button",
+          "design-system/class-names",
+          "design-system/code-block",
+          "design-system/container",
+          "design-system/icons",
+          "design-system/package-manager",
+          "design-system/print-marks",
+          "design-system/status-badge",
+          "design-system/text-link",
+          "docs/landing/pictures",
+          "docs/landing/scenes",
+          "docs/site-metadata"
+        ]
       },
       { "from": "docs/site-metadata", "allow": [] }
     ],
@@ -242,6 +316,7 @@
         "packages/cli/src/addon-child.ts",
         "packages/cli/src/bin.ts",
         "packages/cli/src/index.ts",
+        "packages/design-system/vitest.config.ts",
         "packages/storybook/src/index.ts",
         "packages/storybook/src/react.ts",
         "packages/storybook/src/vue.ts",

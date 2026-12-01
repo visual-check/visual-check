@@ -1,8 +1,8 @@
 /*
- * Fumadocs' stylesheet, imported only by the docs layout, after site.css. Fumadocs' classes need Tailwind's default
- * scales, so this sheet has its own theme and utilities and no preflight (site.css has it). It never scans our
- * src/: Fumadocs lists its own classes. Its colours, radii, shadows and fonts point at tokens. Rules below the theme
- * are unlayered, so they win over Fumadocs' utilities.
+ * Fumadocs' stylesheet, imported only by the docs layout, after the app's site.css. Fumadocs' classes need Tailwind's
+ * default scales, so this sheet has its own theme and utilities and no preflight (design-system.css has it). It never
+ * scans our src/: Fumadocs lists its own classes. Its colours, radii, shadows and fonts point at tokens. Rules below
+ * the theme are unlayered, so they win over Fumadocs' utilities.
  */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
@@ -13,9 +13,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Radii, shadows, fonts and the easing Fumadocs uses, on the tokens. `reference` keeps these keys out of the CSS, so
- * a key named like a token (`--radius-md`) never shadows the token's value; `inline` makes each utility read the
- * token. rounded-sm, -md and -lg read as they do in site.css, so a site component on a docs page keeps its radius;
+ * Radii, shadows, fonts and the easing Fumadocs uses, on the tokens. `reference` keeps these keys out of the CSS, so a
+ * key named like a token (`--radius-md`) never shadows the token's value; `inline` makes each utility read the token.
+ * rounded-sm, -md and -lg read as they do in design-system.css, so a site component on a docs page keeps its radius;
  * cards, code blocks, popovers and the page panel (rounded-xl, rounded-2xl) take radius-lg. Menus, popovers and the
  * search dialog take shadow-raised; the page panel has only its outline, as cards do.
  */
@@ -34,7 +34,7 @@
   --font-mono: var(--font-mono);
   --ease-out: var(--ease-out);
   --ease-in-out: var(--ease-out);
-  /* A bare `transition-*` fades as in site.css. */
+  /* A bare `transition-*` fades as in design-system.css. */
   --default-transition-duration: var(--duration-fade);
   --default-transition-timing-function: var(--ease-out);
 }

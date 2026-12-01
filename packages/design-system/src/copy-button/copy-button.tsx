@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import type { PackageManagerText } from '../package-manager/package-manager'
 import { copyText } from './copy-text'
-import type { PackageManagerText } from './package-manager'
 
 // How long the outcome of a copy shows.
 const noticeForMs = 2000
@@ -55,6 +55,8 @@ interface CopyButtonProps {
  * code block needs. With `look` it is a button of that look that shows `label`, then "Copied": both words are stacked
  * in one cell, the other one hidden, so the button keeps its width. It stays hidden, in place, until the page hydrates:
  * before that it would look operable and do nothing.
+ *
+ * @public
  */
 export function CopyButton({ text, label, look }: CopyButtonProps) {
   const [notice, setNotice] = useState<Notice | null>(null)

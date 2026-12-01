@@ -1,4 +1,4 @@
-import { type PackageManagerText, textFor } from './package-manager'
+import { type PackageManagerText, textFor } from '../package-manager/package-manager'
 
 /**
  * What a copy did.

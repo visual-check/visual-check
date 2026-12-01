@@ -1,6 +1,6 @@
 import type { BaseLayoutProps } from '@fumadocs/base-ui/layouts/shared'
-import { GitHubIcon } from '@/design-system/icons'
-import { Logo } from '@/design-system/logo'
+import { GitHubIcon } from '@visual-check/design-system/icons'
+import { Logo } from '@visual-check/design-system/logo'
 import { githubUrl } from '@/site-metadata/site'
 
 /**

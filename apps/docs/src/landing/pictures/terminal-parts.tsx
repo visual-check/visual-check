@@ -1,5 +1,5 @@
+import { cn } from '@visual-check/design-system/class-names'
 import type { ReactNode } from 'react'
-import { cn } from '@/design-system/class-names'
 
 /**
  * A terminal line's props.

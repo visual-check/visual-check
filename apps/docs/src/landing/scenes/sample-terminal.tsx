@@ -1,4 +1,4 @@
-import { CodeBlock, PackageManagerCommand, Prompt, Tone } from '@/design-system/code-block'
+import { CodeBlock, PackageManagerCommand, Prompt, Tone } from '@visual-check/design-system/code-block'
 import { SceneControls } from './scene-controls'
 import { SceneStage } from './scene-stage'
 

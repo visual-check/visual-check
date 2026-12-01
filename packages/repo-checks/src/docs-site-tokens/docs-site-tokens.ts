@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -18,35 +18,42 @@ export interface DocsSiteFile {
   content: string
 }
 
-const docsSiteSource = 'apps/docs/src/'
+// The docs site's own source and the design system's, which the site is built from.
+const docsSiteSources = ['apps/docs/src/', 'packages/design-system/src/']
 const sourceExtensions = /\.(?:tsx?|css|mdx?)$/
-// The design system's own files: the one place the raw values live, and the font binaries.
-const tokensFile = 'apps/docs/src/design-system/tokens.css'
-const fontsFolder = 'apps/docs/src/design-system/fonts/'
+// The design system's copied files: the one place the raw values live, and the font binaries.
+const tokensFile = 'packages/design-system/src/styles/tokens.css'
+const fontsFolder = 'packages/design-system/src/styles/fonts/'
 // Pictures of other people's UI (a story's content, Storybook, GitHub, an agent's chat) keep the prototype's values.
 const picturesFolder = 'apps/docs/src/landing/pictures/'
 
 /**
- * Reads every `.ts`, `.tsx`, `.css`, `.mdx` and `.md` file under `apps/docs/src/`, recursively, except `tokens.css`,
- * the fonts and the landing page's pictures.
+ * Reads every `.ts`, `.tsx`, `.css`, `.mdx` and `.md` file under `apps/docs/src/` and `packages/design-system/src/`,
+ * recursively, except `tokens.css`, the fonts and the landing page's pictures. A missing folder has no files.
  *
  * @public
  */
 export function readDocsSiteFiles(root: URL): DocsSiteFile[] {
-  const sourcePath = fileURLToPath(new URL(docsSiteSource, root))
   const files: DocsSiteFile[] = []
 
-  for (const entry of readdirSync(sourcePath, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile() || !sourceExtensions.test(entry.name)) {
+  for (const source of docsSiteSources) {
+    const sourcePath = fileURLToPath(new URL(source, root))
+
+    if (!existsSync(sourcePath)) {
       continue
     }
 
-    const fullPath = join(entry.parentPath, entry.name)
-    const pathInSource = relative(sourcePath, fullPath).split(sep).join('/')
-    const path = `${docsSiteSource}${pathInSource}`
+    for (const entry of readdirSync(sourcePath, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile() || !sourceExtensions.test(entry.name)) {
+        continue
+      }
 
-    if (path !== tokensFile && !path.startsWith(fontsFolder) && !path.startsWith(picturesFolder)) {
-      files.push({ path, content: readFileSync(fullPath, 'utf8') })
+      const fullPath = join(entry.parentPath, entry.name)
+      const path = `${source}${relative(sourcePath, fullPath).split(sep).join('/')}`
+
+      if (path !== tokensFile && !path.startsWith(fontsFolder) && !path.startsWith(picturesFolder)) {
+        files.push({ path, content: readFileSync(fullPath, 'utf8') })
+      }
     }
   }
 
@@ -72,7 +79,7 @@ interface Finding {
   hint: string
 }
 
-const tokenHint = 'use a token utility from site.css; add a missing value to the design system first'
+const tokenHint = 'use a token utility from design-system.css; add a missing value to the design system first'
 const colourHint = 'use a colour token'
 const lengthHint = 'use a size or space token'
 const bareNumberHint =

@@ -1,4 +1,4 @@
-import { cn } from '@/design-system/class-names'
+import { cn } from '@visual-check/design-system/class-names'
 import styles from './order-summary.module.css'
 
 /**

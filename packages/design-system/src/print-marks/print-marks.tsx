@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from './class-names'
+import { cn } from '../class-names/class-names'
 
 // A crop mark (bundle.css › .vc-crop): a point at a corner of the trim, with an arm along each edge's line that starts
 // `crop-gap` past the corner and points away from the trim. The arms are hairlines in the mark's `text-muted`.

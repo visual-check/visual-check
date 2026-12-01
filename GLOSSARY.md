@@ -175,3 +175,7 @@ _Avoid_: Environment, arch, machine
 **Workspace**:
 A root folder and the packages under it that `pnpm-workspace.yaml`, `package.json#workspaces`, Lerna, Nx or Rush lists. A project without such a list is a workspace of one package, its root. `init` writes the config at the workspace root.
 _Avoid_: Monorepo root, repo
+
+**Design system**:
+visual-check's own tokens, fonts and components, which the docs site is built from. Its source of truth is a claude.ai artifact; the repo's copy is the private package `@visual-check/design-system`, in `packages/design-system/`.
+_Avoid_: UI kit, component library, theme

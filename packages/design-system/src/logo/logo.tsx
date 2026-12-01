@@ -1,4 +1,4 @@
-import { cn } from './class-names'
+import { cn } from '../class-names/class-names'
 
 /**
  * One version of the horizontal logo. The width and height attributes are its viewBox, rounded: with the CSS height
@@ -24,7 +24,7 @@ function LogoImage({
   className: string
 }) {
   return (
-    // biome-ignore lint/performance/noImgElement: an SVG needs no resizing, and next/image would ship client code.
+    // A plain img: an SVG needs no resizing, and next/image would ship client code.
     <img src={src} alt={alt} width={374} height={64} loading="lazy" className={cn('w-auto', className)} />
   )
 }
@@ -56,7 +56,7 @@ export function Logo({
   const height = size === 'sm' ? 'h-logo-sm' : 'h-logo'
 
   // Each image hides in the other theme. No plain `hidden` for `dark:` to undo: on docs pages, fumadocs.css repeats
-  // `hidden` after site.css, and it would win.
+  // `hidden` after the site's stylesheet, and it would win.
   return (
     <span className={cn('inline-flex', className)}>
       <LogoImage src="/logo-horizontal.svg" alt={alt} className={cn(height, 'dark:hidden')} />

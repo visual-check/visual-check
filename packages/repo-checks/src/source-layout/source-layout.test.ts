@@ -90,12 +90,12 @@ describe('findSourceLayoutProblems', () => {
   })
 
   describe('app zone', () => {
-    const appFiles = [...cleanFiles, file('apps/docs/src/design-system/site.css')]
+    const appFiles = [...cleanFiles, file('apps/docs/src/site-chrome/footer.tsx')]
 
     it('accepts the pattern of the app folder', () => {
       const boundaries: FallowBoundaries = {
-        zones: [...cleanBoundaries.zones, { name: 'docs/design-system', patterns: ['apps/docs/src/design-system/**'] }],
-        rules: [...cleanBoundaries.rules, { from: 'docs/design-system', allow: [] }],
+        zones: [...cleanBoundaries.zones, { name: 'docs/site-chrome', patterns: ['apps/docs/src/site-chrome/**'] }],
+        rules: [...cleanBoundaries.rules, { from: 'docs/site-chrome', allow: [] }],
       }
 
       expect(findSourceLayoutProblems(appFiles, boundaries)).toEqual([])
@@ -103,26 +103,23 @@ describe('findSourceLayoutProblems', () => {
 
     it('expects the pattern of the app folder when the module is in an app', () => {
       const boundaries: FallowBoundaries = {
-        zones: [...cleanBoundaries.zones, { name: 'docs/design-system', patterns: ['apps/docs/src/**'] }],
-        rules: [...cleanBoundaries.rules, { from: 'docs/design-system', allow: [] }],
+        zones: [...cleanBoundaries.zones, { name: 'docs/site-chrome', patterns: ['apps/docs/src/**'] }],
+        rules: [...cleanBoundaries.rules, { from: 'docs/site-chrome', allow: [] }],
       }
 
       expect(findSourceLayoutProblems(appFiles, boundaries)).toEqual([
-        'Zone "docs/design-system" must have exactly the pattern ["apps/docs/src/design-system/**"], found ["apps/docs/src/**"]',
+        'Zone "docs/site-chrome" must have exactly the pattern ["apps/docs/src/site-chrome/**"], found ["apps/docs/src/**"]',
       ])
     })
 
     it("expects the app folder when an app's zone names the packages folder", () => {
       const boundaries: FallowBoundaries = {
-        zones: [
-          ...cleanBoundaries.zones,
-          { name: 'docs/design-system', patterns: ['packages/docs/src/design-system/**'] },
-        ],
-        rules: [...cleanBoundaries.rules, { from: 'docs/design-system', allow: [] }],
+        zones: [...cleanBoundaries.zones, { name: 'docs/site-chrome', patterns: ['packages/docs/src/site-chrome/**'] }],
+        rules: [...cleanBoundaries.rules, { from: 'docs/site-chrome', allow: [] }],
       }
 
       expect(findSourceLayoutProblems(appFiles, boundaries)).toEqual([
-        'Zone "docs/design-system" must have exactly the pattern ["apps/docs/src/design-system/**"], found ["packages/docs/src/design-system/**"]',
+        'Zone "docs/site-chrome" must have exactly the pattern ["apps/docs/src/site-chrome/**"], found ["packages/docs/src/site-chrome/**"]',
       ])
     })
 

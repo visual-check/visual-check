@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from './class-names'
+import { cn } from '../class-names/class-names'
 
 /**
  * An icon's props.

@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
+
+import { commandFor } from '@visual-check/design-system/package-manager'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { commandFor } from '@/design-system/package-manager'
 import firstRunScene from '@/landing/scenes/first-run-scene'
 import { firstRunStories } from '@/landing/scenes/first-run-stories'
 import { createSceneController, type SceneSnapshot } from '@/landing/scenes/scene'

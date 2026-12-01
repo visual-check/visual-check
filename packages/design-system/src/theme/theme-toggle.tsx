@@ -1,5 +1,5 @@
-import { IconButton } from './button'
-import { ThemeIcon } from './icons'
+import { IconButton } from '../button/button'
+import { ThemeIcon } from '../icons/icons'
 import { ThemeSwitch } from './theme-switch'
 
 /**

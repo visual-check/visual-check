@@ -1,8 +1,8 @@
 import { Slot, Slottable } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { ComponentProps } from 'react'
-import { cn } from './class-names'
-import { ArrowIcon } from './icons'
+import { cn } from '../class-names/class-names'
+import { ArrowIcon } from '../icons/icons'
 
 // The system's Button (bundle.css › .vc-btn). The button never moves: on hover its plates spring out, on press
 // they spring back. `is-hover` and `is-active` force those states (the hover-state and active-state variants).

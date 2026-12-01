@@ -237,7 +237,7 @@ describe('findAdHocValues', () => {
     ]
 
     expect(findAdHocValues(files)).toEqual([
-      'apps/docs/src/app/page.tsx:1: arbitrary Tailwind value `p-[13px]`: use a token utility from site.css; add a missing value to the design system first',
+      'apps/docs/src/app/page.tsx:1: arbitrary Tailwind value `p-[13px]`: use a token utility from design-system.css; add a missing value to the design system first',
       'apps/docs/src/app/page.tsx:1: colour literal `#fff`: use a colour token',
       'apps/docs/src/app/page.tsx:1: raw length `12px`: use a size or space token',
       'apps/docs/src/app/page.tsx:3: utility that skips the tokens `duration-300`: use `border`, `outline-2`, `outline-offset-2`, `ring-2`, a `duration-*` token, `type-*` or a size token',
@@ -279,8 +279,8 @@ describe('readDocsSiteFiles', () => {
   })
 
   /**
-   * Writes the files under `apps/docs/src/` of a temporary repo root and returns the root. Each file holds the given
-   * content, or its own path.
+   * Writes the files, each a path from the repo root, under a temporary repo root and returns the root. Each file holds
+   * the given content, or its own path.
    */
   const fixtureRoot = (paths: string[], content?: string) => {
     const folder = mkdtempSync(join(tmpdir(), 'docs-site-tokens-'))
@@ -288,7 +288,7 @@ describe('readDocsSiteFiles', () => {
     folders.push(folder)
 
     for (const path of paths) {
-      const fullPath = join(folder, 'apps/docs/src', path)
+      const fullPath = join(folder, path)
 
       mkdirSync(dirname(fullPath), { recursive: true })
       writeFileSync(fullPath, content ?? `content of ${path}`)
@@ -299,15 +299,18 @@ describe('readDocsSiteFiles', () => {
 
   it('reads the files that can hold a value, and leaves out tokens.css, the fonts and other extensions', () => {
     const root = fixtureRoot([
-      'app/page.tsx',
-      'app/[[...slug]]/page.tsx',
-      'app/%5Fx/page.tsx',
-      'app/data.json',
-      'app/notes.mdx',
-      'design-system/site.css',
-      'design-system/tokens.css',
-      'design-system/fonts/fonts.css',
-      'design-system/fonts/Inter.woff2',
+      'apps/docs/src/app/page.tsx',
+      'apps/docs/src/app/[[...slug]]/page.tsx',
+      'apps/docs/src/app/%5Fx/page.tsx',
+      'apps/docs/src/app/data.json',
+      'apps/docs/src/app/notes.mdx',
+      'apps/docs/src/app/tokens.css',
+      'packages/design-system/src/button/button.tsx',
+      'packages/design-system/src/styles/design-system.css',
+      'packages/design-system/src/styles/tokens.css',
+      'packages/design-system/src/styles/fonts/fonts.css',
+      'packages/design-system/src/styles/fonts/Inter.woff2',
+      'packages/other/src/page.tsx',
     ])
 
     expect(
@@ -319,13 +322,19 @@ describe('readDocsSiteFiles', () => {
       'apps/docs/src/app/[[...slug]]/page.tsx',
       'apps/docs/src/app/notes.mdx',
       'apps/docs/src/app/page.tsx',
-      'apps/docs/src/design-system/site.css',
+      'apps/docs/src/app/tokens.css',
+      'packages/design-system/src/button/button.tsx',
+      'packages/design-system/src/styles/design-system.css',
     ])
   })
 
   it('leaves out the landing pictures, and only them: they keep the values of the UI they depict', () => {
     const root = fixtureRoot(
-      ['landing/pictures/pull-request.tsx', 'landing/hero.tsx', 'app/pictures/page.tsx'],
+      [
+        'apps/docs/src/landing/pictures/pull-request.tsx',
+        'apps/docs/src/landing/hero.tsx',
+        'apps/docs/src/app/pictures/page.tsx',
+      ],
       "<div style={{ color: '#fff', margin: '12px' }} />",
     )
 
@@ -341,8 +350,14 @@ describe('readDocsSiteFiles', () => {
     const paths = readDocsSiteFiles(repoRoot).map((docsFile) => docsFile.path)
 
     expect(paths).toContain('apps/docs/src/app/page.tsx')
-    expect(paths).toContain('apps/docs/src/design-system/site.css')
-    expect(paths.every((path) => path.startsWith('apps/docs/src/') && !path.includes('\\'))).toBe(true)
+    expect(paths).toContain('apps/docs/src/app/site.css')
+    expect(paths).toContain('packages/design-system/src/styles/design-system.css')
+    expect(
+      paths.every(
+        (path) =>
+          (path.startsWith('apps/docs/src/') || path.startsWith('packages/design-system/src/')) && !path.includes('\\'),
+      ),
+    ).toBe(true)
   })
 
   it('finds no arbitrary Tailwind values, colour literals or raw lengths in the docs site', () => {

@@ -1,7 +1,7 @@
+import { cn } from '@visual-check/design-system/class-names'
+import { container } from '@visual-check/design-system/container'
+import { ColourBar, CropMarks, RegistrationMark } from '@visual-check/design-system/print-marks'
 import type { ReactNode } from 'react'
-import { cn } from '@/design-system/class-names'
-import { container } from '@/design-system/container'
-import { ColourBar, CropMarks, RegistrationMark } from '@/design-system/print-marks'
 
 /**
  * What every band has.

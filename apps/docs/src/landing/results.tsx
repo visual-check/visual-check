@@ -1,6 +1,6 @@
+import { Button } from '@visual-check/design-system/button'
+import { BadgeRow, StatusBadge } from '@visual-check/design-system/status-badge'
 import type { ReactNode } from 'react'
-import { Button } from '@/design-system/button'
-import { BadgeRow, StatusBadge } from '@/design-system/status-badge'
 import { CheckTerminal } from '@/landing/pictures/check-terminal'
 import { PullRequestPage } from '@/landing/pictures/pull-request-page'
 import { StorybookAddon } from '@/landing/pictures/storybook-addon'
@@ -141,9 +141,9 @@ interface DemoPanelProps {
 
 /**
  * One demo's tab panel, prototype F's `.d-surface`: the heading and text beside the demo, its stage, and under it the
- * scene's controls and a link to the next demo's panel. Its heading names it. `data-tab-panel` lets site.css show it
- * when the tabs can't run (tabs-script.ts). From `lg` the text and the stage share the row 2 to 5, so the text has
- * room at 1024 pixels.
+ * scene's controls and a link to the next demo's panel. Its heading names it. `data-tab-panel` lets the app's site.css
+ * show it when the tabs can't run (tabs-script.ts). From `lg` the text and the stage share the row 2 to 5, so the text
+ * has room at 1024 pixels.
  */
 function DemoPanel({ demo, selected, next }: DemoPanelProps) {
   const { panel, heading, stage } = ids(demo.key)

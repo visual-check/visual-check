@@ -18,7 +18,7 @@ Adding, moving or exporting code in any package's or app's `src/`: follow `docs/
 
 ### Docs site
 
-Adding a component or a page to the docs site, or writing its copy: follow `apps/docs/DESIGN.md`.
+Adding a page to the docs site or writing its copy: follow `apps/docs/DESIGN.md`. Adding or changing a design-system component, token or font: follow `packages/design-system/DESIGN.md`.
 
 ### Commits
 

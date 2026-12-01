@@ -14,8 +14,8 @@ export interface SceneStageProps {
    */
   label: string
   /**
-   * The scene's end state. Every direct child is an element: until the scene claims the stage, site.css hides them
-   * and keeps the stage's own box, so a frame drawn by `className` shows meanwhile.
+   * The scene's end state. Every direct child is an element: until the scene claims the stage, the app's site.css hides
+   * them and keeps the stage's own box, so a frame drawn by `className` shows meanwhile.
    */
   children: ReactNode
   /**

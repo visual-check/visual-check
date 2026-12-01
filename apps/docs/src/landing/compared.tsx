@@ -1,7 +1,7 @@
+import { cn } from '@visual-check/design-system/class-names'
+import { InlineCode, PackageManagerCommand } from '@visual-check/design-system/code-block'
+import { textLink } from '@visual-check/design-system/text-link'
 import type { ReactNode } from 'react'
-import { cn } from '@/design-system/class-names'
-import { InlineCode, PackageManagerCommand } from '@/design-system/code-block'
-import { textLink } from '@/design-system/text-link'
 import { Band } from './band'
 import {
   argos,
@@ -298,8 +298,8 @@ function Side({
 /**
  * One tool's tab panel: what it is, when to choose visual-check over it, and when to choose it instead or how to move
  * from it, each under the same rule, then below `lg` the summary for visual-check and the tool. Its heading names it.
- * `data-tab-panel` lets site.css show it when the tabs can't run (tabs-script.ts). From `lg` the three parts sit side
- * by side; from `md` what it is sits over the other two.
+ * `data-tab-panel` lets the app's site.css show it when the tabs can't run (tabs-script.ts). From `lg` the three parts
+ * sit side by side; from `md` what it is sits over the other two.
  */
 function ComparisonPanel({
   selected,

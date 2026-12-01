@@ -1,6 +1,6 @@
+import { cn } from '@visual-check/design-system/class-names'
+import { StatusBadge } from '@visual-check/design-system/status-badge'
 import type { ReactNode } from 'react'
-import { cn } from '@/design-system/class-names'
-import { StatusBadge } from '@/design-system/status-badge'
 import { type AddonStatus, addonStatuses, type StorybookMode, storybookSteps } from '@/landing/scenes/storybook-steps'
 import { OrderSummary } from './order-summary'
 import styles from './storybook-addon.module.css'

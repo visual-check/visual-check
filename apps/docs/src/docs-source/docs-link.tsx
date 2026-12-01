@@ -13,7 +13,7 @@ export function staysInDocs(href: string): boolean {
 /**
  * The link Fumadocs renders, its sidebar's logo and the pages' Markdown links included: a client-side navigation
  * within the docs, a full page load anywhere else. A stylesheet stays in the page after a client-side navigation,
- * and fumadocs.css outside the docs would override site.css's utilities.
+ * and fumadocs.css outside the docs would override the app's site.css's utilities.
  */
 export function DocsLink({ href = '', prefetch, ...props }: ComponentProps<'a'> & { prefetch?: boolean }) {
   if (staysInDocs(href)) {

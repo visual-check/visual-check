@@ -1,6 +1,4 @@
-import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
-import { Button, type ButtonProps, IconButton } from '@/design-system/button'
+import { Button, type ButtonProps, IconButton } from '@visual-check/design-system/button'
 import {
   CodeBlock,
   CommandBlock,
@@ -9,7 +7,7 @@ import {
   PackageManagerCommand,
   Prompt,
   Tone,
-} from '@/design-system/code-block'
+} from '@visual-check/design-system/code-block'
 import {
   ArrowIcon,
   CheckIcon,
@@ -19,13 +17,15 @@ import {
   PlayIcon,
   ReplayIcon,
   ThemeIcon,
-} from '@/design-system/icons'
-import { Logo } from '@/design-system/logo'
-import { PackageManagerTabs } from '@/design-system/package-manager-tabs'
-import { ColourBar, CropMarks, MarginNote, RegistrationMark } from '@/design-system/print-marks'
-import { BadgeRow, StatusBadge } from '@/design-system/status-badge'
-import { textLink } from '@/design-system/text-link'
-import { ThemeToggle } from '@/design-system/theme-toggle'
+} from '@visual-check/design-system/icons'
+import { Logo } from '@visual-check/design-system/logo'
+import { PackageManagerTabs } from '@visual-check/design-system/package-manager-tabs'
+import { ColourBar, CropMarks, MarginNote, RegistrationMark } from '@visual-check/design-system/print-marks'
+import { BadgeRow, StatusBadge } from '@visual-check/design-system/status-badge'
+import { textLink } from '@visual-check/design-system/text-link'
+import { ThemeToggle } from '@visual-check/design-system/theme-toggle'
+import type { Metadata } from 'next'
+import type { ReactNode } from 'react'
 import { SampleTerminal } from '@/landing/scenes/sample-terminal'
 
 // A page to check each component against its design-system preview, in light and in dark. Never linked, never in

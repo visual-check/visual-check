@@ -1,0 +1,54 @@
+{
+  "name": "@visual-check/design-system",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    "./button": "./src/button/button.tsx",
+    "./class-names": "./src/class-names/class-names.ts",
+    "./code-block": "./src/code-block/code-block.tsx",
+    "./container": "./src/container/container.ts",
+    "./font-urls": "./src/styles/font-urls.ts",
+    "./icons": "./src/icons/icons.tsx",
+    "./logo": "./src/logo/logo.tsx",
+    "./package-manager": "./src/package-manager/package-manager.ts",
+    "./package-manager-script": "./src/package-manager/package-manager-script.ts",
+    "./package-manager-tabs": "./src/package-manager/package-manager-tabs.tsx",
+    "./print-marks": "./src/print-marks/print-marks.tsx",
+    "./status-badge": "./src/status-badge/status-badge.tsx",
+    "./text-link": "./src/text-link/text-link.ts",
+    "./theme-provider": "./src/theme/theme-provider.tsx",
+    "./theme-toggle": "./src/theme/theme-toggle.tsx",
+    "./styles/*.css": "./src/styles/*.css"
+  },
+  "scripts": {
+    "test:type": "tsc --noEmit",
+    "test:unit": "vitest run"
+  },
+  "dependencies": {
+    "@radix-ui/react-slot": "1.5.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "tailwind-merge": "3.7.0"
+  },
+  "peerDependencies": {
+    "next-themes": "^0.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@visual-check/typescript-config": "workspace:*",
+    "next-themes": "0.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vitest": "5.1.0"
+  }
+}

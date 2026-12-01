@@ -1,8 +1,8 @@
+import { cn } from '@visual-check/design-system/class-names'
+import { CodeBlock, CommandBlock, InlineCode, Tone } from '@visual-check/design-system/code-block'
+import { PlayIcon } from '@visual-check/design-system/icons'
+import { type PackageManager, packageManagers } from '@visual-check/design-system/package-manager'
 import type { ReactNode } from 'react'
-import { cn } from '@/design-system/class-names'
-import { CodeBlock, CommandBlock, InlineCode, Tone } from '@/design-system/code-block'
-import { PlayIcon } from '@/design-system/icons'
-import { type PackageManager, packageManagers } from '@/design-system/package-manager'
 import { FirstRunTerminal } from '@/landing/pictures/first-run-terminal'
 import { type FirstRunChapter, firstRunChapters } from '@/landing/scenes/first-run-steps'
 import { chapterButtonLook, SceneControls } from '@/landing/scenes/scene-controls'
@@ -176,8 +176,8 @@ function textOf([indent, key, value]: WorkflowLine): string {
 }
 
 /**
- * The workflow file in every package manager's form, of which site.css shows the reader's, and the copy button copies
- * it. Keys are in the keyword tone and the Action in the string tone, as in prototype F.
+ * The workflow file in every package manager's form, of which design-system.css shows the reader's, and the copy button
+ * copies it. Keys are in the keyword tone and the Action in the string tone, as in prototype F.
  */
 function WorkflowBlock() {
   return (

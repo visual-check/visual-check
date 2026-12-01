@@ -1,14 +1,14 @@
 import { type ReactNode, useId } from 'react'
-import { buttonClasses } from './button'
-import { cn } from './class-names'
-import { CopyButton } from './copy-button'
+import { buttonClasses } from '../button/button'
+import { cn } from '../class-names/class-names'
+import { CopyButton } from '../copy-button/copy-button'
 import {
   type CommandAction,
   commandFor,
   commandsFor,
   type PackageManagerText,
   packageManagers,
-} from './package-manager'
+} from '../package-manager/package-manager'
 
 /**
  * A code block's props.
@@ -198,8 +198,8 @@ export function InlineCode({
 
 /**
  * A command in every package manager's form, for inside a code block, inline code or a sentence. Each form is a span
- * with `data-pm-variant`, and site.css shows only the one `<html data-pm>` names: npm, unless the reader chose another
- * in a `PackageManagerTabs`. A scene types into these spans with `type(target, commandsFor(action))`.
+ * with `data-pm-variant`, and design-system.css shows only the one `<html data-pm>` names: npm, unless the reader chose
+ * another in a `PackageManagerTabs`. A scene types into these spans with `type(target, commandsFor(action))`.
  * @public
  */
 export function PackageManagerCommand({

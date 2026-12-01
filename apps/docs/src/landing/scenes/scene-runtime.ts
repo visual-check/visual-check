@@ -114,11 +114,12 @@ export interface AttachedScene {
 
 /**
  * Runs a scene on its stage. It marks `<html>` with `data-scenes="ready"`, which keeps the head script from giving up.
- * Its script loads as the stage nears the viewport. Then the stage is claimed, and site.css shows its content: in its
- * start state when it will play on its own (`createAutoplay`), otherwise in its end state. The end state shows instead
- * when the head script has already given up (`data-motion` is gone, so the content is showing and a rewind would
- * flash), when the script is late (see `scriptWaitMs`), and when it fails to load, which also hides the controls. A
- * click that comes before the script shows `pending` until the script arrives, and fails when it doesn't in time.
+ * Its script loads as the stage nears the viewport. Then the stage is claimed, and the app's site.css shows its
+ * content: in its start state when it will play on its own (`createAutoplay`), otherwise in its end state. The end
+ * state shows instead when the head script has already given up (`data-motion` is gone, so the content is showing and a
+ * rewind would flash), when the script is late (see `scriptWaitMs`), and when it fails to load, which also hides the
+ * controls. A click that comes before the script shows `pending` until the script arrives, and fails when it doesn't in
+ * time.
  * @public
  */
 export function attachScene(

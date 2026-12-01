@@ -1,7 +1,7 @@
-import { cn } from '@/design-system/class-names'
-import { container } from '@/design-system/container'
-import { Logo } from '@/design-system/logo'
-import { ThemeToggle } from '@/design-system/theme-toggle'
+import { cn } from '@visual-check/design-system/class-names'
+import { container } from '@visual-check/design-system/container'
+import { Logo } from '@visual-check/design-system/logo'
+import { ThemeToggle } from '@visual-check/design-system/theme-toggle'
 import { githubUrl, npmUrl } from '@/site-metadata/site'
 
 const links = [

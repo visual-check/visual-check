@@ -1,4 +1,4 @@
-import { cn } from '@/design-system/class-names'
+import { cn } from '@visual-check/design-system/class-names'
 import { type CheckState, type ChecksSummary, checkStates, checksSummaries } from '@/landing/scenes/pull-request-steps'
 import type { CheckRun } from './check-run'
 import styles from './pull-request-page.module.css'

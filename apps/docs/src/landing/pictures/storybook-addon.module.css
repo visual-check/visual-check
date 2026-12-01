@@ -430,7 +430,7 @@
   visibility: hidden;
 }
 
-/* site.css turns transitions off under reduced motion for every element, but these rules are more specific. */
+/* design-system.css turns transitions off under reduced motion for every element, but these rules are more specific. */
 @media (prefers-reduced-motion: no-preference) {
   .button::before,
   .toggle > span::before {

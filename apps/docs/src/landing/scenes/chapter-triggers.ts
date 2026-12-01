@@ -1,8 +1,8 @@
 /**
  * Buttons outside a scene's controls that play one of its chapters, such as a step in a list beside the stage. The
  * server renders each as a `<button>` with `data-scene-chapter`, the chapter's place from 0, and `aria-controls`
- * listing the stage. site.css hides them until the controls mark them `data-scene-ready`: without JavaScript, or while
- * the scene's script failed, they would do nothing.
+ * listing the stage. the app's site.css hides them until the controls mark them `data-scene-ready`: without JavaScript,
+ * or while the scene's script failed, they would do nothing.
  */
 
 /**

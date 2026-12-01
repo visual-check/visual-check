@@ -6,7 +6,8 @@ import { Faq } from './faq'
 import { macRun } from './mac-run'
 
 /**
- * The FAQ as the page shows it by default: every command in npm's form, the others gone, as site.css hides them.
+ * The FAQ as the page shows it by default: every command in npm's form, the others gone, as design-system.css hides
+ * them.
  */
 function renderFaq(): HTMLElement {
   const root = document.createElement('div')

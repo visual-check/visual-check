@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { commandsFor } from '../package-manager/package-manager'
 import { copyText } from './copy-text'
-import { commandsFor } from './package-manager'
 
 /**
  * A fake `<html>` with the given `data-pm`.
