@@ -17,7 +17,7 @@
       "inputs": [".storybook/**", "src/**", "storybook/**", "package.json", "tsconfig.json"],
       "outputs": ["storybook-static/**"]
     },
-    "visual-check:check": {
+    "visual-check:test": {
       "cache": false,
       "dependsOn": ["^build"],
       "passThroughEnv": [

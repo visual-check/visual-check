@@ -33,7 +33,7 @@
     "storybook": "storybook dev -p 6007 --no-open",
     "test:type": "tsc --noEmit && tsc --noEmit -p .storybook",
     "test:unit": "vitest run",
-    "visual-check:check": "visual-check test",
+    "visual-check:test": "visual-check test",
     "visual-check:update": "visual-check update"
   },
   "dependencies": {

@@ -185,12 +185,12 @@ jobs:
       - name: Design system check
         env:
           TEST_STORYBOOK_IMAGE: visual-check-chromium:ci
-        run: pnpm turbo run visual-check:check --filter @visual-check/design-system
+        run: pnpm turbo run visual-check:test --filter @visual-check/design-system
       - name: Docs site check
         if: ${{ !cancelled() }}
         env:
           TEST_STORYBOOK_IMAGE: visual-check-chromium:ci
-        run: pnpm turbo run visual-check:check --filter @visual-check/docs
+        run: pnpm turbo run visual-check:test --filter @visual-check/docs
       - name: Upload the reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -24,7 +24,7 @@
       "dependsOn": ["build"],
       "outputs": []
     },
-    "visual-check:check": {
+    "visual-check:test": {
       "cache": false,
       "dependsOn": ["^build"],
       "passThroughEnv": [
