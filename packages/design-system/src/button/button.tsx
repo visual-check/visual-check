@@ -59,7 +59,7 @@ export type ButtonProps = ComponentProps<'button'> &
   }
 
 /**
- * The system's button: primary (one per view), accent (the landing page's loudest action, never in the docs),
+ * The system's button: primary (one per view), accent (a marketing page's loudest action, never in docs pages),
  * secondary or ghost; sm, default or lg (the `size-control*` heights). Use `<a>` through `asChild` to navigate.
  * @public
  */

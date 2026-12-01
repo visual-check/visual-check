@@ -103,7 +103,7 @@
   --text-color-neutral: var(--neutral-fg);
   --text-color-diff-added: var(--diff-added-fg);
   --text-color-diff-removed: var(--diff-removed-fg);
-  /* Paper in both themes: the labels on the landing page's plates. */
+  /* Paper in both themes: labels on the brand's plate colours. */
   --text-color-brand-paper: var(--brand-paper);
 
   /* Borders and the focus ring. */
@@ -140,7 +140,7 @@
   --size-icon-lg: var(--size-icon-lg);
   --size-icon-button: var(--size-icon-button);
   --max-width-container: var(--size-container);
-  /* Line lengths and the landing page's columns: max-w-measure, max-w-hero-title, max-w-closing, min-w-copy-button. */
+  /* Line lengths and a marketing page's columns: max-w-measure, max-w-hero-title, max-w-closing, min-w-copy-button. */
   --max-width-measure: var(--size-measure);
   --max-width-measure-narrow: var(--size-measure-narrow);
   --max-width-measure-heading: var(--size-measure-heading);
@@ -174,7 +174,7 @@
   --text-underline-offset-underline: var(--size-underline-offset);
   /* The arrow's hover nudge: translate-x-register. */
   --translate-register: var(--size-register);
-  /* A column that sticks under the landing page's header bar, `space-6` below it: top-below-header. */
+  /* A column that sticks under a header bar, `space-6` below it: top-below-header. */
   --inset-below-header: calc(var(--size-header) + var(--space-6));
   /*
    * Print marks, phones first. A crop mark's arm: w-crop-mark-sm md:w-crop-mark (h- for the upright one), its gap

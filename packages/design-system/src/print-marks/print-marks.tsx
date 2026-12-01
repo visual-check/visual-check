@@ -15,7 +15,7 @@ const corners = [
 ]
 
 /**
- * Crop marks (bundle.css › .vc-crop): four corner marks just outside the trim of a landing section's content. Put it
+ * Crop marks (bundle.css › .vc-crop): four corner marks just outside the trim of a section's content. Put it
  * inside a `relative` box as wide as the content, not the full bleed: it marks that box's corners. Each mark is a point
  * at its corner, its arms drawn around it, and nothing covers the content, so no audit or pointer finds a mark over
  * the text. Decorative.
@@ -40,7 +40,7 @@ export interface PrintMarkProps {
 
 /**
  * The registration mark (bundle.css › .vc-reg): a `size-reg-mark` circle and cross in a hairline of `text-muted`. It
- * sits in the hero's top row and beside "OK to print" in the last call. Decorative.
+ * sits in a hero's top row, or beside a closing call to action. Decorative.
  * @public
  */
 export function RegistrationMark({ className }: PrintMarkProps) {
@@ -62,7 +62,7 @@ export function RegistrationMark({ className }: PrintMarkProps) {
 
 /**
  * The colour bar (bundle.css › .vc-colour-bar): the plates and the paper as `size-colour-patch` patches, cyan,
- * magenta, ink and paper. It sits at the right of the hero's top row and in the last call. Decorative.
+ * magenta, ink and paper. It sits at the right of a hero's top row, or in a closing call to action. Decorative.
  * @public
  */
 export function ColourBar({ className }: PrintMarkProps) {
@@ -97,7 +97,7 @@ export interface MarginNoteProps {
 
 /**
  * A margin note (bundle.css › .vc-note), like a proofreader's note in the margin: a number in `figure` over a `small`
- * caption, with a leader line before them. For the landing page's proof numbers. The text is real text; the leader is
+ * caption, with a leader line before them. For proof numbers beside a claim. The text is real text; the leader is
  * decorative.
  * @public
  */

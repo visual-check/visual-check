@@ -20,7 +20,7 @@ export interface CodeBlockProps {
    */
   children: ReactNode
   /**
-   * Adds the plates' `shadow-register`. Only on the landing page's hero block.
+   * Adds the plates' `shadow-register`. Only on the one block a page leads with, such as a hero's install command.
    */
   register?: boolean
   /**
@@ -42,12 +42,12 @@ export interface CodeBlockProps {
    */
   copyLabel?: string
   /**
-   * The code's type style: `code` unless given, `command` for the install command in the landing page's hero and
-   * `command-lg` for the one in its last call, which sits `space-3` from the block's top and bottom, as prototype F's.
+   * The code's type style: `code` unless given, `command` for an install command a hero leads with and
+   * `command-lg` for one that closes a page, which sits `space-3` from the block's top and bottom.
    */
   typeStyle?: keyof typeof typeStyles
   /**
-   * The block's id, such as the hero command's, which the site header watches.
+   * The block's id, such as that of a command a header watches to know when it has scrolled out of view.
    */
   id?: string
   /**
@@ -180,7 +180,7 @@ export function InlineCode({
    */
   children: ReactNode
   /**
-   * Extra classes, such as `bg-raised` in a section on the `surface` ground, as prototype F raises it there.
+   * Extra classes, such as `bg-raised` in a section on the `surface` ground, so the code stands out from it.
    */
   className?: string
 }) {
@@ -234,7 +234,7 @@ export interface CommandBlockProps extends Pick<CodeBlockProps, 'register' | 'ty
   action: CommandAction
   /**
    * The bar's title, such as "terminal". Without it the block has no bar, and so no copy button: put a
-   * `CommandCopyButton` beside it, as the landing page's last call does.
+   * `CommandCopyButton` beside it, as a closing call to action does.
    */
   title?: string
   /**
@@ -265,7 +265,7 @@ export function CommandBlock({ action, title, copyLabel, ...block }: CommandBloc
 
 /**
  * A large primary button that copies a command in the reader's package manager's form, without the prompt, for beside
- * a `CommandBlock` without a bar, as in the landing page's last call. It shows "Copy the command", then "Copied", and
+ * a `CommandBlock` without a bar, as in a closing call to action. It shows "Copy the command", then "Copied", and
  * keeps its width.
  * @public
  */
