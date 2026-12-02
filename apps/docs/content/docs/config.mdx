@@ -169,7 +169,7 @@ export default defineConfig({
 
 You can leave one side out. `workers` and `readyTimeout` then take their default on that side. A `url` has no default, so a run on the missing side stops and says which URL to set.
 
-`workers` is `'auto'` on both sides by default, so a CI run sizes its pool from the machine it runs on, as [Speed](#speed) explains. On GitHub's standard runner for a private repository, which has 2 CPUs and 7 GB of memory, that gives 2 workers. On the runner for a public repository, with 4 CPUs and 16 GB, it gives 4.
+`workers` is `'auto'` on both sides by default, so a CI run sizes its pool from the machine it runs on, as [Speed](#speed) explains. On GitHub's standard runner for a private repository, which has 2 CPUs and 7 GB of memory, that gives 2 workers. On the runner for a public repository, with 4 CPUs and 16 GB, it gives 4. To check a large Storybook faster on these runners, [split it across shards](/docs/ci#split-the-stories-across-shards).
 
 `'auto'` is a safe starting point. On a larger CI machine, time the check with a few values of `--workers`, such as `npm run visual:check -- --workers 6`, and write the fastest on the `ci` side. More workers than the machine has CPUs makes a run slower.
 
