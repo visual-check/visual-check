@@ -1,0 +1,339 @@
+---
+title: CI
+description: How to run visual-check in GitHub Actions, serve Storybook for it, split the stories across shards and get from a failed check to its report.
+---
+
+visual-check runs in GitHub Actions through its Action, `visual-check/action@v1`. The Action runs the `@visual-check/cli` your lockfile installs and never installs one itself. `v1` works with every CLI version below 2.0.
+
+The Action only runs `test`. Baselines are written [on your machine](/docs/baselines#who-writes-them). The [Action's README](https://github.com/visual-check/action) lists every input and output.
+
+## Run it in one job
+
+Check out the code, install, build Storybook, serve the build on the port in its `url`, wait for it, then run the Action:
+
+```yaml title=".github/workflows/visual-check.yml"
+name: Visual check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  visual-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx storybook build
+      - run: npx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &
+      - run: npx wait-on tcp:127.0.0.1:6006
+      - uses: visual-check/action@v1
+```
+
+In CI, `test` checks every story. It runs the consistency check first, and when a baseline is missing or orphaned, it stops before it captures anything. The number of workers depends on the runner, as [Local runs and CI](/docs/config#local-runs-and-ci) explains.
+
+If your config has several Storybooks, serve each one on its own port. A Storybook that is [behind a login](#a-storybook-behind-a-login) is served this same way.
+
+### Serve the static build
+
+Serve the build with a server that takes many connections at once, such as `http-server`. `python3 -m http.server` drops connections under parallel workers, and stories then break at random with `Failed to fetch dynamically imported module`. `serve` with its default `cleanUrls` redirects `iframe.html` and drops the story's query.
+
+When stories can't load Storybook's own files, `test` prints this hint:
+
+```text
+Storybook's server dropped the connection or never answered. A server that can't take many connections at once, such as python3 -m http.server, does this under parallel workers. Serve the static build with npx http-server instead, or run fewer --workers.
+```
+
+## Use Linux runners
+
+GitHub's hosted Windows runners have no Linux container runtime out of the box, and its hosted Apple Silicon runners can't run one. Use Linux runners. If you set `platform: 'linux/arm64'`, use an arm64 runner such as `ubuntu-24.04-arm`, as [Platforms and Docker](/docs/platforms-and-docker) explains.
+
+## When a check fails
+
+When snapshots differ or the run stops on an error, the Action uploads the report folder as an artifact named `visual-check-report`. A failed check's Details link opens the job log, which ends with two links:
+
+```text
+Summary: <link>
+Report: <link> (artifact visual-check-report)
+```
+
+The summary page shows the step summary, with the counts, a table of the failures and how to update the baselines on your machine. The artifact is a zip of `report.json` and the images, with a `.baseline.png`, a `.snapshot.png` and a `.diff.png` for each failing snapshot. Use them to [review the changes](/docs/baselines#review-them). When the run stopped on an error, the report holds only that error.
+
+With shards, the artifact's name ends in `-<k>-of-<n>`. The `retention-days` input sets how long it's kept. The Action needs only `contents: read`, so it also runs on pull requests from forks.
+
+## Baselines in Git LFS
+
+If your baselines are in Git LFS, the job has to fetch them. Fetch every LFS object with `lfs: true`:
+
+```yaml
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+```
+
+Or fetch only the baselines, with their folder's path from the repository root:
+
+```yaml
+      - uses: actions/checkout@v7
+      - run: git lfs pull --include ".visual-check/baselines"
+```
+
+Without either, `test` exits with 2:
+
+```text
+visual-check couldn't decode the baseline .visual-check/baselines/components-button--primary.png: it's a Git LFS pointer, not a PNG file. Fetch the LFS objects with git lfs pull, or only the baselines by adding --include and their folder's path from the repository root, then run visual-check again.
+```
+
+The reusable workflow below has no `lfs` input and checks out without stored credentials. In a public repository, start its `setup` with the `git lfs pull` line. In a private one, write the shard jobs [by hand](#by-hand) with `lfs: true`.
+
+## Split the stories across shards
+
+Each shard is a job that captures its share of the stories files. The consistency check runs once, in a job of its own, and the shard jobs wait for it. With `fail-fast: false`, one failing shard doesn't cancel the others.
+
+### With the reusable workflow
+
+The reusable workflow builds those jobs from a shard count. Every job runs `setup` after it checks out the code and sets up Node. `setup` must leave Storybook running, and it stops at its first failing command. The Node version comes from `.nvmrc`, and the `node-version-file` input names another file. If `npm ci` needs a private registry's token, add `secrets: inherit`, and `setup` gets it as `NODE_AUTH_TOKEN`.
+
+```yaml title=".github/workflows/visual-check-sharded.yml"
+name: Visual check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  visual-check:
+    uses: visual-check/action/.github/workflows/test.yml@v1
+    with:
+      shards: 3
+      setup: |
+        npm ci
+        npx storybook build
+        npx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &
+        npx wait-on tcp:127.0.0.1:6006
+```
+
+### By hand
+
+```yaml title=".github/workflows/visual-check-matrix.yml"
+name: Visual check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  consistency:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx storybook build
+      - run: npx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &
+      - run: npx wait-on tcp:127.0.0.1:6006
+      - uses: visual-check/action@v1
+        with:
+          consistency: true
+
+  shard:
+    needs: consistency
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx storybook build
+      - run: npx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &
+      - run: npx wait-on tcp:127.0.0.1:6006
+      - uses: visual-check/action@v1
+        with:
+          shard: ${{ matrix.shard }}/${{ strategy.job-total }}
+```
+
+## Where each job gets its Storybook
+
+By default, each job builds and serves its own Storybook, as above.
+
+### Build once and pass the build along
+
+One job builds Storybook and uploads the build. The reusable workflow's `artifact` input downloads it into `$RUNNER_TEMP/<name>` in every job, before `setup`. Each job still runs `npm ci`, because the Action runs your project's own CLI.
+
+```yaml title=".github/workflows/visual-check-build-once.yml"
+name: Visual check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx storybook build --output-dir "$RUNNER_TEMP/storybook-static"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: storybook-static
+          path: ${{ runner.temp }}/storybook-static
+
+  visual-check:
+    needs: build
+    uses: visual-check/action/.github/workflows/test.yml@v1
+    with:
+      shards: 3
+      artifact: storybook-static
+      setup: |
+        npm ci
+        npx http-server "$RUNNER_TEMP/storybook-static" -p 6006 -a 127.0.0.1 --silent &
+        npx wait-on tcp:127.0.0.1:6006
+```
+
+### A deployed Storybook
+
+To check a Storybook that was deployed from the same commit, such as a preview deployment, pass its address with `--url`. Here `deploy` stands for your own job that deployed it:
+
+```yaml
+      - uses: visual-check/action@v1
+        with:
+          args: --url ${{ needs.deploy.outputs.url }}
+```
+
+With several Storybooks, `--url` also needs `--storybook`. The deployment must come from the commit you checked out, or its stories won't match your stories files and baselines.
+
+### A Storybook behind a login
+
+visual-check never sends a login. A Storybook that asks for one stops the run with exit code 2:
+
+```text
+Storybook web asks for a login at https://storybook.example.com/index.json (HTTP 401 Unauthorized). visual-check sends no login: serve Storybook where visual-check runs (storybook dev, or its static build served in the same CI job) and point its URL at that.
+```
+
+To fix it, build and serve Storybook in the job that runs visual-check, as in [Run it in one job](#run-it-in-one-job), and point its `url` at that server. The other way is to let the runner reach the deployment without a login. A URL with a [user name or password](/docs/config#the-storybook-url-takes-no-user-name-or-password) doesn't work either.
+
+## Job containers and devcontainers
+
+Plain runners are the simplest setup. These are for projects that already run CI in a container.
+
+### A job container on visual-check's image
+
+Inside visual-check's image, the CLI starts the browser directly and needs no Docker. The image has no Node, so add it with `actions/setup-node`. The image's tag must be the `@visual-check/chromium` version your lockfile installs, or the run exits with 2 and names both versions.
+
+```yaml title=".github/workflows/visual-check-container.yml"
+name: Visual check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  visual-check:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/visual-check/chromium:157.0.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx storybook build
+      - run: npx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &
+      - run: npx wait-on tcp:127.0.0.1:6006
+      - uses: visual-check/action@v1
+```
+
+In this container, Chromium's sandbox is off, so the container is the only boundary around the browser. Your checkout, and any token stored in it, sit inside it with the browser. That's why the workflow checks out with `persist-credentials: false`. Give the job no secrets it doesn't need{/* link: /docs/security */}.
+
+### A job container on another image
+
+In any other job container, visual-check runs the browser in a container of its own and joins your job container's network, so it reaches Storybook on `127.0.0.1`. The job container needs the `docker` command and a user that can reach the Docker socket, such as root. GitHub mounts the socket into job containers.
+
+```yaml title=".github/workflows/visual-check-node-container.yml"
+name: Visual check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  visual-check:
+    runs-on: ubuntu-24.04
+    container:
+      image: node:24-bookworm
+    steps:
+      - name: Install the docker CLI
+        run: |
+          install -m 0755 -d /etc/apt/keyrings
+          curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+          chmod a+r /etc/apt/keyrings/docker.asc
+          echo "deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable" \
+            > /etc/apt/sources.list.d/docker.list
+          apt-get update
+          apt-get install --yes --no-install-recommends docker-ce-cli
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npx storybook build
+      - run: npx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &
+      - run: npx wait-on tcp:127.0.0.1:6006
+      - uses: visual-check/action@v1
+```
+
+If visual-check can't find Docker inside a container, its message suggests a job container on visual-check's image instead.
+
+### A devcontainer
+
+A devcontainer that uses the host's Docker works the same way. Install your dependencies inside the devcontainer, so that [sharp's build](/docs/platforms-and-docker#install-dependencies-where-visual-check-runs) matches it.
+
+```json title=".devcontainer/devcontainer.json"
+{
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+  }
+}
+```

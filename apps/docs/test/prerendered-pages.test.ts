@@ -217,6 +217,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/ci',
+    file: 'docs/ci.html',
+    title: `CI · ${siteName}`,
+    description:
+      'How to run visual-check in GitHub Actions, serve Storybook for it, split the stories across shards and get from a failed check to its report.',
+    canonical: `${siteUrl}/docs/ci`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,

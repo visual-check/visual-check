@@ -23,10 +23,6 @@ const docsHost = 'visual-check.vercel.app'
 const docsUrlFile = 'packages/cli/src/docs-site/docs-url.ts'
 const appSiteFile = 'apps/docs/src/site-metadata/site/site.ts'
 const docsPagesFolder = 'apps/docs/content/docs'
-/**
- * Pages the CLI links before they are written, each with the ticket that writes it. That ticket removes its entry.
- */
-const docsPagesNotWrittenYet = new Map([['ci', '#105']])
 // Where docs links could hide, and which files count there.
 const sourceFolders = [
   { folder: 'packages/cli/src/', matches: (name: string) => /\.tsx?$/.test(name) },
@@ -137,7 +133,7 @@ export function docsPageExists(root: URL, page: string): boolean {
 
 /**
  * Finds every `docsUrlOf` call outside `docs-url.ts` that links a page the docs app doesn't have, or whose argument
- * isn't a string literal, and every page in `docsPagesNotWrittenYet` that now exists. Returns one problem per finding.
+ * isn't a string literal. Returns one problem per finding.
  *
  * @public
  */
@@ -157,19 +153,13 @@ export function findMissingDocsPages(files: CliSideFile[], pageExists: (page: st
           problems.push(
             `${path}:${index + 1}: docsUrlOf's argument isn't a string literal, and this check can only read literal page names`,
           )
-        } else if (!pageExists(page) && !docsPagesNotWrittenYet.has(page)) {
+        } else if (!pageExists(page)) {
           problems.push(
             `${path}:${index + 1}: docsUrlOf('${page}') links /docs/${page}, which has no page in ${docsPagesFolder}`,
           )
         }
       }
     })
-  }
-
-  for (const [page, ticket] of docsPagesNotWrittenYet) {
-    if (pageExists(page)) {
-      problems.push(`/docs/${page} exists now; remove its entry (${ticket}) from docsPagesNotWrittenYet`)
-    }
   }
 
   return problems

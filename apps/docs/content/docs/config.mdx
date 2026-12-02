@@ -195,7 +195,7 @@ visual-check never sends a login to Storybook. A URL that holds a user name or p
 
 A Storybook that asks for a login stops the run in the same way. That happens when its `index.json` answers with 401, or redirects to a page that isn't a Storybook index, such as a sign-in page.
 
-To check a Storybook that sits behind a login, serve it where visual-check runs, either with `storybook dev` or by serving its static build in the same CI job{/* link: /docs/ci (#105) */}. Then point the URL at that server.
+To check a Storybook that sits behind a login, serve it where visual-check runs, either with `storybook dev` or by serving its static build [in the same CI job](/docs/ci#a-storybook-behind-a-login). Then point the URL at that server.
 
 ## Imports and tsconfig `paths`
 
