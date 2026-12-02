@@ -1,44 +1,151 @@
 ---
 title: Getting started
-description: Set up visual-check in one command, write the first baselines, then check every Storybook story.
+description: Set up visual-check in one command, write the first baselines, then check every story in your Storybook.
 ---
 
-You need Node.js 22.17 or later and Docker.
+visual-check captures a story when it's ready. That means Storybook has finished rendering it, including its `play` function, and its fonts and images have loaded, lazy ones too. It doesn't wait for network requests, so data that arrives late needs a `wait` hook{/* link: the wait hook page (#104) */}, as [When the first check fails](#when-the-first-check-fails) explains.
+
+You need Node.js 22.17 or later and Storybook 9.1, 10 or 11{/* link: the Supported Storybooks page (#106) */}. You also need Docker. By default visual-check runs its browser in a container, so every machine renders a story with the same fonts and libraries{/* link: the Platforms and Docker page (#105) */}.
 
 <Steps>
 <Step>
 
 ## Set up
 
-```bash
+```npm
 npx @visual-check/cli init
 ```
 
-It finds your Storybooks, sets them up and adds two npm scripts: `visual:update` and `visual:check`.
+Each command block on this page has a tab for npm, pnpm, Yarn and Bun. On Yarn 1, which has no `yarn dlx`, run `init` with `npx`. Whichever command starts it, `init` installs with the package manager your project uses.
+
+`init` finds the Storybooks in your workspace and asks which ones to set up, then a few questions about the setup. Every question has a default.
+
+<Callout type="info">
+Add `--yes` to the command to take every default without being asked. A run with no terminal to answer in, such as a script, needs it.
+</Callout>
+
+`init` then sets up your project for its first run:
+
+- It writes [`visual-check.config.ts`](/docs/config) at the root of your workspace, and a `visual-check.ts` in each Storybook's config folder, where you declare its [modes](/docs/modes).
+- It adds a `.visual-check` folder beside each Storybook, where its baselines go.
+- It installs visual-check's packages and adds two scripts, `visual:update` and `visual:check`.
+
+`init` never edits your Storybook's `preview` file. When it's done, it prints the next steps, which are the steps below. [What `init` sets up](/docs/config#what-init-sets-up) lists every question, file and script.
+
+</Step>
+<Step>
+
+## Start Storybook
+
+Start Storybook with its usual command and keep it running. The `visual-check` commands connect to a Storybook that is already running, and never start or build one themselves.
 
 </Step>
 <Step>
 
 ## Write the first baselines
 
-Start Storybook and keep it running. Then run:
-
-```bash
+```npm
 npm run visual:update
 ```
+
+This captures every story and saves each image as a baseline, a PNG file in the `.visual-check/baselines/` folder beside your Storybook. Before the first run starts, it pulls the browser's Docker image, about 281 MB compressed, so the first run takes longer than later ones.
+
+`update` only runs on your own machine. When the `CI` environment variable is set to anything other than an empty string, `0` or `false`, it stops and says so, as [Local runs and CI](/docs/config#local-runs-and-ci) explains.
 
 </Step>
 <Step>
 
 ## Check the stories
 
-```bash
+```npm
 npm run visual:check
 ```
+
+This captures the stories again and compares each snapshot with its baseline. It exits with one of three codes:
+
+- 0 when everything passes;
+- 1 when a snapshot differs from its baseline, or when the run finds a broken story, a missing baseline, an orphan or a page error the story doesn't expect;
+- 1 also for a real network request to a host that `silenceHosts` doesn't match, when [`realRequests`](/docs/config#page-errors-and-real-network-requests) is `'fail'`;
+- 2 on a run error, which means visual-check itself, the config or the environment failed and the run stopped before it had results.
+
+On your machine, `visual:check` checks the stories your changes can affect, and in CI it checks every story. Right after `init`, the new config counts as a change, so the first run checks every story. To check every story at any time, add `--all`:
+
+```npm
+npm run visual:check -- --all
+```
+
+</Step>
+<Step>
+
+## Commit the baselines
+
+Commit the new and changed files, including the baselines.
 
 </Step>
 </Steps>
 
-Commit the changes, baselines included.
+To run visual-check in CI, use the [GitHub Action](https://github.com/visual-check/action){/* link: /docs/ci (#105) */}.
 
-In CI, use the [GitHub Action](https://github.com/visual-check/action).
+## When the first check fails
+
+Nothing changes between `update` and the first check, so a failure there usually means a story doesn't render the same way twice and needs tuning. The fix depends on what changes between two renders of the story.
+
+- Content that arrives after the story is ready, such as data from a mocked request that answers late, needs a `wait` hook{/* link: the wait hook page (#104) */} that waits for it.
+- Content that is different on every load, such as a clock or random data, needs a mask.
+- Remote content, such as an image from a CDN, can differ from one machine to another. Serve it from Storybook or mock it. That fixes it better than a mask{/* link: /docs/remote-content (#104) */}.
+- visual-check shows most animations as if they had already finished, but some movement is out of its reach, such as a canvas, a Lottie animation or a GIF used as a CSS background. That needs a mask or a `wait` hook{/* link: the Animations page (#104) */}.
+
+A mask paints a solid box over each element its selector matches, in both the baseline and the snapshot. The element's content then doesn't count in the visual diff, but its size and position still do. This story masks its clock:
+
+```ts title="src/orders.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default { title: 'Orders' }
+
+export const Today = {
+  parameters: {
+    ...visualCheck({
+      masks: { clock: { selector: '[data-testid="clock"]' } },
+    }),
+  },
+}
+```
+
+After a fix, run the `visual:update` script again to write the story's new baseline. `update` can also report a story as broken, with the reason `unstable` or `changed-after-capture`, when it doesn't render the same way twice. The same fixes apply{/* link: the Stories that break page (#104) */}.
+
+A first check can also fail on a page error, such as a `console.error` or an uncaught exception, even when every snapshot matches its baseline. `update` lists the error but still writes the baseline and doesn't fail on it, so the check is the first run that fails. Fix the error. If the story raises it on purpose, add a string or regular expression that matches its message to `expectedPageErrors` in the story's `visualCheck(...)` options.
+
+## Keep visual-check's files out of your linters
+
+When you choose the agent skill, `init` installs it in `.agents/skills/visual-check/` and links `.claude/skills/visual-check` to it, or copies it there on Windows{/* link: the Agent skill page (#106) */}. Biome lints the skill's runner script, `scripts/run.mjs`. Fallow reports `visual-check.config.ts` as unused, and sometimes the runner script too. `init` rewrites the skill's files on every upgrade, so don't reformat them. Leave them out of your linters instead.
+
+For Biome, add the two `!` entries to `files.includes`:
+
+```json title="biome.json"
+{
+  "files": {
+    "includes": ["**", "!.agents/skills/visual-check", "!.claude/skills/visual-check"]
+  }
+}
+```
+
+For Fallow, `supportEntry` tells Fallow that `visual-check.config.ts` is used, so its import of `@visual-check/cli` counts as used too. `ignorePatterns` leaves out the skill's files:
+
+```json title=".fallowrc.json"
+{
+  "supportEntry": ["visual-check.config.ts"],
+  "ignorePatterns": [".agents/skills/visual-check/**", ".claude/skills/visual-check/**"]
+}
+```
+
+## Jest in CommonJS mode
+
+`@visual-check/storybook` ships ES modules only, as Storybook 10 does. If Jest runs in CommonJS mode and your tests import the package, for example because they import your stories, Jest has to transform it. Add `@visual-check` to the `transformIgnorePatterns` exception you already have for `storybook` and `@storybook`. This pattern works with both npm and pnpm:
+
+```js title="jest.config.js"
+module.exports = {
+  transformIgnorePatterns: ['/node_modules/(?!(\\.pnpm/)?(storybook|@storybook|@visual-check))'],
+}
+```
+
+Pair it with a transform that handles ES modules, such as `babel-jest` with `@babel/preset-env`, or `ts-jest` with `allowJs`. Under `jest-preset-angular`, add `@visual-check/storybook/angular` wherever your config lists `@angular/*`. Vitest, and Jest in ESM mode, need no change.

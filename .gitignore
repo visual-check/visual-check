@@ -6,6 +6,9 @@ dist
 node_modules
 .fallow/
 
+# Local implementation plans; never committed.
+docs/plans/
+
 lefthook-local.yml
 
 **/.visual-check/report/

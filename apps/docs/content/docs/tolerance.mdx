@@ -1,0 +1,133 @@
+---
+title: Tolerance
+description: How tolerance decides whether a snapshot passes, and the measurements behind its defaults.
+---
+
+Tolerance is how much a snapshot may differ from its baseline and still pass. It has two parts. `color` decides whether a pixel has changed, and `pixels` decides how many changed pixels are allowed. The default is `{ color: 0.01, pixels: 20 }`.
+
+Before tolerance applies, visual-check compares the two files. When their bytes are identical, the snapshot passes at once. When the snapshot's width or height differs from the baseline's, the snapshot fails, whatever its tolerance says.
+
+## `color` decides whether a pixel changed
+
+`color` is a number from 0 to 1. It sets how far a pixel's colour may move and still count as unchanged. visual-check passes it to pixelmatch, the library that compares the two images, as pixelmatch's `threshold` option. A pixel whose colour moved further than `color` allows is a differing pixel.
+
+At the default of `0.01`, a pixel on white or on most greys counts as unchanged when its red, green and blue each move by 2 of 255, and as changed when they each move by 3. That was measured with pixelmatch 8, the version visual-check uses.
+
+## `pixels` sets how many changed pixels are allowed
+
+`pixels` is how many differing pixels a snapshot may have and still pass. A snapshot with exactly that many passes, and one with more fails. It takes one of two forms:
+
+- a whole number of 0 or more is a count of differing pixels, in [CSS pixels](#css-pixels-at-scale-2);
+- a string from `'0%'` to `'100%'`, such as `'0.1%'`, is a [share of the image's pixels](#percent-strings).
+
+Any other value, such as `1.5`, `-1` or `'0.1'`, stops the run before it captures anything, and visual-check exits with 2.
+
+## A worked example
+
+Take a baseline that is a row of ten white pixels, `#FFFFFF`. In the snapshot, four of them are still white. Three are a shade off white, the kind of change that rendering on another machine leaves behind. The last three are `#333333`, because text is now drawn where there was none. The last two columns say whether each pixel differs at a `color` of 0.01 and at a `color` of 0.
+
+| Pixels | Baseline | Snapshot | At 0.01 | At 0 |
+|---|---|---|---|---|
+| 1 to 4 | `#FFFFFF` | `#FFFFFF` | No | No |
+| 5 | `#FFFFFF` | `#FEFEFE` | No | Yes |
+| 6 and 7 | `#FFFFFF` | `#FDFDFD` | No | Yes |
+| 8 to 10 | `#FFFFFF` | `#333333` | Yes | Yes |
+
+At `color: 0.01`, the three near-white pixels moved by 1 or 2 of 255, so they count as unchanged. The three dark pixels count, so 3 pixels differ. With `pixels: 3` the snapshot passes. With `pixels: 2` it fails, and its message says `3 differ, 2 allowed`.
+
+At `color: 0`, every pixel that moved at all counts, so 6 pixels differ. To pass the same snapshot, `pixels` would have to be 6, twice as many, although the text is the only real change. [Why a lower `color` isn't stricter](#why-a-lower-color-isnt-stricter) shows the same effect on real stories.
+
+## Where to set it
+
+The [`tolerance` key in the config](/docs/config#comparison) sets the tolerance for the whole project:
+
+```ts title="visual-check.config.ts"
+import { defineConfig } from '@visual-check/cli'
+
+export default defineConfig({
+  storybooks: { web: { url: 'http://127.0.0.1:6006' } },
+  tolerance: { pixels: 40 },
+})
+```
+
+`preview`, a stories file and a story can each set their own with the `visualCheck(...)` helper, as [Options for one Storybook](/docs/config#options-for-one-storybook) shows for `preview`. `color` and `pixels` merge separately, so a level can set only one of them and keep the other from the level above. This story allows [0.1% of its image](#percent-strings) and keeps the `color` it inherits:
+
+```ts title="src/chart.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default { title: 'Components/Chart' }
+
+export const Default = {
+  parameters: { ...visualCheck({ tolerance: { pixels: '0.1%' } }) },
+}
+```
+
+A [mode](/docs/modes#declare-modes) can't set tolerance. When `test` retries a differing snapshot, it uses the story's tolerance for each retry too. Before `update` writes a baseline that is missing or differs, it checks that the story renders the same way twice, and it compares those captures by the story's tolerance as well.
+
+## The defaults and the measurements behind them
+
+The defaults are the same on every platform. They absorb the small differences between a snapshot taken on arm64 and a baseline taken on amd64, and in the measurements behind them they still catch 89% to 100% of small deliberate changes. They're also meant to absorb the small drift between a story on a dev server and the same story in a static build, though that wasn't measured.
+
+The measurements used HeroUI's Storybook, with 606 stories, captured in Chromium at 1280 × 720 and scale 1. Every pixel was counted, with pixelmatch 8.0.0. The baselines came from real amd64 GitHub Actions runners (`ubuntu-24.04`). Each deliberate change was made on arm64, in OrbStack on an M4 Pro Mac, and compared against a runner's baseline.
+
+The table's second column shows, for each `color`, the most pixels that differed when nothing had changed. It's the largest count from these comparisons:
+
+- arm64 against any runner;
+- one runner against another;
+- repeat runs on the same platform.
+
+A deliberate change counts as caught when more pixels differ than that number. Each column counts the stories where the change was caught. The number in the column's heading is how many stories the change was visible in. These were the changes:
+
+- **1 px shift**: the story's root element moved 1 px to the right, which changed a median of 3,385 pixels.
+- **One character**: the first visible lowercase letter changed, which changed a median of 71 pixels.
+- **Hidden icon**: the smallest visible icon of at least 8 px was hidden, which changed a median of 44 pixels.
+- **Background ±4, ±8 and ±16**: the largest opaque background in view, other than the page's own, moved by 4, 8 or 16 of 255 in red, green and blue. A light background was made darker. This changed a median of 4,700 pixels.
+
+| `color` | `pixels` needed to pass arm64 | 1 px shift (606) | One character (533) | Hidden icon (286) | Background ±4 (517) | ±8 (517) | ±16 (518) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 18,859 px | 45 | 1 | 1 | 50 | 50 | 50 |
+| 0.005 | 3,054 px | 305 | 15 | 1 | 310 | 312 | 312 |
+| 0.01 | 19 px | 606 | 527 | 285 | 462 | 481 | 505 |
+| 0.02 | 0 | 606 | 533 | 286 | 3 | 453 | 492 |
+| 0.05 | 0 | 604 | 533 | 286 | 1 | 0 | 444 |
+| 0.1 | 0 | 601 | 533 | 286 | 0 | 0 | 0 |
+
+`0.1` is pixelmatch's own default.
+
+At `color: 0.01`, arm64 needed `pixels: 19` to pass, and the default of 20 rounds that up. With 20, the 1 px shift was caught in every story. The background change of 4 levels was caught least often, in 462 of 517 stories, which is 89%.
+
+## Percent strings
+
+A string such as `pixels: '0.1%'` allows that share of the image's pixels, rounded down to a whole pixel. On an image of 1280 × 720 at scale 1, which has 921,600 pixels, `'0.1%'` allows 921 differing pixels.
+
+A share is counted against the image's own pixels, which already grow with the device scale factor, so visual-check doesn't scale a share again. The message of a failing snapshot shows the share as you wrote it. If 950 pixels of that image differed, it would say `950 differ, 921 allowed (0.1%)`.
+
+A level that sets `pixels` replaces the `pixels` it inherits, whether that was a count or a share. A story with `pixels: '0.1%'` therefore ignores the config's `pixels: 20`.
+
+## CSS pixels at scale 2
+
+A whole number in `pixels` counts CSS pixels. At scale 2, each CSS pixel is 2 × 2 image pixels, so the allowed count is four times the number you wrote. At any scale, `pixels` is multiplied by the scale twice and rounded down. The default of 20 allows 20 image pixels at scale 1, 45 at scale 1.5 and 80 at scale 2.
+
+The message of a failing snapshot counts image pixels and shows the count you wrote with its scale, as in `84 differ, 80 allowed (20 at scale 2)`. At scale 1 it leaves the scale out.
+
+The count scales because the defaults were measured at scale 1, and [phone modes are captured at scale 2](/docs/modes#phone-modes-at-scale-2). At scale 2 the image has four times as many pixels, and a deliberate change covers 3 to 4 times as many image pixels as at scale 1. The same 606 stories were measured again at scale 2, in Chromium at `color: 0.01`:
+
+- arm64 needed 69 image pixels to pass, where it needed 19 at scale 1, so a count of 20 that didn't scale would fail on arm64;
+- the scaled count of 80 lets arm64 pass, and it misses at most 16 more deliberate changes of each kind than at scale 1, most of them hidden icons.
+
+## Why anti-aliased pixels count
+
+visual-check counts every pixel that differs, including the anti-aliased pixels along the edges of text and shapes. There's no option to change that.
+
+pixelmatch can skip a pixel that looks like part of an anti-aliased edge in either image. Text and icons are mostly edges, so with that detection on, a real change to them can go uncounted. The same 606 stories, captured on amd64 runners in Chromium at scale 1 and compared at `color: 0.01` with `pixels: 20`, show the difference:
+
+- with anti-aliased pixels skipped, a hidden icon was caught in 118 of 260 stories;
+- with every pixel counted, it was caught in 259 of 260.
+
+The detection is meant for images drawn by different renderers. visual-check's container leaves little noise on the default platform for the detection to absorb. On those runners, at `color: 0.01`, captures with no deliberate change differed from each other by 2 pixels at most.
+
+## Why a lower `color` isn't stricter
+
+A lower `color` makes smaller colour moves count as changes. Most of the noise between platforms is such small moves, so `pixels` has to grow to absorb it, and a large `pixels` lets real changes through. In the table above, `color: 0` needs `pixels` of 18,859 to let arm64 pass, and at that count it catches 45 of 606 one-pixel shifts. At `color: 0.01` it needs 19, and it catches all 606.
+
+A higher `color` isn't safer either. At `0.1`, pixelmatch's own default, none of the background changes of up to 16 of 255 in red, green and blue is caught. pixelmatch measures how different two colours look to the eye, and a shift of 16 of 255 across a whole background stays under a `color` of 0.1.

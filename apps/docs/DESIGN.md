@@ -43,6 +43,11 @@ The site is built only from the visual-check design system, the private package 
 ## Docs pages
 
 - A docs page is an MDX file in `content/docs/` with a `title` and a `description` of 155 characters at most, listed in `content/docs/meta.json`. The sitemap picks it up; add its row to `test/prerendered-pages.test.ts`.
+- Link another docs page as `/docs/<slug>` or `/docs/<slug>#<anchor>`. The site test checks that every link on every page leads to a page and an anchor the build has. A page that doesn't exist yet gets a marker right after the words that will become the link, such as `{/* link: /docs/ci (#105) */}`, and the change that adds the page turns the markers that name it into links (`grep -rn "link: " content`).
+- A Markdown link to another site opens in a new tab, as Fumadocs' link does, and shows an arrow out of a box after its words, with "(opens another site in a new tab)" for screen readers: `src/docs-source/content-link/content-link.tsx`, the pages' `a`.
+- Write a command as an ` ```npm ` code block, in npm's form. It shows a tab for each package manager, in the forms the landing page uses (`src/docs-source/package-manager-command/`).
+- A note beside the text, such as a shortcut, is Fumadocs' `<Callout type="info">`. Its colours are tokens in `fumadocs.css`.
+- Fumadocs renders its own skip link, to the article's default id. The page renames the article `main`, the site skip link's target, so `fumadocs.css` hides Fumadocs' link and the page has one skip link, to its article.
 - Fumadocs' chrome is styled only in `src/app/docs/fumadocs.css`. That sheet loads after the app's `site.css` and repeats plain utilities such as `hidden` and `px-4`, so on a docs page a site component can't undo one with `md:` or `dark:`.
 - Links between the docs and the rest of the site load the page in full: after a client-side navigation fumadocs.css would stay in the page and override the app's `site.css`. The docs' own links do it through `src/docs-source/docs-link/docs-link.tsx`. On a site page, link into `/docs` with a plain `<a>`, never next/link.
 

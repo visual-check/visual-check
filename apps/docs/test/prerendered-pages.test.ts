@@ -68,8 +68,52 @@ const pages: PageExpectation[] = [
     path: '/docs/getting-started',
     file: 'docs/getting-started.html',
     title: `Getting started · ${siteName}`,
-    description: 'Set up visual-check in one command, write the first baselines, then check every Storybook story.',
+    description:
+      'Set up visual-check in one command, write the first baselines, then check every story in your Storybook.',
     canonical: `${siteUrl}/docs/getting-started`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/config',
+    file: 'docs/config.html',
+    title: `Config · ${siteName}`,
+    description:
+      'What each key in visual-check.config.ts does and its default, and how to give a key a different value in CI.',
+    canonical: `${siteUrl}/docs/config`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/modes',
+    file: 'docs/modes.html',
+    title: `Modes · ${siteName}`,
+    description:
+      "Capture a story again on a phone's screen or in a dark theme. Declare modes once per Storybook, then list the modes each story is captured in.",
+    canonical: `${siteUrl}/docs/modes`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/full-page-and-element',
+    file: 'docs/full-page-and-element.html',
+    title: `Full page and element · ${siteName}`,
+    description:
+      "When to capture a story's full page or one element, what each includes, how the viewport grows to the page, and what happens to portaled content.",
+    canonical: `${siteUrl}/docs/full-page-and-element`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/tolerance',
+    file: 'docs/tolerance.html',
+    title: `Tolerance · ${siteName}`,
+    description: 'How tolerance decides whether a snapshot passes, and the measurements behind its defaults.',
+    canonical: `${siteUrl}/docs/tolerance`,
     indexed: true,
     jsonLdTypes: [],
     skipTarget: 'article',
@@ -190,6 +234,100 @@ function scriptSources(html: string): string[] {
  */
 function textOf(innerHtml: string): string {
   return decodeEntities(innerHtml.replace(/<!--[\s\S]*?-->|<[^>]+>/g, '')).trim()
+}
+
+/**
+ * Fumadocs' own skip link, to `#nd-page`, the article's default id, which the docs page replaces with `main`.
+ * fumadocs.css hides it, so the page's one skip link is the site's.
+ */
+const hiddenLinks = ['#nd-page']
+
+interface SameSiteLink {
+  /**
+   * The `href` as written.
+   */
+  href: string
+  /**
+   * The address it resolves to from the page, or `null` when it isn't a valid URL, so its site is unknown.
+   */
+  url: URL | null
+}
+
+/**
+ * Every link on a page that may lead to the site itself: those with an `href`, except `hiddenLinks` and links to other
+ * origins, such as other sites and `mailto:`.
+ */
+function sameSiteLinksOf(path: string, html: string): SameSiteLink[] {
+  const pageUrl = new URL(path, siteUrl)
+  const origin = new URL(siteUrl).origin
+
+  return tags(html, 'a').flatMap(({ href }): SameSiteLink[] => {
+    if (href === undefined || hiddenLinks.includes(href)) {
+      return []
+    }
+
+    if (!URL.canParse(href, pageUrl)) {
+      return [{ href, url: null }]
+    }
+
+    const url = new URL(href, pageUrl)
+
+    return url.origin === origin ? [{ href, url }] : []
+  })
+}
+
+/**
+ * The fragment's id, or `null` when it has a malformed escape.
+ */
+function fragmentIdOf(url: URL): string | null {
+  try {
+    return decodeURIComponent(url.hash.slice(1))
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Every link on a page that isn't a valid URL, ends in a slash, leads to no page in `pages`, or to an anchor its target
+ * page doesn't have, each as one line naming the page, the `href` as written and why. Links to other sites aren't
+ * fetched.
+ */
+function brokenLinksOf(path: string, html: string): string[] {
+  return sameSiteLinksOf(path, html).flatMap(({ href, url }) => {
+    if (url === null) {
+      return [`${path}: ${href} is not a valid URL`]
+    }
+
+    if (url.pathname !== '/' && url.pathname.endsWith('/')) {
+      return [`${path}: ${href} ends in a slash`]
+    }
+
+    const target = pages.find((row) => row.path === url.pathname)
+
+    if (target === undefined) {
+      return [`${path}: ${href} leads to no page`]
+    }
+
+    if (!href.includes('#')) {
+      return []
+    }
+
+    const id = fragmentIdOf(url)
+
+    if (id === null) {
+      return [`${path}: ${href} is not a valid URL`]
+    }
+
+    if (id === '') {
+      return [`${path}: ${href} has an empty fragment`]
+    }
+
+    const ids = [...readBuilt(`server/app/${target.file}`).matchAll(/\sid="([^"]*)"/g)].map(([, value = '']) =>
+      decodeEntities(value),
+    )
+
+    return ids.includes(id) ? [] : [`${path}: ${href} has no element with id "${id}"`]
+  })
 }
 
 it('has a row in the table for every page the build prerendered', () => {
@@ -346,6 +484,56 @@ describe('the prerendered docs pages', () => {
 
     expect(fumadocsStylesheets).toHaveLength(1)
     expect(linkHrefs(home, 'stylesheet').filter((href) => fumadocsStylesheets.includes(href))).toEqual([])
+  })
+})
+
+describe.each(pages)('links on the prerendered $path page', (page) => {
+  const html = readBuilt(`server/app/${page.file}`)
+
+  it('lead to pages and anchors the build has', () => {
+    expect(brokenLinksOf(page.path, html)).toEqual([])
+  })
+
+  // So the check can't pass by finding no link at all.
+  it('include at least one link to the site itself', () => {
+    expect(sameSiteLinksOf(page.path, html)).not.toHaveLength(0)
+  })
+})
+
+describe('the link check', () => {
+  it('reports links to a missing page or anchor, and passes the rest', () => {
+    const html = [
+      '/docs/no-such-page',
+      '/docs/getting-started#no-such-anchor',
+      '#nowhere',
+      '#',
+      '#no%20such',
+      '/docs/',
+      '#%E0',
+      'http://[',
+      '/docs',
+      '/docs/getting-started#main',
+      'getting-started#main',
+      '/docs?x=1#main',
+      '#main',
+      'https://example.com/',
+      '//example.com/',
+      'mailto:a@b.c',
+      '#nd-page',
+    ]
+      .map((href) => `<a href="${href}">A link</a>`)
+      .join('')
+
+    expect(brokenLinksOf('/docs/getting-started', html)).toEqual([
+      '/docs/getting-started: /docs/no-such-page leads to no page',
+      '/docs/getting-started: /docs/getting-started#no-such-anchor has no element with id "no-such-anchor"',
+      '/docs/getting-started: #nowhere has no element with id "nowhere"',
+      '/docs/getting-started: # has an empty fragment',
+      '/docs/getting-started: #no%20such has no element with id "no such"',
+      '/docs/getting-started: /docs/ ends in a slash',
+      '/docs/getting-started: #%E0 is not a valid URL',
+      '/docs/getting-started: http://[ is not a valid URL',
+    ])
   })
 })
 

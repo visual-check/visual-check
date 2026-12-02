@@ -1,0 +1,245 @@
+---
+title: Config
+description: What each key in visual-check.config.ts does and its default, and how to give a key a different value in CI.
+---
+
+One `visual-check.config.ts` at the root of your workspace names every Storybook that visual-check captures, and holds the settings for the whole project. [`init`](/docs/getting-started#set-up) writes it with only the settings that differ from the defaults. Options for one Storybook, stories file or story go in Storybook parameters instead, through the [`visualCheck(...)` helper](#options-for-one-storybook).
+
+## The config file
+
+visual-check looks for the config in the folder you run it from, then in each parent folder up to the root of your git repository, and uses the first one it finds. `--config <path>` names the file and skips the search. Besides `visual-check.config.ts`, the file can be called `visual-check.config.mts`, `visual-check.config.js` or `visual-check.config.mjs`. visual-check doesn't read JSON or YAML configs.
+
+`defineConfig` from `@visual-check/cli` gives your editor the config's types and returns the config unchanged:
+
+```ts title="visual-check.config.ts"
+import { defineConfig } from '@visual-check/cli'
+
+export default defineConfig({
+  storybooks: {
+    web: { dir: 'apps/web', url: 'http://127.0.0.1:6006' },
+    ui: {
+      dir: 'packages/ui',
+      url: { local: 'http://127.0.0.1:2137', ci: 'http://127.0.0.1:6007' },
+    },
+  },
+})
+```
+
+This config names two Storybooks, `web` in `apps/web` and `ui` in `packages/ui`. On your machine `ui` is served on port 2137, and in CI on port 6007.
+
+When the config has a key visual-check doesn't know, or a value of the wrong type, the run stops before it captures anything and exits with 2. The message lists every problem, each with its key.
+
+## Keys
+
+Every key is optional except `storybooks` and each Storybook's `url`.
+
+### Storybooks
+
+`storybooks` is required and has no default. It holds the Storybooks to capture, each under its name. A name can contain only lowercase letters, digits and hyphens.
+
+Each Storybook in `storybooks` takes these keys:
+
+| Key | Default | What it does |
+|---|---|---|
+| `url` | None, required | The `http:` or `https:` address the running Storybook is served at. It can't hold a [user name or password](#the-storybook-url-takes-no-user-name-or-password). It can differ in [CI](#local-runs-and-ci). |
+| `dir` | The config file's folder | The folder Storybook runs in. |
+| `configDir` | `.storybook` in `dir` | Storybook's config folder. |
+| `baselines` | `.visual-check/baselines` in `dir` | The folder that holds the Storybook's baselines. It's the only visual-check folder you can move. Two Storybooks can't share one. |
+
+A run covers every Storybook in `storybooks`. To run one of them, pass its name with `--storybook`, as in `npm run visual:check -- --storybook web`.
+
+### Browser
+
+These keys set where the browser runs and what it emulates. `preview`, a stories file or a story can change any part of the `viewport`. [`timezone`, `locale` and `colorScheme`](#timezone-locale-and-colorscheme) have a section of their own.
+
+| Key | Default | What it does |
+|---|---|---|
+| `platform` | `'linux/amd64'` | Where the browser runs. `'linux/amd64'` and `'linux/arm64'` run it in a Linux container. `'host'` runs it directly on the machine that runs visual-check{/* link: the Platforms and Docker page (#105) */}. |
+| `image` | The image that matches `@visual-check/chromium` | The Docker image the browser runs in: `ghcr.io/visual-check/chromium` at the `@visual-check/chromium` version, pinned by digest. A custom image must be built `FROM` the default one{/* link: the Browser page (#105) */}. |
+| `viewport` | 1280 × 720, scale 1, no touch | The default capture's viewport. In code: `{ width: 1280, height: 720, deviceScaleFactor: 1, touch: false }`. |
+| `timezone` | `'UTC'` | The time zone the browser uses, an IANA name. |
+| `locale` | `'en-US'` | The locale the browser uses, a BCP 47 tag. |
+| `colorScheme` | `'light'` | The colour scheme the browser reports to the page, `'light'` or `'dark'`. |
+
+### Comparison
+
+| Key | Default | What it does |
+|---|---|---|
+| `tolerance` | `{ color: 0.01, pixels: 20 }` | [How much a snapshot may differ from its baseline and still pass](/docs/tolerance). |
+| `maskColor` | `'#FF00FF'` | The colour masks are painted in, as `'#RGB'` or `'#RRGGBB'`. Changing it changes every baseline that has a mask. |
+| `retries` | `1` | How many more times `test` captures a snapshot that differs from its baseline before it fails{/* link: the Flaky snapshots page (#104) */}. `0` turns retries off. |
+
+### Speed
+
+| Key | Default | What it does |
+|---|---|---|
+| `workers` | `'auto'` | How many stories are captured at once, across the whole run. `--workers <n>` sets it for one run. |
+| `readyTimeout` | `10_000`, which is 10 seconds | How long a story has to become ready, in milliseconds. A story that runs out of time is broken. A story can set its own. |
+
+`workers` takes a whole number of 1 or more, or `'auto'`. For `'auto'`, visual-check measures the CPUs and the memory where the browser runs:
+
+- it rounds the memory to the nearest GiB and takes one off that figure;
+- it uses that figure or the number of CPUs, whichever is smaller;
+- it never uses fewer than 1 worker.
+
+`readyTimeout` covers the whole wait before the capture. It takes a whole number from 1 to 2147483647.
+
+### Page checks
+
+`preview`, a stories file or a story can override `pageErrors` and `realRequests`.
+
+| Key | Default | What it does |
+|---|---|---|
+| `pageErrors` | `'fail'` | What `test` does with an unexpected page error: `'fail'`, `'warn'` or `'off'`. |
+| `expectedPageErrors` | `[]` | Page errors every story raises on purpose, as strings or regular expressions. They're added to each story's own list. |
+| `realRequests` | `'off'` | What `test` does with a real network request: `'fail'`, `'warn'` or `'off'`. |
+| `silenceHosts` | `[]` | Hosts a story may reach without a warning or a failure, such as `'*.example.com'`. |
+
+[Page errors and real network requests](#page-errors-and-real-network-requests) explains the values.
+
+### Affected stories
+
+| Key | Default | What it does |
+|---|---|---|
+| `affected.selectAll` | `[]` | Globs relative to the config file's folder. A changed file that matches one selects every story. |
+| `affected.ignore` | `[]` | Globs relative to the config file's folder. A changed file that matches one selects no story. |
+
+When a run covers only the [affected stories](/docs/getting-started#check-the-stories), these two lists change which stories count as affected. In their globs, `*` and `**` skip file and folder names that start with a dot. To match one, write the dot, as in `'**/.env*'`.
+
+## Page errors and real network requests
+
+`pageErrors` and `realRequests` take the same three values, and only `test` acts on them:
+
+- `'fail'` lists the page error or request in the report and fails the snapshot;
+- `'warn'` lists it and lets the snapshot pass;
+- `'off'` doesn't check for it at all.
+
+`update` never fails on a page error, and it warns about real network requests whatever `realRequests` says.
+
+A string in `expectedPageErrors` matches a page error whose text contains it. A regular expression is tested against the page error's text.
+
+`silenceHosts` keeps `update` from warning about real network requests to a host and about remote content from it, and keeps `test` from listing or failing on a real network request to it. Its entries match like this:
+
+- `'example.com'` matches that host on any port;
+- `'example.com:8080'` matches that host on port 8080 only;
+- `'*.example.com'` matches every subdomain of `example.com`, but not `example.com` itself.
+
+## Paths
+
+A Storybook's `dir` is relative to the folder that holds the config file. Its `configDir` and `baselines` are relative to its `dir`. An absolute path works for any of the three.
+
+## `timezone`, `locale` and `colorScheme`
+
+The browser emulates these three settings for every story.
+
+- `timezone` sets the time zone the page shows dates and times in. It takes an IANA name, such as `'Europe/Warsaw'`.
+- `locale` sets the locale the page formats dates and numbers for, and the language the browser asks servers for. It takes a BCP 47 tag, such as `'en-GB'`.
+- `colorScheme` sets what the CSS media feature `prefers-color-scheme` matches.
+
+```ts title="visual-check.config.ts"
+import { defineConfig } from '@visual-check/cli'
+
+export default defineConfig({
+  storybooks: { web: { url: 'http://127.0.0.1:6006' } },
+  timezone: 'Europe/Warsaw',
+  locale: 'en-GB',
+})
+```
+
+Each of them changes how a story looks, so each is one value that every machine uses. A developer in Warsaw and a CI runner set to UTC capture the same times. A mode can't change these settings. To capture stories in a dark theme as well, add a [mode](/docs/modes) that sets the global your Storybook's theme switch reads.
+
+When you change one of these keys, stories that show dates or numbers, or that change with the colour scheme, will differ from their baselines. Run `npm run visual:update` after the change and commit the new baselines.
+
+## Local runs and CI
+
+Three keys can take a different value on your machine and in CI: `storybooks.<name>.url`, `workers` and `readyTimeout`. Write the value as `{ local, ci }`. Every other key rejects the pair, so nothing that changes pixels can differ between your machine and CI.
+
+visual-check uses the `ci` side when the `CI` environment variable is set to anything other than an empty string, `0` or `false`. Otherwise it uses the `local` side.
+
+```ts title="visual-check.config.ts"
+import { defineConfig } from '@visual-check/cli'
+
+export default defineConfig({
+  storybooks: { web: { url: 'http://127.0.0.1:6006' } },
+  // For a CI machine where 8 workers timed fastest.
+  workers: { local: 'auto', ci: 8 },
+  readyTimeout: { local: 10_000, ci: 20_000 },
+})
+```
+
+You can leave one side out. `workers` and `readyTimeout` then take their default on that side. A `url` has no default, so a run on the missing side stops and says which URL to set.
+
+`workers` is `'auto'` on both sides by default, so a CI run sizes its pool from the machine it runs on, as [Speed](#speed) explains. On GitHub's standard runner for a private repository, which has 2 CPUs and 7 GB of memory, that gives 2 workers. On the runner for a public repository, with 4 CPUs and 16 GB, it gives 4.
+
+`'auto'` is a safe starting point. On a larger CI machine, time the check with a few values of `--workers`, such as `npm run visual:check -- --workers 6`, and write the fastest on the `ci` side. More workers than the machine has CPUs makes a run slower.
+
+## Options for one Storybook
+
+Every key outside `storybooks` applies to the whole project. To give one Storybook its own tolerance, viewport, `pageErrors` or `realRequests`, set them in its `preview` with the `visualCheck(...)` helper. `init` writes the helper in `visual-check.ts` in the Storybook's config folder, which is also where you declare its [modes](/docs/modes#declare-modes), because the config can't hold them.
+
+```ts title=".storybook/preview.ts"
+import { visualCheck } from './visual-check'
+
+export default {
+  parameters: {
+    ...visualCheck({ tolerance: { pixels: 40 }, viewport: { width: 1440 } }),
+  },
+}
+```
+
+This `preview` allows 40 differing pixels and sets the width to 1440 for every story in the Storybook. The colour part of the tolerance and the rest of the viewport still come from the config. A stories file or a story can override these values in turn, with the same helper in its `parameters`.
+
+## The Storybook URL takes no user name or password
+
+visual-check never sends a login to Storybook. A URL that holds a user name or password, such as `https://user:secret@storybook.example.com`, stops the run and exits with 2. That holds for a plain `url`, for either side of `{ local, ci }` and for `--url`. The message doesn't show the password.
+
+A Storybook that asks for a login stops the run in the same way. That happens when its `index.json` answers with 401, or redirects to a page that isn't a Storybook index, such as a sign-in page.
+
+To check a Storybook that sits behind a login, serve it where visual-check runs, either with `storybook dev` or by serving its static build in the same CI job{/* link: /docs/ci (#105) */}. Then point the URL at that server.
+
+## Imports and tsconfig `paths`
+
+visual-check loads the config with [jiti](https://github.com/unjs/jiti), which doesn't resolve tsconfig `paths` or any other alias. In the config, and in every file it imports, import other files by a relative path or a package name. The `JITI_*` environment variables don't change this.
+
+## What `init` sets up
+
+`init` finds the Storybooks in your workspace and asks:
+
+- which package manager your project uses, only when `rush.json`, the `packageManager` or `devEngines` field in `package.json` and the lockfile don't say, with npm as the default;
+- which Storybooks to set up;
+- each Storybook's name and URL;
+- the command that starts a Storybook, when it can't find one in your scripts;
+- the names of the two scripts;
+- whether to install the agent skill;
+- whether to add the Storybook addon to the Storybooks on version 10.
+
+`init --yes` takes every default without asking. Then `init`:
+
+- writes `visual-check.config.ts` at the root of your workspace, holding only the settings that differ from the defaults;
+- writes a `visual-check.ts` in each Storybook's config folder, where you declare its modes and set options for every story;
+- adds a `.gitignore` to the `.visual-check` folder beside each Storybook, and to the one at the root that holds the report, so git tracks only the baselines and the `.gitignore` itself;
+- installs `@visual-check/cli` and `@visual-check/chromium` at the root, and `@visual-check/storybook` in each Storybook's package, with the addon if you chose it, all at exact versions;
+- adds the `visual:update` and `visual:check` scripts at the root, which run `visual-check update` and `visual-check test`;
+- runs `storybook add` for the addon in each Storybook's package, when you chose the addon;
+- installs the agent skill in `.agents/skills/visual-check/`, when you chose it, and links `.claude/skills/visual-check` to it, or copies it there on Windows.
+
+Each Storybook's package that your package manager's workspace list names also gets scripts of the same names, with `--storybook`, so they check only that package's Storybook. A package with several Storybooks gets one pair per Storybook instead, named `visual:check:<name>` and `visual:update:<name>`. A package that only Rush, Nx or Lerna lists gets none.
+
+`init` never edits your Storybook's `preview` file. It changes your Storybook's `main` file only when it adds the addon, through `storybook add`.
+
+## `init` in a Rush workspace
+
+A Rush workspace has no `package.json` at its root, and `init` needs one there for the scripts and the CLI. Without it, `init` stops with this message:
+
+> visual-check init needs a package.json at the root of this Rush workspace, for its scripts and the CLI. Add a private one, then run visual-check init again.
+
+Once the root has a `package.json`, `init` reads the package manager from `pnpmVersion`, `npmVersion` or `yarnVersion` in `rush.json`, and treats the projects `rush.json` lists as the workspace's packages.
+
+`init` installs nothing itself in a Rush workspace. It prints the commands for you to run from the workspace root instead, in this order:
+
+- `storybook add` with `--skip-install` in each Storybook's project, when you chose the Storybook addon;
+- the commands that add `@visual-check/cli` and `@visual-check/chromium` at the root, with Rush's package manager;
+- one `rush add --dev --exact --skip-update` in each Storybook's project, which adds `@visual-check/storybook`, and `@visual-check/storybook-addon` when you chose the addon;
+- one `rush update`, which installs everything.
+
+Only the root's `package.json` gets the `visual:check` and `visual:update` scripts. A project's own scripts couldn't find the CLI installed at the root, so `init` gives them none. To check one Storybook, pass its name with `--storybook` from the root, as [Storybooks](#storybooks) shows.

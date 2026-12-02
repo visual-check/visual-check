@@ -3,6 +3,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from '@fumadocs/base-u
 import defaultMdxComponents from '@fumadocs/base-ui/mdx'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { ContentLink } from '@/docs-source/content-link/content-link'
 import { source } from '@/docs-source/source/source'
 
 interface DocsRouteProps {
@@ -53,7 +54,7 @@ export default async function Page(props: DocsRouteProps) {
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
-        <Body components={{ ...defaultMdxComponents, Steps, Step }} />
+        <Body components={{ ...defaultMdxComponents, a: ContentLink, Steps, Step }} />
       </DocsBody>
     </DocsPage>
   )

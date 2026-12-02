@@ -105,6 +105,11 @@
   --tw-ring-shadow: 0 0 transparent;
 }
 
+/* The current tab of a code block, such as a package manager's, has a strong underline as well as its colour. */
+[role="tab"][data-active] > div:first-child {
+  height: var(--size-underline-strong);
+}
+
 /* A code block clips its corners, so the ring of its scrolling area is drawn inside. */
 figure.shiki > [tabindex]:focus-visible {
   @apply -outline-offset-2;
@@ -158,6 +163,9 @@ a.prose {
     padding: var(--size-inline-code-pad-y) var(--size-inline-code-pad-x);
     border-radius: var(--radius-sm);
     font: var(--text-code-inline);
+    /* A long key or value breaks rather than push the page wider than the screen. break-word, unlike anywhere, leaves a
+       table cell's narrowest width alone, so a short key stays whole and a wide table scrolls in its own box. */
+    overflow-wrap: break-word;
   }
 }
 
@@ -182,5 +190,11 @@ figure.shiki {
 
   & pre {
     font: var(--text-code);
+  }
+
+  /* Without a title, the copy button sits over the top right of the code. The scrolling area stops short of it, so a
+     command too wide for the block scrolls under the button's edge rather than running beneath it. */
+  &:not(:has(figcaption)) > [tabindex] {
+    margin-inline-end: calc(var(--spacing) * 10);
   }
 }

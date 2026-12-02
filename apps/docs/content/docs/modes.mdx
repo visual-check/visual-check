@@ -1,0 +1,191 @@
+---
+title: Modes
+description: Capture a story again on a phone's screen or in a dark theme. Declare modes once per Storybook, then list the modes each story is captured in.
+---
+
+With modes, one story shows how its component looks on a phone and on a desktop, or in your light and dark themes, and a check catches a change in any of them.
+
+A mode is a named set of Storybook globals and a viewport. Each mode that a story lists adds one snapshot of the story, taken with that mode's viewport and globals, and the snapshot has its own baseline.
+
+A mode you declare captures nothing until a `modes` list names it. Every story also keeps its default capture, which has no mode, so a story that lists two modes has three snapshots.
+
+## Declare modes
+
+Each Storybook declares its modes in `visual-check.ts` in its config folder, which is `.storybook` unless you moved it. `init` writes this file with no modes and a commented-out `mobile` example. Add your modes to the object you pass to `defineVisualCheck`:
+
+```ts title=".storybook/visual-check.ts"
+import { defineVisualCheck } from '@visual-check/storybook'
+
+export const visualCheck = defineVisualCheck({
+  modes: {
+    dark: { globals: { theme: 'dark' } },
+    mobile: { viewport: { width: 375, height: 667, deviceScaleFactor: 2, touch: true } },
+  },
+})
+```
+
+The `dark` mode sets the global `theme` to `'dark'`, so a Storybook whose theme switch reads `theme` renders the story in its dark theme. The `mobile` mode sets the size and device of a phone's screen, as [Viewport](#viewport) explains.
+
+Then list the modes where you want them. This `preview` captures every story in the Storybook in both modes:
+
+```ts title=".storybook/preview.ts"
+import { visualCheck } from './visual-check'
+
+export default {
+  parameters: { ...visualCheck({ modes: ['dark', 'mobile'] }) },
+}
+```
+
+With only this `preview`, each story has three snapshots: its default capture at the config's viewport in your Storybook's usual theme, one in the `dark` mode and one in the `mobile` mode. The `Default` story in `Components/Card` gets the baselines `components-card--default.png`, `components-card--default.dark.png` and `components-card--default.mobile.png`.
+
+A mode sets `globals`, a `viewport`, or both, and nothing else. Tolerance, masks, `element` and args stay as the story sets them. [`timezone`, `locale` and `colorScheme`](/docs/config#timezone-locale-and-colorscheme) come from the config and are the same for every story.
+
+visual-check doesn't combine modes for you. To capture a story in the dark theme on a phone, declare a mode that sets both, such as `dark-mobile`.
+
+## Pick modes
+
+`visualCheck({ modes: [...] })` lists the modes to capture. Where you set it decides which stories it covers:
+
+- in `preview`, every story in the Storybook;
+- in a stories file's default export, the stories in that file;
+- on a story, that story.
+
+The most specific list wins, and it replaces the others rather than adding to them. This stories file lists only `dark` for its stories, and `modes: []` on `Link` leaves it with its default capture only:
+
+```ts title="src/button.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Components/Button',
+  parameters: { ...visualCheck({ modes: ['dark'] }) },
+}
+
+export const Primary = {}
+
+export const Link = {
+  parameters: { ...visualCheck({ modes: [] }) },
+}
+```
+
+`Primary` is captured twice: in its default capture and in `dark`. `Link` is captured once. Neither is captured in `mobile`, even with the `preview` above, because the file's list replaces the one in `preview`.
+
+## The default capture
+
+Every story has a default capture, which has no mode. The default capture is taken at the story's own viewport. Each mode adds a snapshot beside it, so adding or removing a mode never renames another baseline, as [Baseline names](#baseline-names) explains.
+
+A story that exists to show its modes, such as a gallery of themes, doesn't need a default capture. `visualCheck({ defaultCapture: false })` captures only the modes the story lists. You can set it in `preview`, a stories file or a story, and the most specific level wins. The modes' baselines keep their names, and each mode's viewport still merges over the story's `viewport`.
+
+A story with `defaultCapture: false` must list at least one mode, or it would have no snapshot. When it lists none, the run stops with a run error, unless the story also sets `disable: true` to leave it out.
+
+When a story that had a default capture sets `defaultCapture: false`, the baseline of its default capture becomes an orphan. `npm run visual:check` fails on it until `npm run visual:update` deletes it.
+
+## Viewport
+
+A viewport is `{ width, height, deviceScaleFactor, touch }`, with the width and height in CSS pixels. The default capture takes the [config's `viewport`](/docs/config#browser), 1280 × 720 at scale 1 without touch, unless `preview`, a stories file or a story changes part or all of it. A mode's viewport merges over the story's, key by key, so whatever the mode sets wins and the rest comes from the story.
+
+`touch: true` turns on touch and mobile emulation together. The page then has no hover, a coarse pointer and overlay scrollbars, and its viewport meta tag applies, as on a phone.
+
+Storybook's own viewport global doesn't size the page visual-check captures. Set the size with `viewport` in the story's options or in a mode.
+
+In a narrow mode, content can be wider than the viewport. Unless the page clips it, the story is then broken when it's captured full page. [Content the capture would cut](/docs/full-page-and-element#content-the-capture-would-cut) explains this and the fixes.
+
+## Phone modes at scale 2
+
+visual-check captures at the scale the viewport sets and never changes it for you. Set `deviceScaleFactor: 2` on each phone mode, as the commented-out `mobile` example in `visual-check.ts` does. A phone draws two or three device pixels for each CSS pixel. At scale 2 the story renders closer to what a phone shows, and an image with a `srcset` picks a file meant for such a screen.
+
+A whole-number `pixels` tolerance counts CSS pixels, so you don't need to raise it for scale 2, as [CSS pixels at scale 2](/docs/tolerance#css-pixels-at-scale-2) explains.
+
+Add `touch: true` to a phone mode as well, as [Viewport](#viewport) describes.
+
+## Moving from a list of breakpoint widths
+
+Some tools take a list of widths for each story, such as `[375, 800, 1200]`, and capture the story once at each width. Lost Pixel's `breakpoints` work this way. In visual-check, each width becomes a mode that you declare once, and each story lists the modes for the widths it had.
+
+Give each mode the whole viewport it needs, because the rest comes from the story. A phone's width needs its height, scale 2 and touch as well. For a wider screen, the width alone is enough when your stories keep the config's viewport:
+
+```ts title=".storybook/visual-check.ts"
+import { defineVisualCheck } from '@visual-check/storybook'
+
+export const visualCheck = defineVisualCheck({
+  modes: {
+    w375: { viewport: { width: 375, height: 667, deviceScaleFactor: 2, touch: true } },
+    w800: { viewport: { width: 800 } },
+    w1200: { viewport: { width: 1200 } },
+  },
+})
+```
+
+A story that had the widths 375, 800 and 1200 lists all three modes:
+
+```ts title="src/card.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Components/Card',
+  parameters: { ...visualCheck({ modes: ['w375', 'w800', 'w1200'] }) },
+}
+
+export const Default = {}
+```
+
+Each story in this file still has its default capture at the config's viewport, 1280 wide, besides the three modes. In Lost Pixel, a story's `breakpoints` replace its usual capture. To capture only the three widths, as before, set `defaultCapture: false` as well:
+
+```ts title="src/card.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Components/Card',
+  parameters: { ...visualCheck({ modes: ['w375', 'w800', 'w1200'], defaultCapture: false }) },
+}
+
+export const Default = {}
+```
+
+You can also build the modes in code from a list of widths, but then [their names aren't type-checked](#mode-names).
+
+## Reference
+
+### Mode names
+
+- A mode's name can contain only lowercase letters, digits and hyphens.
+- `chromium`, `webkit` and `firefox` are reserved for browser names, so no mode can use them.
+- Two Storybooks can each declare a mode of the same name, with different settings.
+
+`visualCheck(...)` accepts only the names its file declares, so your editor and the type check catch a misspelt mode. The type check can't see a name in a `preview.js` file, or any name when you build the declaration in code from a list. When a story lists a mode the file doesn't declare, the run stops with a [run error](/docs/getting-started#check-the-stories) before it captures anything. The message names the story and the mode.
+
+### Type the globals
+
+To type the globals your modes set, pass them to `defineVisualCheck` as a type argument and call the function it returns:
+
+```ts title=".storybook/visual-check.ts"
+import { defineVisualCheck } from '@visual-check/storybook'
+
+interface Globals {
+  theme: 'light' | 'dark'
+}
+
+export const visualCheck = defineVisualCheck<Globals>()({
+  modes: {
+    dark: { globals: { theme: 'dark' } },
+  },
+})
+```
+
+### Rules for a mode's globals
+
+A mode's globals go into the story's URL, and Storybook drops a global from the URL when it can't read it back. So before it captures anything, visual-check checks each global that a listed mode sets:
+
+- Your Storybook must declare the global. On Storybook 9.1 and 10, that means a key in `initialGlobals` or `globalTypes` in `preview`. On Storybook 11, it means a key in `initialGlobals`.
+- The global's name, and a string value, may hold only letters, digits, spaces, `_` and `-`. The name can't be empty. A number value must be written in plain decimal digits, such as `1.5` or `-2`. `true` and `false` work as they are.
+- The story and its stories file mustn't pin the same global in their own `globals`. The pinned value would win, and the mode's snapshot would look the same as the default capture.
+
+When a global breaks one of these rules, the run stops with a run error before it captures anything, and the message names the story and the global.
+
+### Baseline names
+
+A baseline's file is named after the story's ID, and a mode's baseline adds the mode's name before `.png`:
+
+- `components-button--primary.png` is the baseline of the default capture of the `Primary` story in `Components/Button`;
+- `components-button--primary.dark.png` is the baseline of its snapshot in the `dark` mode.
+
+A very long name is shortened and ends with a hash.
