@@ -107,6 +107,21 @@ function shownLines(copy: string): Line[] {
 }
 
 /**
+ * Describes a copy's first line that differs from the page's. Only a line the copy has can be tagged, so the hint to
+ * tag one is left out when the copy ends early.
+ */
+function differenceProblem(path: string, pageLine: Line | undefined, copyLine: Line | undefined): string {
+  const location = `${path}:${copyLine?.number ?? 'end'}`
+  const difference = `which has \`${pageLine?.text ?? '(nothing)'}\` where the copy has \`${copyLine?.text ?? '(nothing)'}\``
+
+  if (copyLine === undefined) {
+    return `${location}: differs from the CI page, ${difference}`
+  }
+
+  return `${location}: differs from the CI page, ${difference}; tag a line the page doesn't show with # docs: not shown`
+}
+
+/**
  * Finds every full workflow on the CI page whose copy in `.github/workflows/docs-<file>` is missing or differs from it,
  * and every copy with no workflow on the page. A copy may differ only in a leading comment, its `name:` and lines that
  * end in `# docs: not shown`. Returns one problem per finding, naming a copy's first differing line.
@@ -132,12 +147,7 @@ export function findWorkflowCopyProblems(page: string, copies: ReadonlyMap<strin
     const firstDifference = index === -1 && actual.length > expected.length ? expected.length : index
 
     if (firstDifference !== -1) {
-      const pageLine = expected[firstDifference]?.text ?? '(nothing)'
-      const copyLine = actual[firstDifference]
-
-      problems.push(
-        `${path}:${copyLine?.number ?? 'end'}: differs from the CI page, which has \`${pageLine}\` where the copy has \`${copyLine?.text ?? '(nothing)'}\`; tag a line the page doesn't show with # docs: not shown`,
-      )
+      problems.push(differenceProblem(path, expected[firstDifference], actual[firstDifference]))
     }
   }
 

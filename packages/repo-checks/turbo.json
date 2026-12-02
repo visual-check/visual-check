@@ -10,6 +10,8 @@
         "$TURBO_ROOT$/apps/*/src/**",
         "$TURBO_ROOT$/packages/cli/skill/**",
         "$TURBO_ROOT$/packages/chromium/chromium.json",
+        "$TURBO_ROOT$/.github/workflows/**",
+        "$TURBO_ROOT$/apps/docs/content/**",
         "$TURBO_ROOT$/.fallowrc.json",
         "$TURBO_ROOT$/release-please-config.json",
         "$TURBO_ROOT$/.release-please-manifest.json"

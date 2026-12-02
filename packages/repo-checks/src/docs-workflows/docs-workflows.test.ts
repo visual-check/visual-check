@@ -45,8 +45,16 @@ describe('findWorkflowCopyProblems', () => {
     const extra = copy.replace('    steps:', '    timeout-minutes: 5\n    steps:')
 
     expect(check({ 'docs-check.yml': `name: Visual check\n\n${extra}` })).toEqual([
-      expect.stringMatching(/^\.github\/workflows\/docs-check\.yml:5: .*` {4}steps:`.*` {4}timeout-minutes: 5`/),
+      expect.stringMatching(
+        /^\.github\/workflows\/docs-check\.yml:5: .*` {4}steps:`.*` {4}timeout-minutes: 5`; tag a line .* # docs: not shown$/,
+      ),
     ])
+  })
+
+  it('gives no tagging hint when the copy is missing a line', () => {
+    const [problem] = check({ 'docs-check.yml': 'name: Visual check\n\njobs:\n' })
+
+    expect(problem).toMatch(/where the copy has `\(nothing\)`$/)
   })
 
   it('reports a copy that ends early or runs on', () => {
