@@ -19,7 +19,7 @@ const meta = {
     children: (
       <>
         We use PostHog to see which pages people read, so we know what to improve. If you accept, it sets a cookie to
-        tell your visits apart. If you decline, it still counts the page view, without a cookie and without knowing it's
+        tell your visits apart. If you decline, it still records your visit, without a cookie and without knowing it's
         you.{' '}
         <a href="#privacy" className={textLink}>
           Read the privacy page

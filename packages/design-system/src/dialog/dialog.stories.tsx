@@ -37,20 +37,21 @@ function CookieSettings({
         Cookie settings
       </DialogHeader>
       <DialogBody id="cookie-settings-body">
-        You can change this whenever you like from the footer. It takes effect straight away.
+        You can change this whenever you like with Cookie settings, in the footer or at the bottom of the docs sidebar.
+        It takes effect straight away.
       </DialogBody>
       <DialogForm>
         <DialogSettings>
           <Setting
             title="Settings this site remembers"
             state="Always on"
-            note="Your theme and package manager, kept in your browser so the pages look the way you left them. Nothing is sent anywhere."
+            note="Your theme and package manager, which your browser keeps so the pages look the way you left them. Only this site's pages read them."
           />
           <Setting
             id="cookie-settings-analytics"
             title="Analytics with PostHog"
             toggle={{ name: 'analytics', defaultChecked: analytics }}
-            note="On: a cookie tells your visits apart, so we can see how people move through the docs. Off: page views are still counted, without a cookie and without telling one visitor from another."
+            note="When this is on, a cookie tells your visits apart, so we can see how people move through the docs. When it's off, your visits are still counted, without a cookie and without telling one visitor from another."
           />
         </DialogSettings>
         <DialogFooter>
