@@ -141,6 +141,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/remote-content',
+    file: 'docs/remote-content.html',
+    title: `Remote content · ${siteName}`,
+    description:
+      'Why an image from a CDN can differ between your machine and CI, and how to fix it by serving it from Storybook, mocking it or masking it.',
+    canonical: `${siteUrl}/docs/remote-content`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,

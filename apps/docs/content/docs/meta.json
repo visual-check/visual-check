@@ -7,6 +7,7 @@
     "full-page-and-element",
     "tolerance",
     "animations",
-    "wait-hook"
+    "wait-hook",
+    "remote-content"
   ]
 }
