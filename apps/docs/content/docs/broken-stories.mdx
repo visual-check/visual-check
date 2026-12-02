@@ -1,0 +1,76 @@
+---
+title: Broken stories
+description: Why visual-check can't capture a story, what each reason in the report means, and how to fix it.
+---
+
+A story is broken when visual-check can't capture it. In `test`, a broken story counts as a failure, so the run exits with code 1, but it goes on with the other stories. A broken story isn't retried, except one that navigates away.
+
+The terminal prints a `broken: …` line with a message that says what went wrong and what to do. The report gives the same message and its reason, and, when the page still showed something, an image of it.
+
+In `update`, nothing is written for a broken story. Its old baseline stays, and `update` exits with code 1.
+
+## Reasons and fixes
+
+| Reason | What happened | What to do |
+|---|---|---|
+| `load-failed` | The story's stories file failed to load, or didn't load within the config's `readyTimeout`. Every story in the file is broken. | Read [A stories file that fails to load](#a-stories-file-that-fails-to-load). |
+| `error` | Storybook showed its error display, the story threw, or a step of the capture failed. | Open the story in Storybook. The message says which step failed and why. |
+| `play-threw` | The story's `play` function threw, or left errors no one handled. | Fix `play` or the error it ran into. The report shows the error and the first lines of its stack. |
+| `timeout` | The story wasn't ready within its `readyTimeout`, 10 seconds by default. | The message says what visual-check was still waiting for. When it's the `wait` hook, give the story its own [`readyTimeout`](/docs/wait-hook#how-long-it-can-take). |
+| `fonts-not-loaded` | A font was still loading when the time ran out. The message names each one. | Make sure each named font can load where visual-check runs. |
+| `wait-threw` | The story's [`wait` hook](/docs/wait-hook) threw or rejected. | Fix the hook. `waitForRequests()` throws when `preview` doesn't call `watchRequests()`. |
+| `navigated-away` | The story's page went to another page, three times in a row. | Read [A story that navigates away](#a-story-that-navigates-away). |
+| `element-missing` | The [`element`](/docs/full-page-and-element#an-element) selector matched nothing, or matched an element with no size. | Fix the selector, or make the story render the element. |
+| `too-tall` | The capture, or a grid, is over 32,767 device pixels on a side. | Capture an element or use a smaller viewport, as [Size limit](/docs/full-page-and-element#size-limit) explains. Split a grid into [several stories](/docs/grid-stories#a-grid-thats-too-wide-or-too-tall). |
+| `grid-too-wide` | A [grid story](/docs/grid-stories#a-grid-thats-too-wide-or-too-tall) is wider than the viewport. | Give the story a wider viewport, leave out the narrow modes, or set a smaller `cellWidth`. |
+| `overflows` | The capture would cut content that the page shows. | Fix the layout, or try the other fixes in [Content the capture would cut](/docs/full-page-and-element#content-the-capture-would-cut). |
+| `crashed` | The page crashed, usually because it ran out of memory. | Run fewer workers with `--workers` or the [`workers`](/docs/config#speed) key, so each page has more memory. |
+| `browser-exited` | The browser exited while visual-check was capturing the story. | The run prints the browser's last output, which may say why. visual-check starts the browser again once for the rest of the run. |
+| `changed-after-capture` | In `update` only, the page changed in the second after its capture. | Use a [`wait` hook](/docs/wait-hook) to wait until the page settles, or mask what keeps [moving](/docs/animations). |
+| `unstable` | In `update` only, no two of the story's three loads agreed, so its baseline wasn't written. | Try the fixes for a [first check that fails](/docs/getting-started#when-the-first-check-fails). |
+
+When a story's page couldn't load some of Storybook's own files, because the server dropped the connection or never answered, its message says so, and a hint suggests how to serve Storybook instead{/* link: /docs/ci (#105) */}. If you mock requests with MSW, make sure it [lets those files through](/docs/remote-content#let-storybooks-own-files-through).
+
+## A stories file that fails to load
+
+When a stories file fails to load, every story in it is broken with the reason `load-failed`. The message includes the file's error, such as a failed import:
+
+```text
+Its stories file src/button.stories.tsx failed to load: …
+```
+
+Fix that error. The file fails in Storybook too, so you can see it there.
+
+A file that takes longer than the config's `readyTimeout` to load is `load-failed` as well. A story's own `readyTimeout` can't help here, because it applies only once its file has loaded.
+
+While a file fails to load, `update` keeps its baselines and doesn't delete them as orphans. The check in CI fails until the file loads again.
+
+## A story that navigates away
+
+When a story's page goes to another page, usually because `play` clicked a link, visual-check captures the story again on a fresh page, up to two more times. If it still navigates away, the story is broken with the reason `navigated-away`, and the message names where it went:
+
+```text
+The story navigated away to /categories/burgers. Await the new page before clicking.
+```
+
+The common cause is a `play` function that clicks right after a router navigation, before the new page has rendered. The element it finds may belong to the old page and be removed a moment later. A click on a removed link isn't handled by the router, so the browser follows its `href` and leaves the story.
+
+Wait for the new page before you click on it, for example with a `findBy…` query:
+
+```ts title="src/checkout.stories.ts"
+export const AddToCart = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('link', { name: 'Burgers' }))
+    await canvas.findByRole('heading', { name: 'Burgers' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Add to cart' }))
+  },
+}
+```
+
+With React Router 7, you can also render the story's `MemoryRouter` with `useTransitions={false}`. React Router then updates the page at once on a navigation, instead of in a React transition.
+
+## Not a broken story
+
+A preview that fails to load, an `index.json` that fails and invalid options stop the whole run with exit code 2. visual-check calls these run errors.
+
+A page error, such as a `console.error`, doesn't make a story broken. Its snapshot is still compared, and the error is listed with it, as [Page errors and real network requests](/docs/config#page-errors-and-real-network-requests) explains.

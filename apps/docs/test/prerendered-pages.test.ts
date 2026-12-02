@@ -174,6 +174,16 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/broken-stories',
+    file: 'docs/broken-stories.html',
+    title: `Broken stories · ${siteName}`,
+    description: "Why visual-check can't capture a story, what each reason in the report means, and how to fix it.",
+    canonical: `${siteUrl}/docs/broken-stories`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,

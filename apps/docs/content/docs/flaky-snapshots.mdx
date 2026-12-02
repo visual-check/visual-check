@@ -28,7 +28,7 @@ With `retries: 0`, a snapshot that differs fails on its first capture. visual-ch
 
 ## In update
 
-`update` doesn't use `retries`. Before it writes a baseline, it loads the story a second time to check that it renders the same way. When those two loads disagree, a third load decides, and the snapshot is flaky. It's also flaky when the first load differed from the baseline but the second matched, so the baseline was kept. When no two loads agree, the story is broken{/* link: /docs/broken-stories */}. A flaky snapshot never fails `update`.
+`update` doesn't use `retries`. Before it writes a baseline, it loads the story a second time to check that it renders the same way. When those two loads disagree, a third load decides, and the snapshot is flaky. It's also flaky when the first load differed from the baseline but the second matched, so the baseline was kept. When no two loads agree, the story is [broken](/docs/broken-stories). A flaky snapshot never fails `update`.
 
 ## Where they're listed
 

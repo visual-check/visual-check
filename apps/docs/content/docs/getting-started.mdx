@@ -111,7 +111,7 @@ export const Today = {
 }
 ```
 
-After a fix, run the `visual:update` script again to write the story's new baseline. `update` can also report a story as broken, with the reason `unstable` or `changed-after-capture`, when it doesn't render the same way twice. The same fixes apply{/* link: the Stories that break page (#104) */}.
+After a fix, run the `visual:update` script again to write the story's new baseline. `update` can also report a story as broken, with the reason `unstable` or `changed-after-capture`, when it doesn't render the same way twice. The [same fixes](/docs/broken-stories) apply.
 
 A first check can also fail on a page error, such as a `console.error` or an uncaught exception, even when every snapshot matches its baseline. `update` lists the error but still writes the baseline and doesn't fail on it, so the check is the first run that fails. Fix the error. If the story raises it on purpose, add a string or regular expression that matches its message to `expectedPageErrors` in the story's `visualCheck(...)` options.
 

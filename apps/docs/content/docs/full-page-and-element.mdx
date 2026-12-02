@@ -107,7 +107,7 @@ export const Open = {
 
 ## Content the capture would cut
 
-A story whose capture would cut content that its page shows is broken, with the reason `overflows`{/* link: the Stories that break page (#104) */}. A cut baseline would match a cut snapshot, so a check would never see the hidden content change.
+A story whose capture would cut content that its page shows is broken, with the reason [`overflows`](/docs/broken-stories). A cut baseline would match a cut snapshot, so a check would never see the hidden content change.
 
 For the full page, only the right edge counts, because the capture always takes the content's full height. Content counts when it reaches past the viewport's right edge, unless the page's root element or `body` clips it with `overflow-x: hidden` or `clip`.
 

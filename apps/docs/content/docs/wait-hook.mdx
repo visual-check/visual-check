@@ -91,6 +91,6 @@ export const Report = {
 }
 ```
 
-When the time runs out, the story is broken with the reason `timeout`, and its message ends with "its wait hook hadn't finished". When the hook throws or rejects, the story is broken with the reason `wait-threw`{/* link: /docs/broken-stories */}.
+When the time runs out, the story is broken with the reason `timeout`, and its message ends with "its wait hook hadn't finished". When the hook throws or rejects, the story is broken with the reason [`wait-threw`](/docs/broken-stories).
 
 On a [full-page capture](/docs/full-page-and-element#full-page), visual-check measures the page again after the hook, so the content the hook waited for sets the snapshot's height.
