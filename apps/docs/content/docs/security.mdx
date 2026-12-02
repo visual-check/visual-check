@@ -9,7 +9,7 @@ visual-check opens your stories in a real browser, so it runs their code. This p
 
 visual-check trusts your stories' code, as Storybook does. The stories, everything they import, their `play` functions and the `wait` hook all run in the page.
 
-It doesn't trust [remote content](/docs/remote-content), which means images and pages that a story loads from other origins.
+Images and pages that a story loads from other origins, which the docs call [remote content](/docs/remote-content), load like anything else. visual-check doesn't check them, so the boundary below is what keeps them in.
 
 It doesn't treat an old browser as safe either. Fixes to Chromium, and to the system libraries in visual-check's image, reach you only in a new version of `@visual-check/chromium`. So [take browser bumps](/docs/browser#take-a-browser-bump) when they come.
 
@@ -17,15 +17,15 @@ It doesn't treat an old browser as safe either. Fixes to Chromium, and to the sy
 
 | Where the browser runs | Chromium's sandbox | What keeps a page in |
 |---|---|---|
-| visual-check's container, with `platform` set to `'linux/amd64'` or `'linux/arm64'` | Off | The container |
-| Inside visual-check's image, as a CI job container or a devcontainer | Off | That container alone |
-| On the machine itself, with `platform` set to `'host'` | On where the operating system allows it | Chromium's sandbox |
+| visual-check's container (the default, or `platform: 'linux/arm64'`) | Off | The container |
+| Inside visual-check's image, as a CI job container or a devcontainer built on that image | Off | That container alone |
+| On the machine itself, with `platform` set to `'host'` | On where the operating system allows it | Chromium's sandbox, or nothing where the sandbox can't start |
 
-In its own container, the browser runs as a user without root rights, with every Linux capability dropped, and it can't gain new privileges. visual-check mounts none of your files into the container. It talks to the browser through the container's input and output, and removes the container when the run ends.
+In its own container, the browser runs as a user without root rights, with every Linux capability dropped, and it can't gain new privileges. visual-check mounts none of your files into the container. It opens no port, talks to the browser through a pipe, and removes the container when the run ends.
 
-A page can reach every address your machine can, as it can in your own browser. That's how a Storybook on `127.0.0.1` or on a VPN name works, and it's why the network isn't part of the boundary.
+A page can reach every address your machine can, as it can in your own browser. That's how a Storybook on `127.0.0.1` or on a VPN name works. So the container doesn't limit what a page can reach on your network.
 
-When your CI job or devcontainer runs on visual-check's image, the browser starts inside that container, and the container is the only boundary. Your checkout and any token stored in it sit next to the browser, so [keep tokens out of that container](/docs/ci#a-job-container-on-visual-checks-image).
+When your CI job runs in a container on visual-check's image, or your devcontainer is built on that image, the browser starts inside that container, and the container is the only boundary. Your checkout and the job's environment sit next to the browser, so pass the job no secrets it doesn't need. The CI page shows [a job container on visual-check's image](/docs/ci#a-job-container-on-visual-checks-image).
 
 On `host`, the sandbox is on for macOS, Windows, and Linux that allows unprivileged user namespaces. It can't start on Ubuntu 23.10 and later, or when you run as root. There visual-check starts the browser again without the sandbox and doesn't print anything about it. The browser then runs with your user's rights.
 
