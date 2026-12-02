@@ -9,13 +9,22 @@ The package `@visual-check/chromium` names that build. `init` installs it at an 
 
 ## Take a browser bump
 
-A new browser arrives as a pull request from Renovate or Dependabot that bumps `@visual-check/chromium`. A new browser can change pixels, so many snapshots may differ from their baselines at once. Check out the pull request, install your dependencies, then run `update`:
+A browser bump is a change to the version of `@visual-check/chromium` in your `package.json` and lockfile. It usually arrives as a pull request from Renovate or Dependabot. To bump by hand, install the new version as an exact dev dependency:
 
 ```npm
-npm run visual:update
+npm install --save-dev --save-exact @visual-check/chromium@<version>
 ```
 
-Look at what changed, then commit the new baselines to the same pull request. Keep the bump in a pull request of its own, so every baseline change in it comes from the new browser. Pushing to a bot's pull request [changes how the bot treats it](/docs/baselines#pull-requests-from-bots-and-forks).
+Keep the bump in a pull request of its own, so every baseline change in it comes from the new browser. A new browser can render pixels differently, so many snapshots may differ from their baselines at once. To bring the baselines up to date:
+
+1. Check out the pull request and install your dependencies.
+2. Run `update`. It leaves the browser as it is and rewrites the baselines with the browser you just installed.
+
+   ```npm
+   npm run visual:update
+   ```
+
+3. Look at what changed, then commit the new baselines to the same pull request. Pushing to a bot's pull request [changes how the bot treats it](/docs/baselines#pull-requests-from-bots-and-forks).
 
 For a new Chromium major, also update `@visual-check/cli`. Each CLI version accepts only the Chromium majors it was tested with, and the run stops when the browser package is outside that range. The message tells you to upgrade `@visual-check/cli` to a version whose range includes the new major:
 
