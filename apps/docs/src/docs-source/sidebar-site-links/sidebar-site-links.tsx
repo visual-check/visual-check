@@ -1,4 +1,5 @@
 import { CookieSettingsButton } from '@/site-chrome/cookie-settings/cookie-settings'
+import { privacyPath } from '@/site-metadata/site/site'
 
 /**
  * The site's links at the end of the docs sidebar, on phones in its drawer too: the privacy page and the "Cookie
@@ -11,7 +12,7 @@ export function SidebarSiteLinks() {
   return (
     <ul data-sidebar-site-links="">
       <li>
-        <a href="/privacy">Privacy</a>
+        <a href={privacyPath}>Privacy</a>
       </li>
       <li className="not-in-data-analytics:hidden">
         <CookieSettingsButton />

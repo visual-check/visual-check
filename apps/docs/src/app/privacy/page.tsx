@@ -4,12 +4,13 @@ import { Logo } from '@visual-check/design-system/logo'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { Footer } from '@/site-chrome/footer/footer'
+import { privacyPath } from '@/site-metadata/site/site'
 
 export const metadata: Metadata = {
   title: 'Privacy',
   description:
     'What PostHog records on this site before you choose, after you accept and after you decline, where it goes, and how to change your choice.',
-  alternates: { canonical: '/privacy' },
+  alternates: { canonical: privacyPath },
 }
 
 /**

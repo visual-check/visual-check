@@ -3,13 +3,13 @@ import { container } from '@visual-check/design-system/container'
 import { Logo } from '@visual-check/design-system/logo'
 import { ThemeToggle } from '@visual-check/design-system/theme-toggle'
 import { CookieSettingsButton } from '@/site-chrome/cookie-settings/cookie-settings'
-import { githubUrl, npmUrl } from '@/site-metadata/site/site'
+import { githubUrl, npmUrl, privacyPath } from '@/site-metadata/site/site'
 
 const links = [
   { label: 'Docs', href: '/docs' },
   { label: 'GitHub', href: githubUrl },
   { label: 'npm', href: npmUrl },
-  { label: 'Privacy', href: '/privacy' },
+  { label: 'Privacy', href: privacyPath },
 ]
 
 /**

@@ -1,6 +1,7 @@
 import { Button } from '@visual-check/design-system/button'
 import { ConsentBar as SystemConsentBar } from '@visual-check/design-system/consent-bar'
 import { textLink } from '@visual-check/design-system/text-link'
+import { privacyPath } from '@/site-metadata/site/site'
 import { ConsentIsland } from './consent-island'
 import { consentBarId } from './consent-wiring'
 
@@ -34,7 +35,7 @@ export function ConsentBar() {
         We use PostHog to see which pages people read, so we know what to improve. If you accept, it sets a cookie to
         tell your visits apart. If you decline, it still counts the page view, without a cookie and without knowing it's
         you.{' '}
-        <a href="/privacy" className={textLink}>
+        <a href={privacyPath} className={textLink}>
           Read the privacy page
         </a>
         .
