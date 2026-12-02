@@ -17,7 +17,7 @@ A new browser arrives as a pull request from Renovate or Dependabot that bumps `
 npm run visual:update
 ```
 
-Look at what changed, then commit the new baselines to the same pull request. Keep the bump in a pull request of its own, so every baseline change in it comes from the new browser. Pushing to a bot's pull request changes how the bot treats it{/* link: /docs/baselines */}.
+Look at what changed, then commit the new baselines to the same pull request. Keep the bump in a pull request of its own, so every baseline change in it comes from the new browser. Pushing to a bot's pull request [changes how the bot treats it](/docs/baselines#pull-requests-from-bots-and-forks).
 
 For a new Chromium major, also update `@visual-check/cli`. Each CLI version accepts only the Chromium majors it was tested with, and the run stops when the browser package is outside that range:
 

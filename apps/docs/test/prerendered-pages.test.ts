@@ -184,6 +184,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/baselines',
+    file: 'docs/baselines.html',
+    title: `Baselines · ${siteName}`,
+    description:
+      "Where baselines live, who writes them and how to review them, what to do on a bot's pull request, and how long file names are shortened.",
+    canonical: `${siteUrl}/docs/baselines`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/docs/browser',
     file: 'docs/browser.html',
     title: `Browser · ${siteName}`,
