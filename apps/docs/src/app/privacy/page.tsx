@@ -64,8 +64,8 @@ export default function PrivacyPage() {
         <PrivacySection title="Before you choose">
           <p className="m-0">
             Until you accept or decline, PostHog stores nothing in your browser and sends nothing. If you answer "Was
-            this page helpful?" at the end of a docs page before you choose, PostHog sends that answer alone, without a
-            cookie, the same way it does when you decline.
+            this page helpful?" at the end of a docs page before you choose, PostHog sends that answer alone, with what
+            you write after No, without a cookie, the same way it does when you decline.
           </p>
         </PrivacySection>
 
@@ -85,7 +85,8 @@ export default function PrivacyPage() {
             you came from, and any campaign parameters in the link that brought you here.
           </p>
           <p className="m-0">
-            PostHog doesn't record your screen, and apart from your docs searches it doesn't keep anything you type.
+            PostHog doesn't record your screen, and apart from your docs searches and what you write after answering No
+            to "Was this page helpful?", it doesn't keep anything you type.
           </p>
         </PrivacySection>
 

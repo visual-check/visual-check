@@ -291,8 +291,10 @@
       {
         "from": "docs/docs-source",
         "allow": [
+          "design-system/button",
           "design-system/icons",
           "design-system/logo",
+          "design-system/textarea",
           "docs/analytics",
           "docs/site-chrome",
           "docs/site-metadata"

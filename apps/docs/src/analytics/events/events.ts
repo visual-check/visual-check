@@ -57,6 +57,32 @@ export interface EventProperties {
      */
     referrer: string
   }
+  /**
+   * The reader answered "Was this page helpful?" at the end of a docs page.
+   */
+  page_helpful_answered: {
+    /**
+     * Their answer: `true` for Yes.
+     */
+    helpful: boolean
+    /**
+     * The docs page's path.
+     */
+    path: string
+  }
+  /**
+   * The reader said what they were looking for, after answering No, and pressed Send.
+   */
+  page_feedback_sent: {
+    /**
+     * What they wrote, trimmed and cut to `feedbackTextLimit` characters.
+     */
+    text: string
+    /**
+     * The docs page's path.
+     */
+    path: string
+  }
 }
 
 /**
@@ -80,6 +106,12 @@ const copiedTextLimit = 500
  * The longest search an event keeps.
  */
 const queryLimit = 200
+
+/**
+ * The longest answer the feedback form takes, its `maxlength`.
+ * @public
+ */
+export const feedbackTextLimit = 1000
 
 /**
  * `text` without the space around it, cut to `limit` characters.
@@ -122,4 +154,28 @@ export function docsSearched(query: string, resultCount: number): SiteEvent | nu
  */
 export function pageNotFound(path: string, referrer: string): SiteEvent {
   return { name: 'page_not_found', properties: { path, referrer } }
+}
+
+/**
+ * An answer from the "Was this page helpful?" widget: Yes or No, or what the reader wrote after No.
+ * @public
+ */
+export type PageFeedback = { kind: 'helpful'; helpful: boolean } | { kind: 'text'; text: string }
+
+/**
+ * The event for an answer about the docs page at `path`, or `null` for an empty text, which tells us nothing.
+ * @public
+ */
+export function pageFeedback(feedback: PageFeedback, path: string): SiteEvent | null {
+  if (feedback.kind === 'helpful') {
+    return { name: 'page_helpful_answered', properties: { helpful: feedback.helpful, path } }
+  }
+
+  const text = trimmed(feedback.text, feedbackTextLimit)
+
+  if (text === '') {
+    return null
+  }
+
+  return { name: 'page_feedback_sent', properties: { text, path } }
 }

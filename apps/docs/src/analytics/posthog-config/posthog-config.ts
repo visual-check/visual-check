@@ -54,6 +54,39 @@ export function posthogOptions(key: string | undefined): { key: string; options:
 }
 
 /**
+ * The options of a second, named PostHog instance that sends an answer to "Was this page helpful?" given before the
+ * visitor chooses, or `null` without a key. It sends each event cookieless (`cookieless_mode: 'always'`) and keeps
+ * nothing in the browser (`persistence: 'memory'`), so it never changes the visitor's choice or the main instance's
+ * state. It records nothing on its own: no page views, page leaves, clicks or test-user mark. It sends each event at
+ * once, unbatched.
+ * @public
+ */
+export function cookielessOptions(key: string | undefined): { key: string; options: Partial<PostHogConfig> } | null {
+  const config = posthogOptions(key)
+
+  if (config === null) {
+    return null
+  }
+
+  return {
+    key: config.key,
+    options: {
+      ...config.options,
+      cookieless_mode: 'always',
+      persistence: 'memory',
+      capture_pageview: false,
+      capture_pageleave: false,
+      autocapture: false,
+      capture_dead_clicks: false,
+      rageclick: false,
+      request_batching: false,
+      // On localhost PostHog would first send a `$set` that marks the visitor as a test user: one event, nothing else.
+      internal_or_test_user_hostname: null,
+    },
+  }
+}
+
+/**
  * The rewrite that sends PostHog's requests through the site's own domain, so ad blockers that block PostHog's
  * domains don't drop them. PostHog loads no script and no remote config here, so its EU assets host needs none.
  * @public

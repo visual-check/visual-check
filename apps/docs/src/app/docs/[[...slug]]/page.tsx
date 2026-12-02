@@ -4,6 +4,7 @@ import defaultMdxComponents from '@fumadocs/base-ui/mdx'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ContentLink } from '@/docs-source/content-link/content-link'
+import { PageFeedback } from '@/docs-source/page-feedback/page-feedback'
 import { source } from '@/docs-source/source/source'
 
 interface DocsRouteProps {
@@ -44,7 +45,8 @@ export async function generateMetadata(props: DocsRouteProps): Promise<Metadata>
   }
 }
 
-// The article is the skip link's target, `#main`: Fumadocs' own <main> holds the page's header bar too.
+// The article is the skip link's target, `#main`: Fumadocs' own <main> holds the page's header bar too. Its last child,
+// before Fumadocs' footer with the previous and next pages, asks whether the page helped.
 export default async function Page(props: DocsRouteProps) {
   const page = await pageOf(props)
   const Body = page.data.body
@@ -56,6 +58,7 @@ export default async function Page(props: DocsRouteProps) {
       <DocsBody>
         <Body components={{ ...defaultMdxComponents, a: ContentLink, Steps, Step }} />
       </DocsBody>
+      <PageFeedback />
     </DocsPage>
   )
 }

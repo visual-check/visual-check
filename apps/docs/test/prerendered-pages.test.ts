@@ -380,6 +380,20 @@ describe.each(pages)('the prerendered $path page', (page) => {
     ])
   })
 
+  // "Was this page helpful?" ends every docs page, and shows only once PostHog runs, since the answers need it.
+  it('asks whether a docs page helped, hidden until PostHog runs', () => {
+    const feedback = tags(html, 'section').filter((section) => section['aria-label'] === 'Page feedback')
+
+    if (page.skipTarget !== 'article') {
+      expect(feedback).toEqual([])
+
+      return
+    }
+
+    expect(feedback).toHaveLength(1)
+    expect(feedback[0]?.class?.split(' ')).toContain('not-in-data-analytics:hidden')
+  })
+
   it('has one h1', () => {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
   })

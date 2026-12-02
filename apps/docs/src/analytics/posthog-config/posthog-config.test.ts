@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { posthogOptions, posthogRewrites } from './posthog-config'
+import { cookielessOptions, posthogOptions, posthogRewrites } from './posthog-config'
 
 describe('posthogOptions', () => {
   it.each([[undefined], ['']])('starts no PostHog without a key (%j)', (key) => {
@@ -48,6 +48,38 @@ describe('posthogOptions', () => {
       capture_heatmaps: false,
       capture_exceptions: false,
       capture_performance: false,
+    })
+  })
+})
+
+describe('cookielessOptions', () => {
+  it.each([[undefined], ['']])('starts nothing without a key (%j)', (key) => {
+    expect(cookielessOptions(key)).toBeNull()
+  })
+
+  it('sends through the site to the same project, cookieless, and keeps nothing in the browser', () => {
+    const config = cookielessOptions('phc_test')
+
+    expect(config?.key).toBe('phc_test')
+    expect(config?.options).toMatchObject({
+      api_host: '/ingest',
+      cookieless_mode: 'always',
+      persistence: 'memory',
+      advanced_disable_flags: true,
+      disable_external_dependency_loading: true,
+      disable_session_recording: true,
+    })
+  })
+
+  it('records nothing on its own and sends each event at once', () => {
+    expect(cookielessOptions('phc_test')?.options).toMatchObject({
+      capture_pageview: false,
+      capture_pageleave: false,
+      autocapture: false,
+      capture_dead_clicks: false,
+      rageclick: false,
+      request_batching: false,
+      internal_or_test_user_hostname: null,
     })
   })
 })

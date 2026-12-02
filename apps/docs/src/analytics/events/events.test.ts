@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { codeCopied, docsSearched, pageNotFound } from './events'
+import { codeCopied, docsSearched, feedbackTextLimit, pageFeedback, pageNotFound } from './events'
 
 describe('codeCopied', () => {
   it('keeps the copied text without the space around it, with its package manager and page', () => {
@@ -43,5 +43,31 @@ describe('pageNotFound', () => {
       name: 'page_not_found',
       properties: { path: '/docs/ci', referrer: 'https://github.com/' },
     })
+  })
+})
+
+describe('pageFeedback', () => {
+  it.each([true, false])('records a Yes or a No (helpful: %j)', (helpful) => {
+    expect(pageFeedback({ kind: 'helpful', helpful }, '/docs/modes')).toEqual({
+      name: 'page_helpful_answered',
+      properties: { helpful, path: '/docs/modes' },
+    })
+  })
+
+  it('records what the reader wrote, without the space around it', () => {
+    expect(pageFeedback({ kind: 'text', text: '  How to run it in CI \n' }, '/docs/modes')).toEqual({
+      name: 'page_feedback_sent',
+      properties: { text: 'How to run it in CI', path: '/docs/modes' },
+    })
+  })
+
+  it('cuts a text to the form’s limit', () => {
+    expect(pageFeedback({ kind: 'text', text: 'a'.repeat(1500) }, '/docs')?.properties).toMatchObject({
+      text: 'a'.repeat(feedbackTextLimit),
+    })
+  })
+
+  it.each([[''], [' \n ']])('sends nothing for an empty text (%j)', (text) => {
+    expect(pageFeedback({ kind: 'text', text }, '/docs')).toBeNull()
   })
 })
