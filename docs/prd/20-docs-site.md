@@ -167,8 +167,10 @@ All under `/docs`.
 - PostHog is the only thing on the site that needs consent, and it saves the visitor's choice itself, so the site uses no consent library. The banner and the preferences dialog are built from the site's own shadcn components, restyled to the design system.
 - The banner is a client component. It shows while `posthog.get_explicit_consent_status()` is `'pending'`, read after mount so the server and the client render the same markup.
 - Accepting calls `posthog.opt_in_capturing()`: PostHog sets its cookie and records page views. Declining calls `posthog.opt_out_capturing()`: PostHog stores only the visitor's choice (`__ph_opt_in_out_<key>` in local storage) and sends only cookieless events, which count the visit without identifying the visitor. The two buttons have the same weight.
-- "Enable cookieless tracking" is on in the PostHog project's web analytics settings. Without it PostHog drops the events of visitors who decline.
-- A "Cookie settings" link in the footer opens the preferences again. A changed choice takes effect at once.
+- The PostHog project needs two settings, which the privacy page relies on:
+  - "Enable cookieless tracking", in the project's web analytics settings. Without it PostHog drops the events of visitors who decline.
+  - "Discard client IP data", in the project's general settings, so PostHog stores no IP address with an event.
+- A "Cookie settings" link in the footer, and at the bottom of the docs sidebar, opens the preferences again. A changed choice takes effect at once.
 - Every visitor sees the banner, wherever they are.
 - Events go through the site's own domain: Next rewrites `/ingest` to PostHog's host, so ad blockers that block PostHog's domain don't drop them.
 - Besides page views and page leaves with their scroll depth, PostHog records what shows where the docs fall short: copied commands, links to other sites, docs searches and the searches that find nothing, visits to the not-found page with the page they came from, rage and dead clicks, and the answers to "Was this page helpful?" at the end of each docs page. No session recordings.

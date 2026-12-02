@@ -81,6 +81,10 @@ export default function PrivacyPage() {
             ))}
           </ul>
           <p className="m-0">
+            With each event, PostHog also records your browser, operating system, device type and screen size, the page
+            you came from, and any campaign parameters in the link that brought you here.
+          </p>
+          <p className="m-0">
             PostHog doesn't record your screen, and apart from your docs searches it doesn't keep anything you type.
           </p>
         </PrivacySection>
@@ -115,14 +119,14 @@ export default function PrivacyPage() {
         <PrivacySection title="What the site itself remembers">
           <p className="m-0">
             The site keeps your theme and your package manager in your browser's local storage, so the pages look the
-            way you left them. They stay in your browser and are never sent anywhere.
+            way you left them. Both stay in your browser, where only this site's pages read them.
           </p>
         </PrivacySection>
 
         <PrivacySection title="Changing your choice">
           <p className="m-0">
-            Open Cookie settings in the footer of this page or the home page to accept or decline again. Your new choice
-            takes effect straight away.
+            Open Cookie settings in the footer, or at the bottom of the docs sidebar, to accept or decline again. Your
+            new choice takes effect straight away.
           </p>
         </PrivacySection>
       </main>
