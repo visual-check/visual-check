@@ -6,6 +6,12 @@
 export const siteUrl = 'https://visual-check.vercel.app'
 
 /**
+ * The privacy page's path. The footer, the docs sidebar, the consent bar and the sitemap link to it.
+ * @public
+ */
+export const privacyPath = '/privacy'
+
+/**
  * The product's name, always lower case.
  * @public
  */

@@ -55,6 +55,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'main',
   },
   {
+    path: '/privacy',
+    file: 'privacy.html',
+    title: `Privacy · ${siteName}`,
+    description:
+      'What PostHog records on this site before you choose, after you accept and after you decline, where it goes, and how to change your choice.',
+    canonical: `${siteUrl}/privacy`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'main',
+  },
+  {
     path: '/docs',
     file: 'docs.html',
     title: `Docs · ${siteName}`,
@@ -416,6 +427,36 @@ describe.each(pages)('the prerendered $path page', (page) => {
 
   it('is in British English', () => {
     expect(tags(html, 'html')[0]?.lang).toBe('en-GB')
+  })
+
+  // The consent island shows the bar and the "Cookie settings" buttons only once PostHog runs, through <html>'s marks.
+  it('has the consent bar and the cookie settings hidden until PostHog runs', () => {
+    const root = tags(html, 'html')[0] ?? {}
+    const bars = tags(html, 'section').filter((section) => section.id === 'consent-bar')
+    const openers = tags(html, 'button').filter((button) => 'data-cookie-settings-opener' in button)
+
+    expect(root).not.toHaveProperty('data-analytics')
+    expect(root).not.toHaveProperty('data-consent-pending')
+    expect(bars).toHaveLength(1)
+    expect(bars[0]?.class?.split(' ')).toContain('not-in-data-consent-pending:hidden')
+    expect(openers.every((button) => button.class?.split(' ').includes('not-in-data-analytics:hidden'))).toBe(true)
+    expect(tags(html, 'dialog').filter((dialog) => dialog.id === 'cookie-settings')).toEqual([
+      expect.not.objectContaining({ open: expect.anything() }),
+    ])
+  })
+
+  // "Was this page helpful?" ends every docs page, and shows only once PostHog runs, since the answers need it.
+  it('asks whether a docs page helped, hidden until PostHog runs', () => {
+    const feedback = tags(html, 'section').filter((section) => section['aria-label'] === 'Page feedback')
+
+    if (page.skipTarget !== 'article') {
+      expect(feedback).toEqual([])
+
+      return
+    }
+
+    expect(feedback).toHaveLength(1)
+    expect(feedback[0]?.class?.split(' ')).toContain('not-in-data-analytics:hidden')
   })
 
   it('has one h1', () => {

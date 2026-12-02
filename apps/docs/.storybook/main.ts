@@ -37,8 +37,8 @@ function cliVersionInBrowser(): Plugin {
 }
 
 /**
- * The docs site's Storybook: a story file beside each landing picture, section and scene and each part of the site
- * chrome, with the design system's Storybook composed into its sidebar.
+ * The docs site's Storybook: a story file beside each landing picture, section and scene, each part of the site
+ * chrome and each of the docs pages' own parts, with the design system's Storybook composed into its sidebar.
  *
  * - Storybook loads a framework given by its package name from where Storybook itself is installed, which in this
  *   workspace finds whichever version pnpm hoisted, so the config gives the folder of the framework this app
@@ -55,7 +55,11 @@ function cliVersionInBrowser(): Plugin {
  */
 const config: StorybookConfig = {
   framework: dirname(require.resolve('@storybook/react-vite/package.json')),
-  stories: ['../src/landing/**/*.stories.tsx', '../src/site-chrome/**/*.stories.tsx'],
+  stories: [
+    '../src/landing/**/*.stories.tsx',
+    '../src/site-chrome/**/*.stories.tsx',
+    '../src/docs-source/**/*.stories.tsx',
+  ],
   staticDirs: ['../public'],
   core: { disableTelemetry: true },
   features: { backgrounds: false },
