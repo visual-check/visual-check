@@ -86,6 +86,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/modes',
+    file: 'docs/modes.html',
+    title: `Modes · ${siteName}`,
+    description:
+      'Declare modes once per Storybook, pick them for each story, move from a list of breakpoint widths, and capture phone modes at scale 2.',
+    canonical: `${siteUrl}/docs/modes`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,

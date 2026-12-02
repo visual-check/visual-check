@@ -144,7 +144,7 @@ export default defineConfig({
 })
 ```
 
-Each of them changes how a story looks, so each is one value that every machine uses. A developer in Warsaw and a CI runner set to UTC capture the same times. A mode can't change these settings. To capture stories in a dark theme as well, add a mode that sets the global your Storybook's theme switch reads{/* link: /docs/modes */}.
+Each of them changes how a story looks, so each is one value that every machine uses. A developer in Warsaw and a CI runner set to UTC capture the same times. A mode can't change these settings. To capture stories in a dark theme as well, add a [mode](/docs/modes) that sets the global your Storybook's theme switch reads.
 
 When you change one of these keys, the stories that show dates, numbers or styles that depend on the colour scheme will differ from their baselines. Run `npm run visual:update` after the change and commit the new baselines.
 
@@ -168,7 +168,7 @@ You can leave one side out. `workers` and `readyTimeout` then take their default
 
 ## Options for one Storybook
 
-Every key outside `storybooks` applies to the whole project. To give one Storybook its own tolerance, viewport, `pageErrors` or `realRequests`, set them in its `preview` with the `visualCheck(...)` helper. `init` writes the helper in `visual-check.ts` in the Storybook's config folder, where you also declare the Storybook's modes{/* link: /docs/modes */}. Modes live there and never in the config.
+Every key outside `storybooks` applies to the whole project. To give one Storybook its own tolerance, viewport, `pageErrors` or `realRequests`, set them in its `preview` with the `visualCheck(...)` helper. `init` writes the helper in `visual-check.ts` in the Storybook's config folder, where you also declare the Storybook's [modes](/docs/modes#declare-modes). Modes live there and never in the config.
 
 ```ts title=".storybook/preview.ts"
 import { visualCheck } from './visual-check'
