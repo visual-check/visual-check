@@ -3,7 +3,7 @@ title: Getting started
 description: Set up visual-check in one command, write the first baselines, then check every story in your Storybook.
 ---
 
-visual-check captures a story when it's ready. That means Storybook has finished rendering it, including its `play` function, and its fonts and images have loaded, lazy ones too. It doesn't wait for network requests, so data that arrives late needs a `wait` hook{/* link: the wait hook page (#104) */}, as [When the first check fails](#when-the-first-check-fails) explains.
+visual-check captures a story when it's ready. That means Storybook has finished rendering it, including its `play` function, and its fonts and images have loaded, lazy ones too. It doesn't wait for network requests, so data that arrives late needs a [`wait` hook](/docs/wait-hook), as [When the first check fails](#when-the-first-check-fails) explains.
 
 You need Node.js 22.17 or later and Storybook 9.1, 10 or 11{/* link: the Supported Storybooks page (#106) */}. You also need Docker. By default visual-check runs its browser in a container, so every machine renders a story with the same fonts and libraries{/* link: the Platforms and Docker page (#105) */}.
 
@@ -90,10 +90,10 @@ To run visual-check in CI, use the [GitHub Action](https://github.com/visual-che
 
 Nothing changes between `update` and the first check, so a failure there usually means a story doesn't render the same way twice and needs tuning. The fix depends on what changes between two renders of the story.
 
-- Content that arrives after the story is ready, such as data from a mocked request that answers late, needs a `wait` hook{/* link: the wait hook page (#104) */} that waits for it.
+- Content that arrives after the story is ready, such as data from a mocked request that answers late, needs a [`wait` hook](/docs/wait-hook) that waits for it.
 - Content that is different on every load, such as a clock or random data, needs a mask.
-- Remote content, such as an image from a CDN, can differ from one machine to another. Serve it from Storybook or mock it. That fixes it better than a mask{/* link: /docs/remote-content (#104) */}.
-- visual-check shows most animations as if they had already finished, but some movement is out of its reach, such as a canvas, a Lottie animation or a GIF used as a CSS background. That needs a mask or a `wait` hook{/* link: the Animations page (#104) */}.
+- [Remote content](/docs/remote-content), such as an image from a CDN, can differ from one machine to another. Serve it from Storybook or mock it. That fixes it better than a mask.
+- visual-check shows most animations as if they had already finished, but some movement is out of its reach, such as a canvas, a Lottie animation or a GIF used as a CSS background. That needs a [mask or a `wait` hook](/docs/animations).
 
 A mask paints a solid box over each element its selector matches, in both the baseline and the snapshot. The element's content then doesn't count in the visual diff, but its size and position still do. This story masks its clock:
 
@@ -111,7 +111,7 @@ export const Today = {
 }
 ```
 
-After a fix, run the `visual:update` script again to write the story's new baseline. `update` can also report a story as broken, with the reason `unstable` or `changed-after-capture`, when it doesn't render the same way twice. The same fixes apply{/* link: the Stories that break page (#104) */}.
+After a fix, run the `visual:update` script again to write the story's new baseline. `update` can also report a story as broken, with the reason `unstable` or `changed-after-capture`, when it doesn't render the same way twice. The [same fixes](/docs/broken-stories) apply.
 
 A first check can also fail on a page error, such as a `console.error` or an uncaught exception, even when every snapshot matches its baseline. `update` lists the error but still writes the baseline and doesn't fail on it, so the check is the first run that fails. Fix the error. If the story raises it on purpose, add a string or regular expression that matches its message to `expectedPageErrors` in the story's `visualCheck(...)` options.
 

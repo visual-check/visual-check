@@ -35,7 +35,7 @@ The viewport keeps its height in these cases:
 - the story sets `growViewport: false`;
 - the story captures an element.
 
-When the story has a `wait` hook{/* link: the wait hook page (#104) */}, visual-check measures the page again once the hook has run, so content the hook waited for sets the height. A page that got shorter shrinks back, and one that got taller grows.
+When the story has a [`wait` hook](/docs/wait-hook), visual-check measures the page again once the hook has run, so content the hook waited for sets the height. A page that got shorter shrinks back, and one that got taller grows.
 
 A section with `min-height: 100vh` grows with the viewport and pushes the content after it further down. visual-check doesn't grow the viewport again to follow it. That content is still in the snapshot, below the grown viewport, because the capture takes the page's height at the moment it's taken.
 
@@ -107,7 +107,7 @@ export const Open = {
 
 ## Content the capture would cut
 
-A story whose capture would cut content that its page shows is broken, with the reason `overflows`{/* link: the Stories that break page (#104) */}. A cut baseline would match a cut snapshot, so a check would never see the hidden content change.
+A story whose capture would cut content that its page shows is broken, with the reason [`overflows`](/docs/broken-stories). A cut baseline would match a cut snapshot, so a check would never see the hidden content change.
 
 For the full page, only the right edge counts, because the capture always takes the content's full height. Content counts when it reaches past the viewport's right edge, unless the page's root element or `body` clips it with `overflow-x: hidden` or `clip`.
 
@@ -124,7 +124,7 @@ visual-check doesn't measure these, so they never make an element capture overfl
 - content in a layer of its own, such as `position: fixed`, a popover or the top layer;
 - a `box-shadow`.
 
-When the story is also broken for a more specific reason, such as `element-missing` or a grid story{/* link: the Grid stories page (#104) */} that is too large, it gets that reason instead, because that fix comes first.
+When the story is also broken for a more specific reason, such as `element-missing` or a [grid story](/docs/grid-stories) that is too large, it gets that reason instead, because that fix comes first.
 
 The message lists the fixes in the order to try them:
 

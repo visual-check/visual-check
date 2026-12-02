@@ -1,3 +1,16 @@
 {
-  "pages": ["index", "getting-started", "config", "modes", "full-page-and-element", "tolerance"]
+  "pages": [
+    "index",
+    "getting-started",
+    "config",
+    "modes",
+    "full-page-and-element",
+    "tolerance",
+    "grid-stories",
+    "animations",
+    "wait-hook",
+    "remote-content",
+    "flaky-snapshots",
+    "broken-stories"
+  ]
 }

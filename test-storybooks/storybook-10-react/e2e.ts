@@ -833,7 +833,7 @@ const networkWarning = {
    */
   remoteContent:
     ': 1 story (network--remote-image) shows remote content. ' +
-    'A CDN can serve it differently on another machine, so CI may fail.',
+    'A CDN can serve it differently on another machine, so CI may fail. See https://visual-check.vercel.app/docs/remote-content',
   /**
    * Matches a line of the warning, of either kind, so the case finds every one.
    */

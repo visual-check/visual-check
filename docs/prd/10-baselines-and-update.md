@@ -86,7 +86,7 @@ One block on stderr, grouped by host. Nothing fails on either warning, and `sile
 
 **Remote content**
 
-- Example: "images.unsplash.com: 11 stories show remote content. A CDN can serve it differently on another machine, so CI may fail."
+- Example: "images.unsplash.com: 11 stories show remote content. A CDN can serve it differently on another machine, so CI may fail. See https://visual-check.vercel.app/docs/remote-content"
 - A story that masks a host isn't listed for it.
 
 How they're found:

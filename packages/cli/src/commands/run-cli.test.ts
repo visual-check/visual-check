@@ -2377,7 +2377,7 @@ describe('runCli warning about real network requests and remote content', () => 
     'real network requests and may be unreliable.\n'
   const remoteWarning = (host: string, ids: string): string =>
     `${host}: ${ids} ${ids.includes(',') ? 'show' : 'shows'} remote content. ` +
-    'A CDN can serve it differently on another machine, so CI may fail.\n'
+    'A CDN can serve it differently on another machine, so CI may fail. See https://visual-check.vercel.app/docs/remote-content\n'
   /**
    * The remote content a story's page gives: one item per host, each with a box.
    */
@@ -4108,6 +4108,7 @@ describe("runCli a story's own readyTimeout", () => {
     const result = await runCli(['test', '--all'], {}, project, run)
 
     expect(result.exitCode).toBe(0)
+
     const storyLoads = record.loadLimits
       .filter(({ id }) => id !== '')
       .sort((one, other) => one.id.localeCompare(other.id))

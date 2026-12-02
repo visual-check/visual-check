@@ -52,9 +52,9 @@ describe('warningsTextOf of networkWarningsOf', () => {
       ),
     ).toBe(
       'images.unsplash.com: 2 stories (a--a, a--b) show remote content. ' +
-        'A CDN can serve it differently on another machine, so CI may fail.\n' +
+        'A CDN can serve it differently on another machine, so CI may fail. See https://visual-check.vercel.app/docs/remote-content\n' +
         'one.example.com: 1 story (b--a) shows remote content. ' +
-        'A CDN can serve it differently on another machine, so CI may fail.\n',
+        'A CDN can serve it differently on another machine, so CI may fail. See https://visual-check.vercel.app/docs/remote-content\n',
     )
   })
 
@@ -65,7 +65,7 @@ describe('warningsTextOf of networkWarningsOf', () => {
 
     expect(networkWarningOf(taken, [])).toBe(
       'images.unsplash.com: 5 stories (a--a, a--b, a--c, …) show remote content. ' +
-        'A CDN can serve it differently on another machine, so CI may fail.\n',
+        'A CDN can serve it differently on another machine, so CI may fail. See https://visual-check.vercel.app/docs/remote-content\n',
     )
     expect(networkWarningOf(taken.slice(0, 3), [])).toContain('3 stories (a--a, a--b, a--c) show')
   })
@@ -144,7 +144,7 @@ describe('networkWarningsOf', () => {
         stories: [{ storybook: 'web', story: 'a--a' }],
         message:
           'img.test: 1 story (a--a) shows remote content. A CDN can serve it differently on another machine, so CI ' +
-          'may fail.',
+          'may fail. See https://visual-check.vercel.app/docs/remote-content',
       },
     ])
   })
