@@ -82,12 +82,16 @@ export default function PrivacyPage() {
             ))}
           </ul>
           <p className="m-0">
+            Accepting sends one more event, <InlineCode>$opt_in</InlineCode>, which records your choice.
+          </p>
+          <p className="m-0">
             With each event, PostHog also records your browser, operating system, device type and screen size, the page
             you came from, and any campaign parameters in the link that brought you here.
           </p>
           <p className="m-0">
-            PostHog doesn't record your screen, and apart from your docs searches and what you write after answering No
-            to "Was this page helpful?", it doesn't keep anything you type.
+            PostHog doesn't record your screen. It notes when you change a form field or send a form, such as the docs
+            search box or the feedback form, but apart from your docs searches and what you write after answering No to
+            "Was this page helpful?", it doesn't keep anything you type.
           </p>
         </PrivacySection>
 
