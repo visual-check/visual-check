@@ -130,7 +130,7 @@ In a narrow mode, content can be wider than the viewport. When the story is capt
 
 visual-check captures at the scale the viewport sets and never changes it for you. Set `deviceScaleFactor: 2` on each phone mode, as the commented `mobile` example in `visual-check.ts` does. A phone draws two or three device pixels for each CSS pixel. At scale 2 the story renders closer to what a phone shows, and an image with a `srcset` picks a file meant for such a screen.
 
-A snapshot at scale 2 has four times as many pixels as one at scale 1. The `pixels` part of the tolerance counts CSS pixels when it's a whole number, so you don't need to raise it for scale 2. At scale 2, the default of 20 allows 80 differing pixels in the image{/* link: /docs/tolerance */}.
+A snapshot at scale 2 has four times as many pixels as one at scale 1. The `pixels` part of the tolerance counts CSS pixels when it's a whole number, so you don't need to raise it for scale 2. At scale 2, the default of 20 allows [80 differing pixels in the image](/docs/tolerance#css-pixels-at-scale-2).
 
 Add `touch: true` to a phone mode as well, as [Viewport](#viewport) describes.
 

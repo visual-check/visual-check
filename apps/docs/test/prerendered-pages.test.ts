@@ -108,6 +108,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/tolerance',
+    file: 'docs/tolerance.html',
+    title: `Tolerance · ${siteName}`,
+    description:
+      'How the two parts of tolerance decide whether a snapshot passes, the measurements behind the defaults, percent strings and CSS pixels at scale 2.',
+    canonical: `${siteUrl}/docs/tolerance`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,
