@@ -5,7 +5,7 @@ description: How to run visual-check in GitHub Actions, serve Storybook for it, 
 
 visual-check runs in GitHub Actions through its Action, `visual-check/action@v1`. The Action runs the `@visual-check/cli` your lockfile installs and never installs one itself. `v1` works with every CLI version below 2.0.
 
-The Action only runs `test`. Baselines are written [on your machine](/docs/baselines#who-writes-them). The [Action's README](https://github.com/visual-check/action) lists every input and output.
+The Action only runs `test`. Baselines are written [on your machine](/docs/baselines#who-writes-them). The Action needs only `contents: read`, so it also runs on pull requests from forks. The [Action's README](https://github.com/visual-check/action) lists every input and output.
 
 ## Run it in one job
 
@@ -37,11 +37,11 @@ jobs:
       - uses: visual-check/action@v1
 ```
 
-If your config has several Storybooks, serve each one on its own port. A Storybook that is [behind a login](#a-storybook-behind-a-login) is served this same way.
+If your config has several Storybooks, serve each one on its own port.
 
 ### Serve the static build
 
-Serve the build with a server that takes many connections at once, such as `http-server`. `python3 -m http.server` drops connections under parallel workers, and stories then break at random with `Failed to fetch dynamically imported module`. `serve` with its default `cleanUrls` redirects `iframe.html` and drops the story's query.
+Serve the build with a server that takes many connections at once, such as `http-server`. `python3 -m http.server` drops connections under parallel workers, and stories then break at random with `Failed to fetch dynamically imported module`. `serve` redirects `iframe.html` by default (its `cleanUrls` option) and loses the part of the URL that names the story, so turn `cleanUrls` off if you use it.
 
 ## Use Linux runners
 
@@ -49,16 +49,14 @@ GitHub's hosted Windows runners have no Linux container runtime out of the box, 
 
 ## When a check fails
 
-When snapshots differ or the run stops on an error, the Action uploads the report folder as an artifact named `visual-check-report`. A failed check's Details link opens the job log, which ends with two links:
+When snapshots differ or a run error stops the run, the Action uploads the report folder as an artifact named `visual-check-report`. A failed check's Details link opens the job log, which ends with two links:
 
 ```text
 Summary: <link>
 Report: <link> (artifact visual-check-report)
 ```
 
-The summary page shows the step summary, with the counts, a table of the failures and how to update the baselines on your machine. The artifact is a zip of `report.json` and the images, with a `.baseline.png`, a `.snapshot.png` and a `.diff.png` for each failing snapshot. Use them to [review the changes](/docs/baselines#review-them). When the run stopped on an error, the report holds only that error.
-
-With shards, the artifact's name ends in `-<k>-of-<n>`. The consistency job's artifact is named `visual-check-consistency`, and both names gain `-<storybook>` when a run checks one Storybook with the `storybook` input. The `retention-days` input sets how long it's kept. The Action needs only `contents: read`, so it also runs on pull requests from forks.
+The summary page shows the step summary, with the counts, a table of the failures and how to update the baselines on your machine. The artifact is a zip of `report.json` and the images, with a `.baseline.png`, a `.snapshot.png` and a `.diff.png` for each snapshot that differs from its baseline. Use them to [review the changes](/docs/baselines#review-them). After a run error, the report holds only the error. The `retention-days` input sets how long the artifact is kept.
 
 ## Baselines in Git LFS
 
@@ -77,7 +75,7 @@ Or fetch only the baselines, with their folder's path from the repository root:
       - run: git lfs pull --include ".visual-check/baselines"
 ```
 
-Without either, `test` exits with 2:
+Without either, `test` stops with exit code 2:
 
 ```text
 visual-check couldn't decode the baseline .visual-check/baselines/components-button--primary.png: it's a Git LFS pointer, not a PNG file. Fetch the LFS objects with git lfs pull, or only the baselines by adding --include and their folder's path from the repository root, then run visual-check again.
@@ -85,11 +83,18 @@ visual-check couldn't decode the baseline .visual-check/baselines/components-but
 
 ## Split the stories across shards
 
-Each shard is a job that captures its share of the stories files. The consistency check runs once, in a job of its own, and the shard jobs wait for it. With `fail-fast: false`, one failing shard doesn't cancel the others.
+Each shard is a job that captures its share of the stories files. The consistency check runs once, in a job of its own, and the shard jobs wait for it, so a missing baseline or an orphan fails the run before any shard starts capturing. With `fail-fast: false`, one failing shard doesn't cancel the others.
+
+Each shard uploads its own report, and the artifact's name ends in `-<k>-of-<n>`. The consistency job's artifact is named `visual-check-consistency`. Both names gain `-<storybook>` when a run checks one Storybook with the `storybook` input.
 
 ### With the reusable workflow
 
-The reusable workflow builds those jobs from a shard count. Every job runs `setup` after it checks out the code and sets up Node. `setup` must leave Storybook running, and it stops at its first failing command. It reads the Node version from `.nvmrc`, so the project needs one, or the `node-version-file` input has to name another file. If `npm ci` needs a private registry's token, add `secrets: inherit`, and `setup` gets it as `NODE_AUTH_TOKEN`. With baselines in Git LFS, a public repository can start `setup` with the [`git lfs pull` line](#baselines-in-git-lfs), but a private one needs the jobs written [by hand](#by-hand) with `lfs: true`, since the reusable workflow checks out without stored credentials.
+The reusable workflow builds those jobs from a shard count. Every job runs your `setup` commands after it checks out the code and sets up Node, and `setup` stops at its first failing command. The workflow needs these from your project:
+
+- `setup` must leave Storybook running when it ends.
+- The Node version comes from `.nvmrc`, so the project needs one, or the `node-version-file` input has to name another file.
+- If `npm ci` needs a private registry's token, add `secrets: inherit`, and `setup` gets it as `NODE_AUTH_TOKEN`.
+- With baselines in Git LFS, a public repository can start `setup` with the [`git lfs pull` line](#baselines-in-git-lfs). A private one needs the jobs written [by hand](#by-hand) with `lfs: true`, because the reusable workflow checks out without stored credentials.
 
 ```yaml title=".github/workflows/visual-check-sharded.yml"
 name: Visual check
@@ -115,6 +120,8 @@ jobs:
 ```
 
 ### By hand
+
+To write the jobs yourself, run the consistency check in one job and the shards in a matrix that waits for it:
 
 ```yaml title=".github/workflows/visual-check-matrix.yml"
 name: Visual check
@@ -232,13 +239,13 @@ Storybook web asks for a login at https://storybook.example.com/index.json (HTTP
 
 A Storybook whose `index.json` redirects to a login page stops the run the same way, and the message names the address it was sent to.
 
-To fix it, build and serve Storybook in the job that runs visual-check, as in [Run it in one job](#run-it-in-one-job), and point its `url` at that server. The other way is to let the runner reach the deployment without a login. A URL with a [user name or password](/docs/config#the-storybook-url-takes-no-user-name-or-password) doesn't work either.
+To fix it, build and serve Storybook in the job that runs visual-check, as in [Run it in one job](#run-it-in-one-job), and point its `url` at that server. Or let the runner reach the deployment without a login. A [user name and password in the URL](/docs/config#the-storybook-url-takes-no-user-name-or-password) don't work, because visual-check rejects such a URL.
 
 ## Job containers and devcontainers
 
 ### A job container on visual-check's image
 
-Inside visual-check's image, the CLI starts the browser directly and needs no Docker. The image has no Node, so add it with `actions/setup-node`. The image's tag must be the `@visual-check/chromium` version your lockfile installs, or the run exits with 2 and names both versions.
+Inside visual-check's image, the CLI starts the browser directly and needs no Docker. The image has no Node, so add it with `actions/setup-node`. The image's tag must be the `@visual-check/chromium` version your lockfile installs, or the run stops with exit code 2 and names both versions.
 
 ```yaml title=".github/workflows/visual-check-container.yml"
 name: Visual check
@@ -270,7 +277,7 @@ jobs:
       - uses: visual-check/action@v1
 ```
 
-In this container, Chromium's sandbox is off, so the container is the only boundary around the browser, and your checkout sits inside it with the browser. Give the job [no secrets it doesn't need](/docs/security). The image has no git, so `actions/checkout` downloads the files without a `.git` folder. Checking out with `persist-credentials: false` is still a good habit, because it keeps the token out of the checkout on any image that has git.
+In this container, Chromium's sandbox is off and the container is the only boundary around the browser, so give the job [no secrets it doesn't need](/docs/security#where-the-browser-runs). The image has no git, so `actions/checkout` downloads the files without a `.git` folder. Checking out with `persist-credentials: false` is still a good habit, because it keeps the token out of the checkout on any image that has git.
 
 ### A job container on another image
 
@@ -297,7 +304,7 @@ The image already has Node, so the job needs no `actions/setup-node`.
 
 ### A devcontainer
 
-A devcontainer that uses the host's Docker works the same way. Install your dependencies inside the devcontainer, so that [sharp's build](/docs/platforms-and-docker#install-dependencies-where-visual-check-runs) matches it.
+A devcontainer that uses the host's Docker works like a job container on another image. Install your dependencies inside the devcontainer, so that [sharp's build](/docs/platforms-and-docker#install-dependencies-where-visual-check-runs) matches it.
 
 ```json title=".devcontainer/devcontainer.json"
 {

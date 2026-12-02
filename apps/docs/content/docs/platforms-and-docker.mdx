@@ -5,7 +5,7 @@ description: Where visual-check runs its browser, how to get the same pixels on 
 
 By default, visual-check runs its browser in its own Linux container, as `linux/amd64`, on every machine. So a baseline written on your laptop matches a snapshot taken in CI.
 
-The `platform` key in the config decides where the browser runs. It's one committed value for the whole project. It can't take a different value locally and in CI, and there's no command-line flag for it, because a mismatch would make every story a visual diff.
+The `platform` key in the config decides where the browser runs. It's one value for the whole project, set in the committed config. It can't differ between your machine and CI, and no command-line flag changes it, because snapshots from one platform don't match baselines from another.
 
 Nothing records which platform wrote a baseline. After you change `platform`, run `update` and commit the new baselines.
 
@@ -19,15 +19,15 @@ Nothing records which platform wrote a baseline. After you change `platform`, ru
 
 `'linux/amd64'` runs natively on GitHub's standard Linux runners. On an Apple Silicon Mac it runs under Rosetta, which renders the same pixels as a real amd64 runner. Keep this default unless you have a reason to change it.
 
-`'linux/arm64'` avoids emulation on Apple Silicon. CI then has to run arm64 too, on an arm64 runner such as GitHub's `ubuntu-24.04-arm`. The [default tolerance](/docs/tolerance#the-defaults-and-the-measurements-behind-them) absorbs the small differences between arm64 and amd64, at the cost of catching slightly fewer small changes than exact parity would.
+`'linux/arm64'` avoids emulation on Apple Silicon. CI then has to run arm64 too, on an arm64 runner such as GitHub's `ubuntu-24.04-arm`. arm64 renders a few pixels differently from amd64. Measured against amd64 runners, an arm64 Mac differed by up to 19 pixels in a story, and nobody has measured whether two arm64 machines match exactly. The [default tolerance](/docs/tolerance#the-defaults-and-the-measurements-behind-them) is set to let differences of that size pass.
 
-`'host'` runs the browser [directly on the machine](/docs/browser#run-the-browser-without-docker). Each operating system uses its own fonts, so `host` baselines only match on the same operating system. It suits a project with no CI, or one where no machine can run Docker. It's a choice for the whole project, and visual-check never falls back to it on its own.
+`'host'` runs the browser [directly on the machine](/docs/browser#run-the-browser-without-docker). Each operating system uses its own fonts, so `host` baselines only match on the same operating system. It suits a project with no CI, or one where no machine can run Docker. visual-check never falls back to it on its own.
 
 ## What visual-check needs from Docker
 
-visual-check needs a `docker` command on your `PATH`, and it uses that command's current context. Docker must run Linux containers. The first run downloads the browser image, which is about 281 MB compressed, and later runs use the copy already on the machine.
+visual-check needs a `docker` command on your `PATH`, and it uses that command's current context. A remote Docker context isn't supported. Docker must run Linux containers. The first run downloads the browser image, which is about 281 MB compressed, and later runs use the copy already on the machine.
 
-Your Storybook's URL works exactly as written, whether it's `127.0.0.1`, a name from your hosts file, or a VPN or LAN address. A remote Docker context isn't supported.
+Your Storybook's URL works exactly as written, whether it's `127.0.0.1`, a name from your hosts file, or a VPN or LAN address.
 
 When Docker is missing, stopped or can't download the image, the run stops with exit code 2 and says what to do:
 
@@ -55,13 +55,13 @@ On an Intel Mac, Colima runs amd64 with no emulation, and a nightly job in visua
 
 ### Memory and the number of workers
 
-Docker Desktop and OrbStack run containers in a virtual machine with a fixed amount of memory. visual-check sets no CPU or memory limit of its own, and with `workers: 'auto'` it sizes the number of workers from that machine's CPUs and memory, as [Speed](/docs/config#speed) explains. The virtual machine often gets less memory than the Mac has, and since each worker needs about 1 GiB, that limits how many workers run.
+Docker Desktop and OrbStack run containers in a virtual machine, which often gets less memory than the Mac has. With `workers: 'auto'`, visual-check sizes the number of workers from that virtual machine's CPUs and memory, as [Speed](/docs/config#speed) explains, and each worker needs about 1 GiB.
 
 If stories break with the reason [`crashed`](/docs/broken-stories#reasons-and-fixes), give the virtual machine more memory in the runtime's settings, or set fewer workers.
 
 ## Windows
 
-Docker Desktop works when it runs Linux containers, and it renders like a Linux runner. It's checked by hand before any release that changes the container or how visual-check reaches Docker, though that check doesn't run on a Windows 10 or 11 desktop machine. If it runs Windows containers, the run stops and tells you to switch it to Linux containers.
+Docker Desktop works when it runs Linux containers, and it renders like a Linux runner. It's checked by hand before any release that changes the container or how visual-check reaches Docker. Windows 10 and 11 desktops haven't been tested. If it runs Windows containers, the run stops and tells you to switch it to Linux containers.
 
 You can also install Node and Docker Engine inside a WSL distro, and run visual-check there. visual-check's CI tests this setup. Running visual-check from Node on Windows against Docker Engine inside WSL isn't supported, so run it from inside WSL too.
 
@@ -71,16 +71,16 @@ Windows on Arm isn't supported.
 
 ## Linux
 
-Docker Engine is tested.
+visual-check's CI tests Docker Engine on Linux.
 
 ## Setups that aren't tested
 
-These take the same paths as the tested setups and may work, but nobody has run them:
+These should work like the tested setups, but nobody has run them yet:
 
 - Docker Desktop for Linux;
 - rootless Docker;
 - Podman;
-- Docker Desktop on Windows 10 and 11 desktop machines.
+- Docker Desktop on Windows 10 and 11 desktops.
 
 ## Install dependencies where visual-check runs
 

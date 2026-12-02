@@ -232,7 +232,7 @@ const pages: PageExpectation[] = [
     file: 'docs/security.html',
     title: `Security · ${siteName}`,
     description:
-      'What visual-check trusts, where its browser runs and what keeps a page inside it in each case, and why there is nothing to set up.',
+      'What visual-check trusts, where its browser runs, and what keeps a page inside the browser in each case.',
     canonical: `${siteUrl}/docs/security`,
     indexed: true,
     jsonLdTypes: [],
