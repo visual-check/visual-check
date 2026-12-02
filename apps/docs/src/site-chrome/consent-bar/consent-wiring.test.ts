@@ -14,14 +14,45 @@ beforeEach(() => {
     <button type="button" data-opener><span>Cookie settings</span></button>
     <button type="button" id="other">Other</button>
     <dialog id="settings"><form method="dialog"><input type="checkbox" name="analytics"></form></dialog>
+    <main id="main"><p>Content</p></main>
   `
+  observers.length = 0
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver)
 })
 
 let stop: () => void = () => {}
 
 afterEach(() => {
   stop()
+  vi.unstubAllGlobals()
 })
+
+/**
+ * A stand-in for `ResizeObserver`, whose `resize` runs its callback as a change of the bar's size would.
+ */
+class FakeResizeObserver {
+  observed: Element[] = []
+  disconnected = false
+
+  constructor(private readonly callback: () => void) {
+    observers.push(this)
+  }
+
+  observe(element: Element) {
+    this.observed.push(element)
+    this.callback()
+  }
+
+  disconnect() {
+    this.disconnected = true
+  }
+
+  resize() {
+    this.callback()
+  }
+}
+
+const observers: FakeResizeObserver[] = []
 
 /**
  * A stand-in for PostHog's consent that starts at `initial` and keeps each choice applied.
@@ -93,7 +124,7 @@ describe('the bar', () => {
   it.each([
     ['accept', 'accept'],
     ['decline', 'decline'],
-  ] as const)('applies %s and hides, and drops the focus from the hidden button', (button, choice) => {
+  ] as const)('applies %s, hides, and moves the focus to the main content', (button, choice) => {
     const consent = fakeConsent('pending')
     stop = startConsent(markup, consent)
     const pressed = document.querySelector(`[data-consent-choice="${button}"]`) as HTMLElement
@@ -103,7 +134,68 @@ describe('the bar', () => {
 
     expect(consent.applied).toEqual([choice])
     expect(root.hasAttribute('data-consent-pending')).toBe(false)
-    expect(document.activeElement).not.toBe(pressed)
+    expect(document.activeElement).toBe(byId('main'))
+    expect(byId('main').getAttribute('tabindex')).toBe('-1')
+  })
+
+  it("keeps the main content's own tabindex", () => {
+    byId('main').setAttribute('tabindex', '0')
+    stop = startConsent(markup, fakeConsent('pending'))
+
+    click('[data-consent-choice="accept"]')
+
+    expect(byId('main').getAttribute('tabindex')).toBe('0')
+    expect(document.activeElement).toBe(byId('main'))
+  })
+
+  it('keeps room for itself at its height while it shows, and gives it back on a choice', () => {
+    stop = startConsent(markup, fakeConsent('pending'))
+    const height = () => root.style.getPropertyValue('--consent-bar-height')
+
+    // The bar's height in CSS pixels, as offsetHeight gives it.
+    const barHeight = 120
+
+    Object.defineProperty(byId('bar'), 'offsetHeight', { configurable: true, value: barHeight })
+    observers[0]?.resize()
+
+    expect(observers[0]?.observed).toEqual([byId('bar')])
+    expect(height()).toBe(`${barHeight}px`)
+
+    closeWith('decline')
+
+    expect(observers[0]?.disconnected).toBe(true)
+    expect(height()).toBe('')
+  })
+
+  it('keeps no room when it does not show', () => {
+    stop = startConsent(markup, fakeConsent('granted'))
+
+    expect(observers).toEqual([])
+  })
+
+  it.each([
+    ['__ph_opt_in_out_phc_test', false],
+    ['theme', true],
+  ] as const)('follows a choice made in another tab (storage key %j: still shown %j)', (key, shown) => {
+    const consent = fakeConsent('pending')
+    stop = startConsent(markup, consent)
+
+    consent.apply('accept')
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+
+    expect(root.hasAttribute('data-consent-pending')).toBe(shown)
+  })
+
+  it('shows again when another tab clears the choice', () => {
+    const consent = fakeConsent('granted')
+    stop = startConsent(markup, consent)
+    const reset = fakeConsent('pending')
+
+    consent.status = reset.status
+    window.dispatchEvent(new StorageEvent('storage', { key: null }))
+
+    expect(root.hasAttribute('data-consent-pending')).toBe(true)
+    expect(observers).toHaveLength(1)
   })
 
   it('applies the choice of a button whose label is a child element', () => {
@@ -197,14 +289,17 @@ describe('the cookie settings', () => {
   })
 })
 
-it('undoes the marks and the listeners when it stops', () => {
+it('undoes the marks, the room and the listeners when it stops', () => {
   const consent = fakeConsent('pending')
   startConsent(markup, consent)()
 
   click('[data-consent-choice="accept"]')
   closeWith('accept')
+  window.dispatchEvent(new StorageEvent('storage', { key: null }))
 
   expect(root.hasAttribute('data-analytics')).toBe(false)
   expect(root.hasAttribute('data-consent-pending')).toBe(false)
+  expect(root.style.getPropertyValue('--consent-bar-height')).toBe('')
+  expect(observers[0]?.disconnected).toBe(true)
   expect(consent.applied).toEqual([])
 })

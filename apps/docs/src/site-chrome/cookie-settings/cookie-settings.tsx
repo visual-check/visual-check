@@ -1,4 +1,5 @@
 import { Button } from '@visual-check/design-system/button'
+import { cn } from '@visual-check/design-system/class-names'
 import {
   Dialog,
   DialogBody,
@@ -82,25 +83,24 @@ export function CookieSettings() {
 
 /**
  * The "Cookie settings" button's props.
- * @public
  */
-export interface CookieSettingsButtonProps {
+interface CookieSettingsButtonProps {
   /**
-   * The button's look, such as the footer's links'.
+   * The button's look, such as the footer's links'. Fumadocs' sidebar styles its own by where it sits.
    */
-  className: string
+  className?: string
 }
 
 /**
- * A button that opens the cookie settings, wired by the consent island through `cookieSettingsOpener`. Where it sits
- * hides it until the island says PostHog runs, as the footer does: without PostHog there's nothing to set.
+ * A button that opens the cookie settings, wired by the consent island through `cookieSettingsOpener`. It hides itself
+ * until the island marks `<html data-analytics>`: without PostHog there's nothing to set.
  * @public
  */
 export function CookieSettingsButton({ className }: CookieSettingsButtonProps) {
   return (
     <button
       type="button"
-      className={className}
+      className={cn('not-in-data-analytics:hidden', className)}
       aria-haspopup="dialog"
       aria-controls={cookieSettingsId}
       data-cookie-settings-opener=""

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analyticsSwitchOn, choiceOnClose, showsConsentBar } from './consent-choice'
+import { analyticsSwitchOn, choiceOnClose, isConsentStorageKey, showsConsentBar } from './consent-choice'
 
 describe('showsConsentBar', () => {
   it('shows the bar while the visitor has not chosen', () => {
@@ -35,5 +35,15 @@ describe('choiceOnClose', () => {
   it.each([['cancel'], [''], ['anything else']])('changes nothing for %j', (returnValue) => {
     expect(choiceOnClose(returnValue, true)).toBeNull()
     expect(choiceOnClose(returnValue, false)).toBeNull()
+  })
+})
+
+describe('isConsentStorageKey', () => {
+  it.each([['__ph_opt_in_out_phc_test'], [null]])('re-reads the choice for %j', (key) => {
+    expect(isConsentStorageKey(key)).toBe(true)
+  })
+
+  it.each([['ph_phc_test_posthog'], ['theme'], ['vc-package-manager']])('ignores %j', (key) => {
+    expect(isConsentStorageKey(key)).toBe(false)
   })
 })

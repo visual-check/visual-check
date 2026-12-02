@@ -3,12 +3,12 @@ import {
   type ConsentChoice,
   type ConsentStatus,
   choiceOnClose,
+  isConsentStorageKey,
   showsConsentBar,
 } from '@/analytics/consent/consent-choice'
 
 /**
  * Where the wiring finds the server's markup.
- * @public
  */
 export interface ConsentMarkup {
   /**
@@ -31,7 +31,6 @@ export interface ConsentMarkup {
 
 /**
  * The visitor's consent, as PostHog keeps it.
- * @public
  */
 export interface Consent {
   /**
@@ -96,16 +95,58 @@ function isOpener(target: EventTarget | null, opener: string): boolean {
 }
 
 /**
+ * The custom property on `<html>` that holds the bar's height while it shows. The app's site.css pads the page's
+ * bottom by it, so the bar never covers the end of the page.
+ */
+const barHeightProperty = '--consent-bar-height'
+
+/**
+ * Keeps `--consent-bar-height` on `<html>` at the bar's height, as it changes with the window's width, and returns
+ * what stops and removes it.
+ */
+function reserveRoom(bar: HTMLElement): () => void {
+  const root = document.documentElement
+  const observer = new ResizeObserver(() => {
+    root.style.setProperty(barHeightProperty, `${bar.offsetHeight}px`)
+  })
+
+  observer.observe(bar)
+
+  return () => {
+    observer.disconnect()
+    root.style.removeProperty(barHeightProperty)
+  }
+}
+
+/**
+ * Moves the focus to the page's main content without scrolling, as after a press on the bar's button that has just
+ * hidden. `#main` takes `tabindex="-1"` first unless it has a tabindex, as the skip link's target, a `<main>` or an
+ * `<article>`, isn't focusable otherwise.
+ */
+function focusMain() {
+  const main = document.getElementById('main')
+
+  if (main === null) {
+    return
+  }
+
+  if (!main.hasAttribute('tabindex')) {
+    main.setAttribute('tabindex', '-1')
+  }
+
+  main.focus({ preventScroll: true })
+}
+
+/**
  * Wires up the consent bar and the cookie settings over the server's markup, and returns what undoes it. Only when
  * PostHog runs, it marks `<html>` with `data-analytics`, which shows the buttons that open the cookie settings, and
- * with `data-consent-pending` while the visitor hasn't chosen, which shows the bar.
+ * with `data-consent-pending` while the visitor hasn't chosen, which shows the bar. While the bar shows, it keeps the
+ * bar's height in `--consent-bar-height` on `<html>`. A choice made in another tab hides the bar here too.
  *
- * A press on the bar's Accept or Decline applies the choice and hides the bar; the focus leaves the hidden button, so
- * the next Tab goes on from the bar's place. An opener empties the dialog's `returnValue`, since Escape leaves the last
- * one, and sets its switch back to the saved choice, since a closed form keeps what the visitor changed, before
- * `showModal()`. Once the dialog closes, its `returnValue` and switch say what to apply, if anything, and any choice
- * hides the bar.
- * @public
+ * A press on the bar's Accept or Decline applies the choice, hides the bar and moves the focus to `#main`. An opener
+ * empties the dialog's `returnValue`, since Escape leaves the last one, and sets its switch back to the saved choice,
+ * since a closed form keeps what the visitor changed, before `showModal()`. Once the dialog closes, its `returnValue`
+ * and switch say what to apply, if anything, and any choice hides the bar. The dialog returns the focus to its opener.
  */
 export function startConsent(markup: ConsentMarkup, consent: Consent): () => void {
   const root = document.documentElement
@@ -117,15 +158,22 @@ export function startConsent(markup: ConsentMarkup, consent: Consent): () => voi
   }
 
   const { bar, dialog, analyticsSwitch } = parts
+  let releaseRoom: (() => void) | null = null
+
+  function setPending(pending: boolean) {
+    root.toggleAttribute('data-consent-pending', pending)
+
+    if (pending && releaseRoom === null) {
+      releaseRoom = reserveRoom(bar)
+    } else if (!pending && releaseRoom !== null) {
+      releaseRoom()
+      releaseRoom = null
+    }
+  }
 
   function choose(choice: ConsentChoice) {
     consent.apply(choice)
-
-    if (bar.contains(document.activeElement) && document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur()
-    }
-
-    root.removeAttribute('data-consent-pending')
+    setPending(false)
   }
 
   function onBarClick(event: MouseEvent) {
@@ -133,6 +181,7 @@ export function startConsent(markup: ConsentMarkup, consent: Consent): () => voi
 
     if (choice !== null) {
       choose(choice)
+      focusMain()
     }
   }
 
@@ -158,17 +207,25 @@ export function startConsent(markup: ConsentMarkup, consent: Consent): () => voi
     }
   }
 
+  function onStorage(event: StorageEvent) {
+    if (isConsentStorageKey(event.key)) {
+      setPending(showsConsentBar(consent.status()))
+    }
+  }
+
   root.toggleAttribute('data-analytics', true)
-  root.toggleAttribute('data-consent-pending', showsConsentBar(status))
+  setPending(showsConsentBar(status))
   bar.addEventListener('click', onBarClick)
   document.addEventListener('click', onDocumentClick)
   dialog.addEventListener('close', onDialogClose)
+  window.addEventListener('storage', onStorage)
 
   return () => {
     bar.removeEventListener('click', onBarClick)
     document.removeEventListener('click', onDocumentClick)
     dialog.removeEventListener('close', onDialogClose)
+    window.removeEventListener('storage', onStorage)
+    setPending(false)
     root.removeAttribute('data-analytics')
-    root.removeAttribute('data-consent-pending')
   }
 }

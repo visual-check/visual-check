@@ -53,3 +53,17 @@ export function choiceOnClose(returnValue: string, analyticsOn: boolean): Consen
       return null
   }
 }
+
+/**
+ * The prefix of the local storage key in which PostHog keeps the visitor's choice, `__ph_opt_in_out_<project key>`.
+ */
+const consentKeyPrefix = '__ph_opt_in_out_'
+
+/**
+ * Whether a `storage` event's key may have changed the visitor's choice: PostHog's choice key, or `null`, which says
+ * another tab cleared the storage.
+ * @public
+ */
+export function isConsentStorageKey(key: string | null): boolean {
+  return key === null || key.startsWith(consentKeyPrefix)
+}

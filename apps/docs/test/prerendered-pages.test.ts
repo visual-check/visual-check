@@ -364,6 +364,22 @@ describe.each(pages)('the prerendered $path page', (page) => {
     expect(tags(html, 'html')[0]?.lang).toBe('en-GB')
   })
 
+  // The consent island shows the bar and the "Cookie settings" buttons only once PostHog runs, through <html>'s marks.
+  it('has the consent bar and the cookie settings hidden until PostHog runs', () => {
+    const root = tags(html, 'html')[0] ?? {}
+    const bars = tags(html, 'section').filter((section) => section.id === 'consent-bar')
+    const openers = tags(html, 'button').filter((button) => 'data-cookie-settings-opener' in button)
+
+    expect(root).not.toHaveProperty('data-analytics')
+    expect(root).not.toHaveProperty('data-consent-pending')
+    expect(bars).toHaveLength(1)
+    expect(bars[0]?.class?.split(' ')).toContain('not-in-data-consent-pending:hidden')
+    expect(openers.every((button) => button.class?.split(' ').includes('not-in-data-analytics:hidden'))).toBe(true)
+    expect(tags(html, 'dialog').filter((dialog) => dialog.id === 'cookie-settings')).toEqual([
+      expect.not.objectContaining({ open: expect.anything() }),
+    ])
+  })
+
   it('has one h1', () => {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
   })

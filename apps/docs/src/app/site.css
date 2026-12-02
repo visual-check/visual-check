@@ -20,6 +20,27 @@
 }
 
 /*
+ * The consent bar (src/site-chrome/consent-bar/) sits over the bottom of the page while it shows. Its island keeps the
+ * bar's height in --consent-bar-height on <html>, so the page ends above the bar and a focused element scrolls clear of
+ * it. Gone once the visitor chooses.
+ */
+html[data-consent-pending] {
+  scroll-padding-bottom: var(--consent-bar-height, 0);
+
+  & body {
+    padding-bottom: var(--consent-bar-height, 0);
+  }
+}
+
+/*
+ * After a choice in the consent bar, the focus moves to the page's main content, which takes tabindex="-1" for it. It
+ * is the page itself, not a control, so it shows no focus ring.
+ */
+#main[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/*
  * Demo scenes (src/landing/scenes/). A stage is server-rendered in its end state. Unless the reader asked for reduced
  * motion, the head script sets data-motion="play" on <html>, and a stage's content stays hidden in place until its
  * scene claims the stage, in its start state or, when it won't play, its end state. Without JavaScript, or when the

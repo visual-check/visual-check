@@ -17,7 +17,8 @@ const consentBarId = 'consent-bar'
  * The site's consent bar: the design system's `ConsentBar`, as prototype A, asking whether PostHog may count the
  * visit, with Decline and Accept. It comes first in the focus order after the skip link. It is in every page's HTML
  * but hidden; `ConsentIsland` shows it, through `<html data-consent-pending>`, only while PostHog runs and the visitor
- * hasn't chosen. The island also wires up the cookie settings dialog and its openers.
+ * hasn't chosen, and while it shows, the page's bottom is padded by its height (the app's site.css), so it never
+ * covers the end of the page. The island also wires up the cookie settings dialog and its openers.
  * @public
  */
 export function ConsentBar() {
