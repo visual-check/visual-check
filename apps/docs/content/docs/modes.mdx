@@ -1,9 +1,13 @@
 ---
 title: Modes
-description: Declare modes once per Storybook, pick them for each story, switch from a tool that captures a list of widths, and capture phone modes at scale 2.
+description: Capture a story again on a phone's screen or in a dark theme. Declare modes once per Storybook, then list the modes each story is captured in.
 ---
 
-A mode is a named set of Storybook globals and a viewport, such as a dark theme or a phone's screen. You declare a Storybook's modes once, and each story lists the modes it's captured in. Every story also has its default capture, which has no mode. Each mode a story lists adds one snapshot, with its own baseline, so a story that lists two modes has three snapshots.
+With modes, one story shows how its component looks on a phone and on a desktop, or in your light and dark themes, and a check catches a change in any of them.
+
+A mode is a named set of Storybook globals and a viewport. Each mode that a story lists adds one snapshot of the story, taken with that mode's viewport and globals, and the snapshot has its own baseline.
+
+A mode you declare captures nothing until a `modes` list names it. Every story also keeps its default capture, which has no mode, so a story that lists two modes has three snapshots.
 
 ## Declare modes
 
@@ -22,43 +26,21 @@ export const visualCheck = defineVisualCheck({
 
 The `dark` mode sets the global `theme` to `'dark'`, so a Storybook whose theme switch reads `theme` renders the story in its dark theme. The `mobile` mode sets the size and device of a phone's screen, as [Viewport](#viewport) explains.
 
+Then list the modes where you want them. This `preview` captures every story in the Storybook in both modes:
+
+```ts title=".storybook/preview.ts"
+import { visualCheck } from './visual-check'
+
+export default {
+  parameters: { ...visualCheck({ modes: ['dark', 'mobile'] }) },
+}
+```
+
+With only this `preview`, each story has three snapshots: its default capture at the config's viewport in your Storybook's usual theme, one in the `dark` mode and one in the `mobile` mode. The `Default` story in `Components/Card` gets the baselines `components-card--default.png`, `components-card--default.dark.png` and `components-card--default.mobile.png`.
+
 A mode sets `globals`, a `viewport`, or both, and nothing else. Tolerance, masks, `element` and args stay as the story sets them. [`timezone`, `locale` and `colorScheme`](/docs/config#timezone-locale-and-colorscheme) come from the config and are the same for every story.
 
 visual-check doesn't combine modes for you. To capture a story in the dark theme on a phone, declare a mode that sets both, such as `dark-mobile`.
-
-### Mode names
-
-- A mode's name can contain only lowercase letters, digits and hyphens.
-- `chromium`, `webkit` and `firefox` are reserved for browser names, so no mode can use them.
-- Two Storybooks can each declare a mode of the same name, with different settings.
-
-`visualCheck(...)` accepts only the names its file declares, so your editor and the type check catch a misspelt mode. The type check can't see a name in a `preview.js` file, or any name when you build the declaration in code from a list. When a story lists a mode the file doesn't declare, the run stops with a [run error](/docs/getting-started#check-the-stories) before it captures anything. The message names the story and the mode.
-
-To type the globals your modes set, pass them to `defineVisualCheck` as a type argument and call the function it returns:
-
-```ts title=".storybook/visual-check.ts"
-import { defineVisualCheck } from '@visual-check/storybook'
-
-interface Globals {
-  theme: 'light' | 'dark'
-}
-
-export const visualCheck = defineVisualCheck<Globals>()({
-  modes: {
-    dark: { globals: { theme: 'dark' } },
-  },
-})
-```
-
-### Rules for a mode's globals
-
-A mode's globals go into the story's URL, and Storybook drops a global from the URL when it can't read it back. So before it captures anything, visual-check checks each global that a listed mode sets:
-
-- Your Storybook must declare the global. On Storybook 9.1 and 10, that means a key in `initialGlobals` or `globalTypes` in `preview`. On Storybook 11, it means a key in `initialGlobals`.
-- The global's name, and a string value, may hold only letters, digits, spaces, `_` and `-`. The name can't be empty. A number value must be written in plain decimal digits, such as `1.5` or `-2`. `true` and `false` work as they are.
-- The story and its stories file mustn't pin the same global in their own `globals`. The pinned value would win, and the mode's snapshot would look the same as the default capture.
-
-When a global breaks one of these rules, the run stops in the same way, and the message names the story and the global.
 
 ## Pick modes
 
@@ -68,26 +50,14 @@ When a global breaks one of these rules, the run stops in the same way, and the 
 - in a stories file's default export, the stories in that file;
 - on a story, that story.
 
-The most specific list wins, and it replaces the others rather than adding to them.
-
-This `preview` captures every story in the `dark` mode as well:
-
-```ts title=".storybook/preview.ts"
-import { visualCheck } from './visual-check'
-
-export default {
-  parameters: { ...visualCheck({ modes: ['dark'] }) },
-}
-```
-
-This stories file lists both modes for its stories, and `modes: []` on `Link` leaves it with its default capture only:
+The most specific list wins, and it replaces the others rather than adding to them. This stories file lists only `dark` for its stories, and `modes: []` on `Link` leaves it with its default capture only:
 
 ```ts title="src/button.stories.ts"
 import { visualCheck } from '../.storybook/visual-check'
 
 export default {
   title: 'Components/Button',
-  parameters: { ...visualCheck({ modes: ['dark', 'mobile'] }) },
+  parameters: { ...visualCheck({ modes: ['dark'] }) },
 }
 
 export const Primary = {}
@@ -97,18 +67,11 @@ export const Link = {
 }
 ```
 
-`Primary` is captured three times: in its default capture, in `dark` and in `mobile`. `Link` is captured once.
-
-Declaring a new mode doesn't capture anything in it yet. A story is captured in the mode once the list that applies to the story names it, so add the mode to each list where you want it.
+`Primary` is captured twice: in its default capture and in `dark`. `Link` is captured once. Neither is captured in `mobile`, even with the `preview` above, because the file's list replaces the one in `preview`.
 
 ## The default capture
 
-Every story has a default capture, which has no mode. The default capture is taken at the story's own viewport. Each mode adds a snapshot beside it, so adding or removing a mode never renames another baseline. A baseline's file is named after the story's ID, and a mode's baseline adds the mode's name before `.png`:
-
-- `components-button--primary.png` is the baseline of the default capture of the `Primary` story in `Components/Button`;
-- `components-button--primary.dark.png` is the baseline of its snapshot in the `dark` mode.
-
-A very long name is shortened and ends with a hash.
+Every story has a default capture, which has no mode. The default capture is taken at the story's own viewport. Each mode adds a snapshot beside it, so adding or removing a mode never renames another baseline, as [Baseline names](#baseline-names) explains.
 
 A story that exists to show its modes, such as a gallery of themes, doesn't need a default capture. `visualCheck({ defaultCapture: false })` captures only the modes the story lists. You can set it in `preview`, a stories file or a story, and the most specific level wins. The modes' baselines keep their names, and each mode's viewport still merges over the story's `viewport`.
 
@@ -179,3 +142,50 @@ export const Default = {}
 ```
 
 You can also build the modes in code from a list of widths, but then [their names aren't type-checked](#mode-names).
+
+## Reference
+
+### Mode names
+
+- A mode's name can contain only lowercase letters, digits and hyphens.
+- `chromium`, `webkit` and `firefox` are reserved for browser names, so no mode can use them.
+- Two Storybooks can each declare a mode of the same name, with different settings.
+
+`visualCheck(...)` accepts only the names its file declares, so your editor and the type check catch a misspelt mode. The type check can't see a name in a `preview.js` file, or any name when you build the declaration in code from a list. When a story lists a mode the file doesn't declare, the run stops with a [run error](/docs/getting-started#check-the-stories) before it captures anything. The message names the story and the mode.
+
+### Type the globals
+
+To type the globals your modes set, pass them to `defineVisualCheck` as a type argument and call the function it returns:
+
+```ts title=".storybook/visual-check.ts"
+import { defineVisualCheck } from '@visual-check/storybook'
+
+interface Globals {
+  theme: 'light' | 'dark'
+}
+
+export const visualCheck = defineVisualCheck<Globals>()({
+  modes: {
+    dark: { globals: { theme: 'dark' } },
+  },
+})
+```
+
+### Rules for a mode's globals
+
+A mode's globals go into the story's URL, and Storybook drops a global from the URL when it can't read it back. So before it captures anything, visual-check checks each global that a listed mode sets:
+
+- Your Storybook must declare the global. On Storybook 9.1 and 10, that means a key in `initialGlobals` or `globalTypes` in `preview`. On Storybook 11, it means a key in `initialGlobals`.
+- The global's name, and a string value, may hold only letters, digits, spaces, `_` and `-`. The name can't be empty. A number value must be written in plain decimal digits, such as `1.5` or `-2`. `true` and `false` work as they are.
+- The story and its stories file mustn't pin the same global in their own `globals`. The pinned value would win, and the mode's snapshot would look the same as the default capture.
+
+When a global breaks one of these rules, the run stops with a run error before it captures anything, and the message names the story and the global.
+
+### Baseline names
+
+A baseline's file is named after the story's ID, and a mode's baseline adds the mode's name before `.png`:
+
+- `components-button--primary.png` is the baseline of the default capture of the `Primary` story in `Components/Button`;
+- `components-button--primary.dark.png` is the baseline of its snapshot in the `dark` mode.
+
+A very long name is shortened and ends with a hash.

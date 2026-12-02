@@ -12,34 +12,25 @@ You need Node.js 22.17 or later and Storybook 9.1, 10 or 11{/* link: the Support
 
 ## Set up
 
-```bash
+```npm
 npx @visual-check/cli init
 ```
 
-This page shows npm's commands, and other package managers have their own form of each. With pnpm, Yarn 2 or later, or Bun, run `pnpm dlx`, `yarn dlx` or `bunx` in place of `npx`. On Yarn 1, use `npx`. `init` still installs with Yarn, because it reads the package manager from your project.
+Each command block on this page has a tab for npm, pnpm, Yarn and Bun. On Yarn 1, which has no `yarn dlx`, run `init` with `npx`. Whichever command starts it, `init` installs with the package manager your project uses.
 
-`init` finds the Storybooks in your workspace and asks:
+`init` finds the Storybooks in your workspace and asks which ones to set up, then a few questions about the setup. Every question has a default.
 
-- which Storybooks to set up;
-- each Storybook's name and URL;
-- the command that starts a Storybook, when it can't find one in your scripts;
-- the names of the two scripts;
-- whether to install the agent skill;
-- whether to add the Storybook addon to the Storybooks on version 10.
+<Callout type="info">
+Add `--yes` to the command to take every default without being asked. A run with no terminal to answer in, such as a script, needs it.
+</Callout>
 
-`init --yes` takes every default without asking.
+`init` then sets up your project for its first run:
 
-`init` then:
+- It writes [`visual-check.config.ts`](/docs/config) at the root of your workspace, and a `visual-check.ts` in each Storybook's config folder, where you declare its [modes](/docs/modes).
+- It adds a `.visual-check` folder beside each Storybook, where its baselines go.
+- It installs visual-check's packages and adds two scripts, `visual:update` and `visual:check`.
 
-- writes [`visual-check.config.ts`](/docs/config) at the root of your workspace, holding only the settings that differ from the defaults;
-- writes a `visual-check.ts` in each Storybook's config folder, where you declare its modes and set options for every story;
-- adds a `.gitignore` to the `.visual-check` folder beside each Storybook, and to the one at the root that holds the report, so git tracks only the baselines and the `.gitignore` itself;
-- installs `@visual-check/cli` and `@visual-check/chromium` at the root, and `@visual-check/storybook` in each Storybook's package, with the addon if you chose it, all at exact versions;
-- adds the `visual:update` and `visual:check` scripts at the root, which run `visual-check update` and `visual-check test`.
-
-Each Storybook's package that your package manager's workspace list names also gets scripts of the same names, with `--storybook`, so they check only that package's Storybook. A package with several Storybooks gets one pair per Storybook instead, named `visual:check:<name>` and `visual:update:<name>`. A package that only Rush, Nx or Lerna lists gets none.
-
-`init` never edits your Storybook's `preview` file. It changes your Storybook's `main` file only when it adds the addon, through `storybook add`. When it's done, it prints the next steps, which are the steps below.
+`init` never edits your Storybook's `preview` file. When it's done, it prints the next steps, which are the steps below. [What `init` sets up](/docs/config#what-init-sets-up) lists every question, file and script.
 
 </Step>
 <Step>
@@ -53,7 +44,7 @@ Start Storybook with its usual command and keep it running. The `visual-check` c
 
 ## Write the first baselines
 
-```bash
+```npm
 npm run visual:update
 ```
 
@@ -66,7 +57,7 @@ This captures every story and saves each image as a baseline, a PNG file in the 
 
 ## Check the stories
 
-```bash
+```npm
 npm run visual:check
 ```
 
@@ -77,7 +68,11 @@ This captures the stories again and compares each snapshot with its baseline. It
 - 1 also for a real network request to a host that `silenceHosts` doesn't match, when [`realRequests`](/docs/config#page-errors-and-real-network-requests) is `'fail'`;
 - 2 on a run error, which means visual-check itself, the config or the environment failed and the run stopped before it had results.
 
-On your machine, `visual:check` checks the stories your changes can affect, and in CI it checks every story. Right after `init`, the new config counts as a change, so the first run checks every story. To check every story at any time, run `npm run visual:check -- --all`.
+On your machine, `visual:check` checks the stories your changes can affect, and in CI it checks every story. Right after `init`, the new config counts as a change, so the first run checks every story. To check every story at any time, add `--all`:
+
+```npm
+npm run visual:check -- --all
+```
 
 </Step>
 <Step>
@@ -116,7 +111,7 @@ export const Today = {
 }
 ```
 
-After a fix, run `npm run visual:update` again to write the story's new baseline. `update` can also report a story as broken, with the reason `unstable` or `changed-after-capture`, when it doesn't render the same way twice. The same fixes apply{/* link: the Stories that break page (#104) */}.
+After a fix, run the `visual:update` script again to write the story's new baseline. `update` can also report a story as broken, with the reason `unstable` or `changed-after-capture`, when it doesn't render the same way twice. The same fixes apply{/* link: the Stories that break page (#104) */}.
 
 A first check can also fail on a page error, such as a `console.error` or an uncaught exception, even when every snapshot matches its baseline. `update` lists the error but still writes the baseline and doesn't fail on it, so the check is the first run that fails. Fix the error. If the story raises it on purpose, add a string or regular expression that matches its message to `expectedPageErrors` in the story's `visualCheck(...)` options.
 

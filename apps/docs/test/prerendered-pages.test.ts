@@ -91,7 +91,7 @@ const pages: PageExpectation[] = [
     file: 'docs/modes.html',
     title: `Modes · ${siteName}`,
     description:
-      'Declare modes once per Storybook, pick them for each story, switch from a tool that captures a list of widths, and capture phone modes at scale 2.',
+      "Capture a story again on a phone's screen or in a dark theme. Declare modes once per Storybook, then list the modes each story is captured in.",
     canonical: `${siteUrl}/docs/modes`,
     indexed: true,
     jsonLdTypes: [],
@@ -102,7 +102,7 @@ const pages: PageExpectation[] = [
     file: 'docs/full-page-and-element.html',
     title: `Full page and element · ${siteName}`,
     description:
-      'What a full-page capture and an element capture include, how the viewport grows to the page, and what happens to dialogs and other portaled content.',
+      "When to capture a story's full page or one element, what each includes, how the viewport grows to the page, and what happens to portaled content.",
     canonical: `${siteUrl}/docs/full-page-and-element`,
     indexed: true,
     jsonLdTypes: [],

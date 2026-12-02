@@ -1,9 +1,26 @@
 ---
 title: Full page and element
-description: What a full-page capture and an element capture include, how the viewport grows to the page, and what happens to dialogs and other portaled content.
+description: When to capture a story's full page or one element, what each includes, how the viewport grows to the page, and what happens to portaled content.
 ---
 
-Every snapshot shows the full page, unless the story sets `element` to capture one element instead. `element` and the other options on this page are per-story options. You set them with the `visualCheck(...)` helper in `preview`, in a stories file's default export or on a story, and the most specific level wins. The config has no `element` key.
+A snapshot shows either the story's full page or one element on it. The full page is the default.
+
+The full page suits stories of whole screens and layouts, such as a sign-up page or a dashboard. Its snapshot shows everything on the page, however long it is, so a change anywhere on it shows up. A page story needs no option for it.
+
+An element suits a story of one component, such as a card or a button, when you want the snapshot to show only the component. Storybook's padding and the empty canvas around the component are left out, so the snapshot is as big as the component. Set `element` to a CSS selector for it:
+
+```ts title="src/button.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Components/Button',
+  parameters: { ...visualCheck({ element: 'button' }) },
+}
+
+export const Primary = {}
+```
+
+Every story in this file is captured as the first `button` on its page, with nothing around it. [An element](#an-element) shows how to return one story to the full page. `element` and the other options on this page are per-story options. You set them with the `visualCheck(...)` helper in `preview`, in a stories file's default export or on a story, and the most specific level wins. The config has no `element` key.
 
 ## Full page
 
@@ -38,7 +55,7 @@ export const Hero = {
 
 ## An element
 
-`element` takes a CSS selector, and visual-check captures the border box (the element with its border, without its margin) of the first element that matches it. The box is rounded out to whole CSS pixels and cut at the page's edge. `element: null` returns a story to the full page.
+`element` takes a CSS selector, and visual-check captures the border box (the element with its border, without its margin) of the first element that matches it. The box is rounded out to whole CSS pixels and cut at the page's edge.
 
 The selector is matched in the top document only. visual-check doesn't search shadow roots or frames. {/* taste-skill-ignore: shadow roots of the DOM, not a box shadow */}
 
@@ -49,7 +66,7 @@ A story whose element can't be captured is broken:
 
 The viewport never grows for an element, so `growViewport` does nothing when `element` is set.
 
-This stories file captures its card in every story, and `InPage` returns to the full page:
+`element: null` on a story returns it to the full page. This stories file captures its card in every story except `InPage`:
 
 ```ts title="src/card.stories.ts"
 import { visualCheck } from '../.storybook/visual-check'

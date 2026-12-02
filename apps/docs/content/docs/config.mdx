@@ -161,12 +161,17 @@ import { defineConfig } from '@visual-check/cli'
 
 export default defineConfig({
   storybooks: { web: { url: 'http://127.0.0.1:6006' } },
-  workers: { local: 'auto', ci: 2 },
+  // For a CI machine where 8 workers timed fastest.
+  workers: { local: 'auto', ci: 8 },
   readyTimeout: { local: 10_000, ci: 20_000 },
 })
 ```
 
 You can leave one side out. `workers` and `readyTimeout` then take their default on that side. A `url` has no default, so a run on the missing side stops and says which URL to set.
+
+`workers` is `'auto'` on both sides by default, so a CI run sizes its pool from the machine it runs on, as [Speed](#speed) explains. On GitHub's standard runner for a private repository, which has 2 CPUs and 7 GB of memory, that gives 2 workers. On the runner for a public repository, with 4 CPUs and 16 GB, it gives 4.
+
+`'auto'` is a safe starting point. On a larger CI machine, time the check with a few values of `--workers`, such as `npm run visual:check -- --workers 6`, and write the fastest on the `ci` side. More workers than the machine has CPUs makes a run slower.
 
 ## Options for one Storybook
 
@@ -195,6 +200,32 @@ To check a Storybook that sits behind a login, serve it where visual-check runs,
 ## Imports and tsconfig `paths`
 
 visual-check loads the config with [jiti](https://github.com/unjs/jiti), which doesn't resolve tsconfig `paths` or any other alias. In the config, and in every file it imports, import other files by a relative path or a package name. The `JITI_*` environment variables don't change this.
+
+## What `init` sets up
+
+`init` finds the Storybooks in your workspace and asks:
+
+- which package manager your project uses, only when `rush.json`, the `packageManager` or `devEngines` field in `package.json` and the lockfile don't say, with npm as the default;
+- which Storybooks to set up;
+- each Storybook's name and URL;
+- the command that starts a Storybook, when it can't find one in your scripts;
+- the names of the two scripts;
+- whether to install the agent skill;
+- whether to add the Storybook addon to the Storybooks on version 10.
+
+`init --yes` takes every default without asking. Then `init`:
+
+- writes `visual-check.config.ts` at the root of your workspace, holding only the settings that differ from the defaults;
+- writes a `visual-check.ts` in each Storybook's config folder, where you declare its modes and set options for every story;
+- adds a `.gitignore` to the `.visual-check` folder beside each Storybook, and to the one at the root that holds the report, so git tracks only the baselines and the `.gitignore` itself;
+- installs `@visual-check/cli` and `@visual-check/chromium` at the root, and `@visual-check/storybook` in each Storybook's package, with the addon if you chose it, all at exact versions;
+- adds the `visual:update` and `visual:check` scripts at the root, which run `visual-check update` and `visual-check test`;
+- runs `storybook add` for the addon in each Storybook's package, when you chose the addon;
+- installs the agent skill in `.agents/skills/visual-check/`, when you chose it, and links `.claude/skills/visual-check` to it, or copies it there on Windows.
+
+Each Storybook's package that your package manager's workspace list names also gets scripts of the same names, with `--storybook`, so they check only that package's Storybook. A package with several Storybooks gets one pair per Storybook instead, named `visual:check:<name>` and `visual:update:<name>`. A package that only Rush, Nx or Lerna lists gets none.
+
+`init` never edits your Storybook's `preview` file. It changes your Storybook's `main` file only when it adds the addon, through `storybook add`.
 
 ## `init` in a Rush workspace
 
