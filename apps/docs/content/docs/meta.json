@@ -9,6 +9,7 @@
     "grid-stories",
     "animations",
     "wait-hook",
-    "remote-content"
+    "remote-content",
+    "flaky-snapshots"
   ]
 }

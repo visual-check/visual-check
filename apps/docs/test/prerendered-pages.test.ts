@@ -163,6 +163,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/flaky-snapshots',
+    file: 'docs/flaky-snapshots.html',
+    title: `Flaky snapshots · ${siteName}`,
+    description:
+      'What makes a snapshot flaky, where visual-check lists flaky snapshots, and how the retries setting works.',
+    canonical: `${siteUrl}/docs/flaky-snapshots`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,
