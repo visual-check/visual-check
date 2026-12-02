@@ -1,0 +1,88 @@
+---
+title: Browser
+description: Which Chromium build visual-check renders with, how to take a browser bump, how to build a custom image, and how to run the browser without Docker.
+---
+
+visual-check renders every snapshot with one exact Chromium build: the headless shell from Google's [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/), on its Stable channel.
+
+The package `@visual-check/chromium` names that build. `init` installs it at an exact version, so your project decides when the browser changes. By default the browser runs in the image `ghcr.io/visual-check/chromium` at the same version, pulled by digest. For example, version `157.0.0` holds Chromium `157.0.8103.78`.
+
+The package's major version is the Chromium major. A minor version can move pixels, because it brings a Chromium point release or a rebuilt image. A patch version never moves pixels.
+
+## Take a browser bump
+
+A new browser arrives as a pull request from Renovate or Dependabot that bumps `@visual-check/chromium`. Many snapshots may differ from their baselines at once. Check out the pull request, install your dependencies, then run `update`:
+
+```npm
+npm run visual:update
+```
+
+Look at what changed, then commit the new baselines to the same pull request. Keep the bump in a pull request of its own, so every baseline change in it comes from the new browser. Pushing to a bot's pull request changes how the bot treats it{/* link: /docs/baselines */}.
+
+For a new Chromium major, also update `@visual-check/cli`. Each CLI version accepts only the Chromium majors it was tested with, and the run stops when the browser package is outside that range:
+
+```text
+The browser package @visual-check/chromium 158.0.0 is outside this CLI's range ^157.0.0.
+```
+
+The message then says to upgrade `@visual-check/cli` to a version whose range includes the new major.
+
+Take these bumps when they come, because an old browser misses security fixes{/* link: /docs/security */}.
+
+## A custom image
+
+You need your own image when your stories use system fonts the default image lacks, or when every machine must pull from your own registry. It must be built `FROM` the browser package's image. Take the reference from `node_modules/@visual-check/chromium/chromium.json`, writing its `image.tag`, then `@`, then its `image.digest`:
+
+```dockerfile title="Dockerfile"
+FROM ghcr.io/visual-check/chromium:157.0.0@sha256:08815c78a05c2f5530c89dab7bde9c8012851b9368f8ef256dde5e88c8e8a7c5
+RUN apt-get update \
+  && apt-get install --yes --no-install-recommends fonts-noto-cjk \
+  && rm -rf /var/lib/apt/lists/*
+```
+
+Build it for your `platform`, push it to a registry that every machine and CI can pull from, and set `image` in the config:
+
+```sh
+docker build --platform linux/amd64 -t registry.example.com/visual-check-chromium:157.0.0-cjk .
+docker push registry.example.com/visual-check-chromium:157.0.0-cjk
+```
+
+```ts title="visual-check.config.ts"
+import { defineConfig } from '@visual-check/cli'
+
+export default defineConfig({
+  storybooks: { web: { url: 'http://127.0.0.1:6006' } },
+  image: 'registry.example.com/visual-check-chromium:157.0.0-cjk',
+})
+```
+
+New fonts change how stories look, so run `update` afterwards and commit the baselines. visual-check pulls the image only when the machine doesn't have it yet.
+
+After each browser bump, rebuild your image from the new reference. Until you do, the run stops, because the browser in your image isn't the one the browser package names. The message gives the reference to rebuild `FROM`.
+
+## Run the browser without Docker
+
+With `platform: 'host'`, the browser runs directly on the machine that runs visual-check. [Platforms and Docker](/docs/platforms-and-docker#two-ways-to-get-the-same-pixels-everywhere) explains when that suits. Each operating system uses its own fonts, so `host` baselines only match on the same operating system.
+
+On the first `update` or `test`, visual-check downloads the same build from Chrome for Testing and checks its SHA-256 against the browser package. A download that doesn't match stops the run. Chrome for Testing has builds for Linux on x64 and arm64, macOS on Intel and Apple Silicon, and Windows on x64. Windows on Arm has none.
+
+The download goes into `visual-check/chromium/<version>/` inside your user cache folder. That's `~/.cache` on Linux (or `$XDG_CACHE_HOME`), `~/Library/Caches` on macOS and `%LOCALAPPDATA%` on Windows. Set `VISUAL_CHECK_CACHE_DIR` to move the whole `visual-check` folder. Old versions are never deleted, so remove them by hand.
+
+Behind a firewall, two environment variables help:
+
+- `HTTPS_PROXY` sends the download through a proxy, and `NO_PROXY` lists hosts that skip it. The proxy must be an `http://` URL, and a `%` in its user name or password must be written as `%25`.
+- `VISUAL_CHECK_CHROMIUM_MIRROR` downloads from your own mirror of Chrome for Testing, at a base URL with the same folder layout. The SHA-256 is still checked.
+
+### Linux libraries and fonts
+
+visual-check never installs system packages. On Ubuntu 24.04, this installs the libraries the browser needs, plus a font package:
+
+```sh
+sudo apt-get install --no-install-recommends libglib2.0-0t64 libnss3 libnspr4 libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 libdbus-1-3 libx11-6 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 libxcb1 libxkbcommon0 libgbm1 libexpat1 libasound2t64 fonts-liberation
+```
+
+The package names are Ubuntu 24.04's, and other distributions name them differently. A machine with no fonts installed renders with whatever it has, which isn't an error.
+
+When a library is missing, the run stops with a message that starts "The browser can't start because" and names the library. It also prints an `ldd` command that lists every missing library at once.
+
+Chromium's sandbox on `host` depends on the operating system{/* link: /docs/security */}.

@@ -12,6 +12,7 @@
     "remote-content",
     "flaky-snapshots",
     "broken-stories",
+    "browser",
     "platforms-and-docker"
   ]
 }

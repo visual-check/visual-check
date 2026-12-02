@@ -21,7 +21,7 @@ Nothing records which platform wrote a baseline. After you change `platform`, ru
 
 `'linux/arm64'` avoids emulation on Apple Silicon. CI then has to run arm64 too, on an arm64 runner such as GitHub's `ubuntu-24.04-arm`. The [default tolerance](/docs/tolerance#the-defaults-and-the-measurements-behind-them) absorbs the small differences between arm64 and amd64, at the cost of catching slightly fewer small changes than exact parity would.
 
-`'host'` runs the browser directly on the machine{/* link: /docs/browser */}. Each operating system uses its own fonts, so `host` baselines only match on the same operating system. It suits a project with no CI, or one where no machine can run Docker. It's a choice for the whole project, and visual-check never falls back to it on its own.
+`'host'` runs the browser [directly on the machine](/docs/browser#run-the-browser-without-docker). Each operating system uses its own fonts, so `host` baselines only match on the same operating system. It suits a project with no CI, or one where no machine can run Docker. It's a choice for the whole project, and visual-check never falls back to it on its own.
 
 ## What visual-check needs from Docker
 

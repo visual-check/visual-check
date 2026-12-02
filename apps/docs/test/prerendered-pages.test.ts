@@ -184,6 +184,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/browser',
+    file: 'docs/browser.html',
+    title: `Browser · ${siteName}`,
+    description:
+      'Which Chromium build visual-check renders with, how to take a browser bump, how to build a custom image, and how to run the browser without Docker.',
+    canonical: `${siteUrl}/docs/browser`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/docs/platforms-and-docker',
     file: 'docs/platforms-and-docker.html',
     title: `Platforms and Docker · ${siteName}`,

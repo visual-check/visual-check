@@ -55,7 +55,7 @@ These keys set where the browser runs and what it emulates. `preview`, a stories
 | Key | Default | What it does |
 |---|---|---|
 | `platform` | `'linux/amd64'` | Where the browser runs. `'linux/amd64'` and `'linux/arm64'` run it in a Linux container. `'host'` runs it directly on the [machine that runs visual-check](/docs/platforms-and-docker). |
-| `image` | The image that matches `@visual-check/chromium` | The Docker image the browser runs in: `ghcr.io/visual-check/chromium` at the `@visual-check/chromium` version, pinned by digest. A custom image must be built `FROM` the default one{/* link: the Browser page (#105) */}. |
+| `image` | The image that matches `@visual-check/chromium` | The Docker image the browser runs in: `ghcr.io/visual-check/chromium` at the `@visual-check/chromium` version, pinned by digest. A custom image must be built [`FROM` the default one](/docs/browser#a-custom-image). |
 | `viewport` | 1280 × 720, scale 1, no touch | The default capture's viewport. In code: `{ width: 1280, height: 720, deviceScaleFactor: 1, touch: false }`. |
 | `timezone` | `'UTC'` | The time zone the browser uses, an IANA name. |
 | `locale` | `'en-US'` | The locale the browser uses, a BCP 47 tag. |
