@@ -55,6 +55,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'main',
   },
   {
+    path: '/privacy',
+    file: 'privacy.html',
+    title: `Privacy · ${siteName}`,
+    description:
+      'What PostHog records on this site before you choose, after you accept and after you decline, where it goes, and how to change your choice.',
+    canonical: `${siteUrl}/privacy`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'main',
+  },
+  {
     path: '/docs',
     file: 'docs.html',
     title: `Docs · ${siteName}`,
