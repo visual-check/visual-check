@@ -16,7 +16,11 @@
     "packages/design-system/visual-check.config.ts",
     "apps/docs/visual-check.config.ts"
   ],
-  "ignorePatterns": ["test-storybooks/storybook-10-react/static/**", "test-storybooks/setup/fixtures/**"],
+  "ignorePatterns": [
+    "docs/plans/**",
+    "test-storybooks/storybook-10-react/static/**",
+    "test-storybooks/setup/fixtures/**"
+  ],
   "workspaces": {
     "settings": {
       "test-storybooks/storybook-9-react": {
