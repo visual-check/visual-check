@@ -1,5 +1,6 @@
 import { Button } from '@visual-check/design-system/button'
 import type { Metadata } from 'next'
+import { NotFoundEvent } from '@/analytics/not-found-event/not-found-event'
 
 // It shows at any address that has no page, so it has no canonical address of its own.
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function NotFound() {
           <a href="/docs">Docs</a>
         </Button>
       </div>
+      <NotFoundEvent />
     </main>
   )
 }

@@ -57,6 +57,8 @@ The site is built only from the visual-check design system, the private package 
 - Every merge to main deploys production, so the live site can describe a change before it's released to npm. If a deploy breaks the site, redeploy the previous production deployment in Vercel.
 - Every PR gets a preview, never indexed (`src/site-metadata/indexing/indexing.ts`).
 - PostHog starts only in a build with `NEXT_PUBLIC_POSTHOG_KEY`, which Vercel sets on Production alone, so previews and local builds send nothing. Its options and the `/ingest` rewrite to PostHog's EU host are in `src/analytics/posthog-config/posthog-config.ts`.
+- The events the site sends besides PostHog's own are named and typed in one place, `src/analytics/events/events.ts`, and sent through `capture` beside it, which does nothing without PostHog. The privacy page lists what they record, so a new event or property changes that page too. A link to another site needs no event: PostHog's autocaptured click on it carries `$external_click_url`.
+- A copy is counted by `CopyEventsIsland` in the root layout: the design system's copy buttons dispatch `copiedEvent` once the clipboard has the text, and Fumadocs' copy button in a docs code block is counted on its press. Docs searches are counted by `SearchEvents`, the search dialog's footer, once the reader settles on one. The page-not-found page sends its own event.
 
 ## Motion
 

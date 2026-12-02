@@ -4,6 +4,7 @@ import { ThemeProvider } from '@visual-check/design-system/theme-provider'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { preload } from 'react-dom'
+import { CopyEventsIsland } from '@/analytics/copy-events/copy-events-island'
 import { motionScript } from '@/landing/scenes/runtime/motion-script'
 import { tabsScript } from '@/landing/tabs-island/tabs-script'
 import { ConsentBar } from '@/site-chrome/consent-bar/consent-bar'
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ConsentBar />
         <ThemeProvider>{children}</ThemeProvider>
         <CookieSettings />
+        <CopyEventsIsland />
       </body>
     </html>
   )

@@ -290,7 +290,13 @@
       },
       {
         "from": "docs/docs-source",
-        "allow": ["design-system/icons", "design-system/logo", "docs/site-chrome", "docs/site-metadata"]
+        "allow": [
+          "design-system/icons",
+          "design-system/logo",
+          "docs/analytics",
+          "docs/site-chrome",
+          "docs/site-metadata"
+        ]
       },
       {
         "from": "docs/landing/scenes",
@@ -334,7 +340,7 @@
         ]
       },
       { "from": "docs/site-metadata", "allow": [] },
-      { "from": "docs/analytics", "allow": [] }
+      { "from": "docs/analytics", "allow": ["design-system/copy-button", "design-system/package-manager"] }
     ],
     "coverage": {
       "requireAllFiles": true,

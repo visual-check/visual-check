@@ -19,7 +19,7 @@ const recorded = [
   'the pages you view, when you leave them and how far down you scrolled',
   'the links and buttons you click, with their text, and clicks that did nothing or that you repeated quickly',
   'what you search for in the docs, and the searches that found nothing',
-  'the commands you copy',
+  'the commands and code you copy',
   'the links you follow to other sites',
   'visits to the page-not-found page, with the page you came from',
   'your answers to "Was this page helpful?"',
