@@ -1,14 +1,14 @@
 'use client'
 
 import { useEffect } from 'react'
-import { captureAnswer } from '@/analytics/events/capture'
+import { captureAnswerEvenBeforeChoice } from '@/analytics/events/capture'
 import { pageFeedback } from '@/analytics/events/events'
 import { startPageFeedback } from './page-feedback-wiring'
 
 /**
  * The behaviour of "Was this page helpful?" (`startPageFeedback`), over the markup the server renders in the section
  * with the id `section`. It renders nothing. It sends each answer through PostHog, cookieless before the visitor
- * chooses (`captureAnswer`).
+ * chooses (`captureAnswerEvenBeforeChoice`).
  * @public
  */
 export function PageFeedbackIsland({ section }: { section: string }) {
@@ -20,7 +20,7 @@ export function PageFeedbackIsland({ section }: { section: string }) {
     }
 
     return startPageFeedback(element, (feedback) => {
-      captureAnswer(pageFeedback(feedback, location.pathname))
+      captureAnswerEvenBeforeChoice(pageFeedback(feedback, location.pathname))
     })
   }, [section])
 

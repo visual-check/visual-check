@@ -53,26 +53,29 @@ describe('posthogOptions', () => {
 })
 
 describe('cookielessOptions', () => {
-  it.each([[undefined], ['']])('starts nothing without a key (%j)', (key) => {
-    expect(cookielessOptions(key)).toBeNull()
-  })
-
-  it('sends through the site to the same project, cookieless, and keeps nothing in the browser', () => {
-    const config = cookielessOptions('phc_test')
-
-    expect(config?.key).toBe('phc_test')
-    expect(config?.options).toMatchObject({
+  it('sends through the site, cookieless, and keeps nothing in the browser', () => {
+    expect(cookielessOptions()).toMatchObject({
       api_host: '/ingest',
+      ui_host: 'https://eu.posthog.com',
+      defaults: '2026-08-30',
       cookieless_mode: 'always',
       persistence: 'memory',
+    })
+  })
+
+  it('turns off what the site does not use, as the main instance does', () => {
+    expect(cookielessOptions()).toMatchObject({
       advanced_disable_flags: true,
       disable_external_dependency_loading: true,
       disable_session_recording: true,
+      disable_surveys: true,
+      disable_product_tours: true,
+      disable_conversations: true,
     })
   })
 
   it('records nothing on its own and sends each event at once', () => {
-    expect(cookielessOptions('phc_test')?.options).toMatchObject({
+    expect(cookielessOptions()).toMatchObject({
       capture_pageview: false,
       capture_pageleave: false,
       autocapture: false,

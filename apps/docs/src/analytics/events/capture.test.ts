@@ -1,52 +1,41 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { capture, captureAnswerEvenBeforeChoice } from './capture'
 import type { SiteEvent } from './events'
 
 /**
- * Stand-ins for PostHog's main instance and the cookieless one `posthog.init(…, 'cookieless')` starts.
+ * A stand-in for PostHog's main instance, and the spy that stands in for the cookieless instance's sender.
  */
 const fake = vi.hoisted(() => {
-  const cookieless = { __loaded: true, capture: vi.fn() }
   const main = {
     __loaded: true,
     status: 'pending' as 'pending' | 'granted' | 'denied',
     capture: vi.fn(),
     get_explicit_consent_status: () => main.status,
-    init: vi.fn(() => cookieless),
   }
 
-  return { main, cookieless }
+  return { main, sendCookieless: vi.fn() }
 })
 
 vi.mock('posthog-js', () => ({ default: fake.main }))
+vi.mock('@/analytics/cookieless-answer/cookieless-answer', () => ({ sendCookieless: fake.sendCookieless }))
 
 const answer: SiteEvent = { name: 'page_helpful_answered', properties: { helpful: true, path: '/docs' } }
 
 beforeEach(() => {
-  vi.resetModules()
-  vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'phc_test')
   fake.main.__loaded = true
   fake.main.status = 'pending'
   fake.main.capture.mockClear()
-  fake.main.init.mockClear()
-  fake.cookieless.capture.mockClear()
-})
-
-afterEach(() => {
-  vi.unstubAllEnvs()
+  fake.sendCookieless.mockClear()
 })
 
 describe('capture', () => {
-  it('sends an event through PostHog', async () => {
-    const { capture } = await import('./capture')
-
+  it('sends an event through PostHog', () => {
     capture(answer)
 
     expect(fake.main.capture).toHaveBeenCalledWith('page_helpful_answered', { helpful: true, path: '/docs' })
   })
 
-  it('sends nothing without PostHog, or for no event', async () => {
-    const { capture } = await import('./capture')
-
+  it('sends nothing without PostHog, or for no event', () => {
     capture(null)
     fake.main.__loaded = false
     capture(answer)
@@ -55,43 +44,31 @@ describe('capture', () => {
   })
 })
 
-describe('captureAnswer', () => {
-  it('sends an answer given before a choice from one cookieless instance, started on the first answer', async () => {
-    const { captureAnswer } = await import('./capture')
+describe('captureAnswerEvenBeforeChoice', () => {
+  it('sends an answer given before a choice cookieless, not through PostHog itself', () => {
+    captureAnswerEvenBeforeChoice(answer)
 
-    captureAnswer(answer)
-    captureAnswer(answer)
-
-    expect(fake.main.init).toHaveBeenCalledOnce()
-    expect(fake.main.init).toHaveBeenCalledWith(
-      'phc_test',
-      expect.objectContaining({ cookieless_mode: 'always', persistence: 'memory' }),
-      'cookieless',
-    )
-    expect(fake.cookieless.capture).toHaveBeenCalledTimes(2)
+    expect(fake.sendCookieless).toHaveBeenCalledWith(answer)
     expect(fake.main.capture).not.toHaveBeenCalled()
   })
 
   it.each(['granted', 'denied'] as const)(
     'sends an answer through PostHog itself once the visitor chose (%s)',
-    async (status) => {
-      const { captureAnswer } = await import('./capture')
-
+    (status) => {
       fake.main.status = status
-      captureAnswer(answer)
+      captureAnswerEvenBeforeChoice(answer)
 
       expect(fake.main.capture).toHaveBeenCalledOnce()
-      expect(fake.main.init).not.toHaveBeenCalled()
+      expect(fake.sendCookieless).not.toHaveBeenCalled()
     },
   )
 
-  it('sends nothing without PostHog', async () => {
-    const { captureAnswer } = await import('./capture')
-
+  it('sends nothing without PostHog, or for no event', () => {
+    captureAnswerEvenBeforeChoice(null)
     fake.main.__loaded = false
-    captureAnswer(answer)
+    captureAnswerEvenBeforeChoice(answer)
 
-    expect(fake.main.init).not.toHaveBeenCalled()
+    expect(fake.sendCookieless).not.toHaveBeenCalled()
     expect(fake.main.capture).not.toHaveBeenCalled()
   })
 })
