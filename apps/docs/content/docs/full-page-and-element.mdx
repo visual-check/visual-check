@@ -35,7 +35,7 @@ The viewport keeps its height in these cases:
 - the story sets `growViewport: false`;
 - the story captures an element.
 
-When the story has a `wait` hook{/* link: the wait hook page (#104) */}, visual-check measures the page again once the hook has run, so content the hook waited for sets the height. A page that got shorter shrinks back, and one that got taller grows.
+When the story has a [`wait` hook](/docs/wait-hook), visual-check measures the page again once the hook has run, so content the hook waited for sets the height. A page that got shorter shrinks back, and one that got taller grows.
 
 A section with `min-height: 100vh` grows with the viewport and pushes the content after it further down. visual-check doesn't grow the viewport again to follow it. That content is still in the snapshot, below the grown viewport, because the capture takes the page's height at the moment it's taken.
 

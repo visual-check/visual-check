@@ -1,0 +1,96 @@
+---
+title: The wait hook
+description: Wait for content that arrives after a story is ready, such as data from a mocked request, before visual-check captures it.
+---
+
+visual-check captures a story once it's ready. That means Storybook has finished rendering it, including its `play` function, and its images and fonts have loaded. visual-check doesn't wait for network requests, so content that arrives later, such as data that a mocked request returns after the story has rendered, would be missing from the snapshot.
+
+A `wait` hook fixes that. It's a function that visual-check runs in the story's page after the story is ready and before it captures it. It runs only under visual-check, so the story looks the same in Storybook. It gets the story's context as `play` does, with `canvasElement`, and with `canvas` and `userEvent` when your Storybook has `storybook/test`. It can be `async`, and the capture waits until it settles.
+
+## Wait for one story
+
+Set `wait` in the story's `visualCheck(...)`:
+
+```ts title="src/orders.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default { title: 'Orders' }
+
+export const Loaded = {
+  parameters: {
+    ...visualCheck({
+      wait: async ({ canvas }) => {
+        await canvas.findByText('3 orders', undefined, { timeout: 5000 })
+      },
+    }),
+  },
+}
+```
+
+The hook waits until the text appears. A `findBy…` query gives up after 1 second by default, so the example gives it 5 seconds.
+
+## Wait for every story
+
+When your stories load their data through mocked requests after they render, as with MSW, one hook in `preview` can wait for all of them. Call `watchRequests()` as `preview` loads, and set `wait` to `waitForRequests()`. Both come from `@visual-check/storybook`.
+
+```ts title=".storybook/preview.ts"
+import { waitForRequests, watchRequests } from '@visual-check/storybook'
+import { visualCheck } from './visual-check'
+
+watchRequests()
+
+export default {
+  parameters: {
+    ...visualCheck({ wait: () => waitForRequests() }),
+  },
+}
+```
+
+`watchRequests()` counts the page's open `fetch` and XHR calls from the moment it runs, so it also sees the requests a story starts on its first render. The calls themselves behave as before.
+
+`waitForRequests()` resolves once no request has been open for 500 milliseconds. A mock that never answers would keep it waiting, so it also resolves after 5 seconds at most, without an error. To change either time, pass it in milliseconds, as in `waitForRequests({ quietMs: 1000, maxMs: 8000 })`.
+
+Without `watchRequests()` in `preview`, `waitForRequests()` throws and the story is broken.
+
+## Wait for one stories file
+
+Set `wait` in the file's default export, and every story in the file gets it. When `preview`, the file and a story each set a hook, the story's own hook wins.
+
+```ts title="src/orders.stories.ts"
+import { waitForRequests } from '@visual-check/storybook'
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Orders',
+  parameters: { ...visualCheck({ wait: () => waitForRequests() }) },
+}
+```
+
+## Turn it off
+
+`wait: null` on a story or a stories file turns off the hook it would get from `preview` or its file:
+
+```ts
+export const Empty = {
+  parameters: { ...visualCheck({ wait: null }) },
+}
+```
+
+## How long it can take
+
+The time the hook takes counts toward the story's `readyTimeout`, which is 10 seconds by default and covers everything before the capture, as [Speed](/docs/config#speed) explains. A story whose hook waits on slow data can set its own limit, in milliseconds. It replaces the config's limit for that story only:
+
+```ts
+export const Report = {
+  parameters: {
+    ...visualCheck({
+      wait: () => waitForRequests({ maxMs: 15_000 }),
+      readyTimeout: 20_000,
+    }),
+  },
+}
+```
+
+When the time runs out, the story is broken with the reason `timeout`, and its message ends with "its wait hook hadn't finished". When the hook throws or rejects, the story is broken with the reason `wait-threw`{/* link: /docs/broken-stories */}.
+
+On a [full-page capture](/docs/full-page-and-element#full-page), visual-check measures the page again after the hook, so the content the hook waited for sets the snapshot's height.

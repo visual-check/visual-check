@@ -119,6 +119,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/wait-hook',
+    file: 'docs/wait-hook.html',
+    title: `The wait hook · ${siteName}`,
+    description:
+      'Wait for content that arrives after a story is ready, such as data from a mocked request, before visual-check captures it.',
+    canonical: `${siteUrl}/docs/wait-hook`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,
