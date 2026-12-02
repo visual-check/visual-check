@@ -1,13 +1,13 @@
 ---
 title: Modes
-description: Declare modes once per Storybook, pick them for each story, move from a list of breakpoint widths, and capture phone modes at scale 2.
+description: Declare modes once per Storybook, pick them for each story, switch from a tool that captures a list of widths, and capture phone modes at scale 2.
 ---
 
 A mode is a named set of Storybook globals and a viewport, such as a dark theme or a phone's screen. You declare a Storybook's modes once, and each story lists the modes it's captured in. Every story also has its default capture, which has no mode. Each mode a story lists adds one snapshot, with its own baseline, so a story that lists two modes has three snapshots.
 
 ## Declare modes
 
-Each Storybook declares its modes in `visual-check.ts` in its config folder, which is `.storybook` unless you moved it. `init` writes this file with no modes and a commented `mobile` example. Add your modes to the object you pass to `defineVisualCheck`:
+Each Storybook declares its modes in `visual-check.ts` in its config folder, which is `.storybook` unless you moved it. `init` writes this file with no modes and a commented-out `mobile` example. Add your modes to the object you pass to `defineVisualCheck`:
 
 ```ts title=".storybook/visual-check.ts"
 import { defineVisualCheck } from '@visual-check/storybook'
@@ -28,11 +28,11 @@ visual-check doesn't combine modes for you. To capture a story in the dark theme
 
 ### Mode names
 
-- A mode's name takes lowercase letters, digits and `-`.
-- `chromium`, `webkit` and `firefox` are kept for browsers' baselines, so no mode can take them.
+- A mode's name can contain only lowercase letters, digits and hyphens.
+- `chromium`, `webkit` and `firefox` are reserved for browser names, so no mode can use them.
 - Two Storybooks can each declare a mode of the same name, with different settings.
 
-`visualCheck(...)` accepts only the names its file declares, so your editor and the type check catch a misspelt mode. The type check can't see a name in a `preview.js` file, or any name when you build the declaration in code from a list. When a story lists a mode the file doesn't declare, the run stops before it captures anything and exits with 2. The message names the story and the mode.
+`visualCheck(...)` accepts only the names its file declares, so your editor and the type check catch a misspelt mode. The type check can't see a name in a `preview.js` file, or any name when you build the declaration in code from a list. When a story lists a mode the file doesn't declare, the run stops with a [run error](/docs/getting-started#check-the-stories) before it captures anything. The message names the story and the mode.
 
 To type the globals your modes set, pass them to `defineVisualCheck` as a type argument and call the function it returns:
 
@@ -58,7 +58,7 @@ A mode's globals go into the story's URL, and Storybook drops a global from the 
 - The global's name, and a string value, may hold only letters, digits, spaces, `_` and `-`. The name can't be empty. A number value must be written in plain decimal digits, such as `1.5` or `-2`. `true` and `false` work as they are.
 - The story and its stories file mustn't pin the same global in their own `globals`. The pinned value would win, and the mode's snapshot would look the same as the default capture.
 
-When a global breaks one of these rules, the run stops and exits with 2. The message names the story and the global.
+When a global breaks one of these rules, the run stops in the same way, and the message names the story and the global.
 
 ## Pick modes
 
@@ -112,7 +112,7 @@ A very long name is shortened and ends with a hash.
 
 A story that exists to show its modes, such as a gallery of themes, doesn't need a default capture. `visualCheck({ defaultCapture: false })` captures only the modes the story lists. You can set it in `preview`, a stories file or a story, and the most specific level wins. The modes' baselines keep their names, and each mode's viewport still merges over the story's `viewport`.
 
-A story with `defaultCapture: false` must list at least one mode, or it would have no snapshot. When it lists none, the run stops and exits with 2, unless the story also sets `disable: true` to leave it out.
+A story with `defaultCapture: false` must list at least one mode, or it would have no snapshot. When it lists none, the run stops with a run error, unless the story also sets `disable: true` to leave it out.
 
 When a story that had a default capture sets `defaultCapture: false`, the baseline of its default capture becomes an orphan. `npm run visual:check` fails on it until `npm run visual:update` deletes it.
 
@@ -124,13 +124,13 @@ A viewport is `{ width, height, deviceScaleFactor, touch }`, with the width and 
 
 Storybook's own viewport global doesn't size the page visual-check captures. Set the size with `viewport` in the story's options or in a mode.
 
-In a narrow mode, content can be wider than the viewport. When the story is captured full page, it's then broken with the reason [`overflows`](/docs/full-page-and-element#content-the-capture-would-cut). To capture it anyway, clip the content on the page's root element or `body` with `overflow-x: hidden` or `clip`, or set `allowOverflow: true` to capture it cut.
+In a narrow mode, content can be wider than the viewport. Unless the page clips it, the story is then broken when it's captured full page. [Content the capture would cut](/docs/full-page-and-element#content-the-capture-would-cut) explains this and the fixes.
 
 ## Phone modes at scale 2
 
-visual-check captures at the scale the viewport sets and never changes it for you. Set `deviceScaleFactor: 2` on each phone mode, as the commented `mobile` example in `visual-check.ts` does. A phone draws two or three device pixels for each CSS pixel. At scale 2 the story renders closer to what a phone shows, and an image with a `srcset` picks a file meant for such a screen.
+visual-check captures at the scale the viewport sets and never changes it for you. Set `deviceScaleFactor: 2` on each phone mode, as the commented-out `mobile` example in `visual-check.ts` does. A phone draws two or three device pixels for each CSS pixel. At scale 2 the story renders closer to what a phone shows, and an image with a `srcset` picks a file meant for such a screen.
 
-A snapshot at scale 2 has four times as many pixels as one at scale 1. The `pixels` part of the tolerance counts CSS pixels when it's a whole number, so you don't need to raise it for scale 2. At scale 2, the default of 20 allows [80 differing pixels in the image](/docs/tolerance#css-pixels-at-scale-2).
+A whole-number `pixels` tolerance counts CSS pixels, so you don't need to raise it for scale 2, as [CSS pixels at scale 2](/docs/tolerance#css-pixels-at-scale-2) explains.
 
 Add `touch: true` to a phone mode as well, as [Viewport](#viewport) describes.
 

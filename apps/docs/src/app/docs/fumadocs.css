@@ -158,6 +158,9 @@ a.prose {
     padding: var(--size-inline-code-pad-y) var(--size-inline-code-pad-x);
     border-radius: var(--radius-sm);
     font: var(--text-code-inline);
+    /* A long key or value breaks rather than push the page wider than the screen. break-word, unlike anywhere, leaves a
+       table cell's narrowest width alone, so a short key stays whole and a wide table scrolls in its own box. */
+    overflow-wrap: break-word;
   }
 }
 

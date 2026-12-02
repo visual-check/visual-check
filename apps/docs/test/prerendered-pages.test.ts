@@ -68,7 +68,8 @@ const pages: PageExpectation[] = [
     path: '/docs/getting-started',
     file: 'docs/getting-started.html',
     title: `Getting started · ${siteName}`,
-    description: 'Set up visual-check in one command, write the first baselines, then check every Storybook story.',
+    description:
+      'Set up visual-check in one command, write the first baselines, then check every story in your Storybook.',
     canonical: `${siteUrl}/docs/getting-started`,
     indexed: true,
     jsonLdTypes: [],
@@ -79,7 +80,7 @@ const pages: PageExpectation[] = [
     file: 'docs/config.html',
     title: `Config · ${siteName}`,
     description:
-      'Every key in visual-check.config.ts and its default, local and CI values, time zone and locale, Storybook URLs and init under Rush.',
+      'What each key in visual-check.config.ts does and its default, and how to give a key a different value in CI.',
     canonical: `${siteUrl}/docs/config`,
     indexed: true,
     jsonLdTypes: [],
@@ -90,7 +91,7 @@ const pages: PageExpectation[] = [
     file: 'docs/modes.html',
     title: `Modes · ${siteName}`,
     description:
-      'Declare modes once per Storybook, pick them for each story, move from a list of breakpoint widths, and capture phone modes at scale 2.',
+      'Declare modes once per Storybook, pick them for each story, switch from a tool that captures a list of widths, and capture phone modes at scale 2.',
     canonical: `${siteUrl}/docs/modes`,
     indexed: true,
     jsonLdTypes: [],
@@ -111,8 +112,7 @@ const pages: PageExpectation[] = [
     path: '/docs/tolerance',
     file: 'docs/tolerance.html',
     title: `Tolerance · ${siteName}`,
-    description:
-      'How the two parts of tolerance decide whether a snapshot passes, the measurements behind the defaults, percent strings and CSS pixels at scale 2.',
+    description: 'How tolerance decides whether a snapshot passes, and the measurements behind its defaults.',
     canonical: `${siteUrl}/docs/tolerance`,
     indexed: true,
     jsonLdTypes: [],

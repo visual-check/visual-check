@@ -45,7 +45,7 @@ The selector is matched in the top document only. visual-check doesn't search sh
 A story whose element can't be captured is broken:
 
 - When the selector matches nothing, or matches an element whose box has zero width or height, the reason is `element-missing`.
-- When the selector isn't valid CSS, the reason is `error`. The browser only finds that out at capture, so the run carries on instead of exiting with 2.
+- When the selector isn't valid CSS, the reason is `error`. The browser finds that out only when it captures, so the run carries on.
 
 The viewport never grows for an element, so `growViewport` does nothing when `element` is set.
 
@@ -107,7 +107,7 @@ visual-check doesn't measure these, so they never make an element capture overfl
 - content in a layer of its own, such as `position: fixed`, a popover or the top layer;
 - a `box-shadow`.
 
-A story that is also broken with `element-missing`, or whose grid is too wide or too tall{/* link: the Grid stories page (#104) */}, gets that reason instead, because its fix is more specific.
+When the story is also broken for a more specific reason, such as `element-missing` or a grid story{/* link: the Grid stories page (#104) */} that is too large, it gets that reason instead, because that fix comes first.
 
 The message lists the fixes in the order to try them:
 
@@ -115,7 +115,7 @@ The message lists the fixes in the order to try them:
 2. For the full page, give the story a wider viewport, or list modes without the narrow ones. For an element, capture an element that holds the content.
 3. Set `allowOverflow: true` when the cut is intended.
 
-`allowOverflow: true` captures the story as it is, cut. Like `growViewport`, it's a per-story option, and the config has no such key. A mode can't set it, so it applies to every snapshot of the story.
+`allowOverflow: true` captures the story as it is, cut. Like `growViewport`, it's a per-story option. A mode can't set it, so it applies to every snapshot of the story.
 
 ## Size limit
 
