@@ -1,0 +1,64 @@
+---
+title: Animations
+description: How a snapshot shows animations, transitions, videos and GIFs, and what to do about motion visual-check can't bring to an end.
+---
+
+A snapshot shows every animation and transition that has an end as if it had already finished. Animations that loop forever, such as a spinner, and media such as videos show their first frame. This is the end state. It's always on and has no option, so every run captures the same frame.
+
+## What happens at capture
+
+Once the story's `play` function and its `wait` hook have finished, visual-check finishes every running animation and transition, whether CSS or a script started it. Their end events still fire, so page logic that waits for them runs before the capture, such as a dialog that unmounts after its exit animation.
+
+It then puts looping animations on their first keyframe, pauses videos at their first frame, shows animated GIFs in an `<img>` on their first frame and stops inline SVG animations at their start. A video that is paused at the start keeps its poster. All of this reaches into shadow roots and same-origin frames too. {/* taste-skill-ignore: shadow roots of the DOM, not a box shadow */}
+
+## `play` runs as in Storybook
+
+visual-check adds no stylesheet and pauses nothing while a story runs. Animations take their real time and fire their end events, so a `play` function that waits for a drawer to finish opening works as it does in Storybook. The end state is applied only at capture.
+
+## Reduced motion
+
+visual-check's browser reports no preference for reduced motion, so your `@media (prefers-reduced-motion: reduce)` rules don't apply. Stories move as they would for a visitor who hasn't asked for less motion, and the snapshot shows where that motion ends. There's no option to change this.
+
+## Motion visual-check can't bring to an end
+
+Some motion is out of visual-check's reach, so a snapshot can catch it at a different moment on each run:
+
+- images that animate by themselves, such as an SVG in an `<img>`, an APNG or an animated WebP;
+- a GIF used as a CSS background, or one that visual-check can't tell is a GIF because its URL doesn't end in `.gif`;
+- motion a script draws, such as a canvas, a Lottie animation or anything a timer or `requestAnimationFrame` drives;
+- a video that hasn't loaded anything;
+- anything inside a frame from another origin.
+
+For these, mask the moving part or add a [`wait` hook](/docs/wait-hook) that waits until it stops changing. A mask paints a solid box over the element in both the baseline and the snapshot, so its content doesn't count but its size and position do. This story masks its chart, which a canvas draws:
+
+```ts title="src/dashboard.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default { title: 'Dashboard' }
+
+export const Default = {
+  parameters: {
+    ...visualCheck({ masks: { chart: { selector: 'canvas' } } }),
+  },
+}
+```
+
+This one waits until a progress bar, which a timer fills, reports that the upload is done:
+
+```ts title="src/upload.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default { title: 'Upload' }
+
+export const Finished = {
+  parameters: {
+    ...visualCheck({
+      wait: async ({ canvas }) => {
+        await canvas.findByText('Upload complete', undefined, { timeout: 5000 })
+      },
+    }),
+  },
+}
+```
+
+Motion that is still running at capture is a common cause of a flaky snapshot{/* link: /docs/flaky-snapshots */}, and of `update` reporting a story as broken with the reason `changed-after-capture`{/* link: /docs/broken-stories */}.

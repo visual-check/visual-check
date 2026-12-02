@@ -119,6 +119,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/animations',
+    file: 'docs/animations.html',
+    title: `Animations · ${siteName}`,
+    description:
+      "How a snapshot shows animations, transitions, videos and GIFs, and what to do about motion visual-check can't bring to an end.",
+    canonical: `${siteUrl}/docs/animations`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/docs/wait-hook',
     file: 'docs/wait-hook.html',
     title: `The wait hook · ${siteName}`,

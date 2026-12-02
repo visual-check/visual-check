@@ -1,3 +1,12 @@
 {
-  "pages": ["index", "getting-started", "config", "modes", "full-page-and-element", "tolerance", "wait-hook"]
+  "pages": [
+    "index",
+    "getting-started",
+    "config",
+    "modes",
+    "full-page-and-element",
+    "tolerance",
+    "animations",
+    "wait-hook"
+  ]
 }
