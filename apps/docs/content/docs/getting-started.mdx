@@ -5,7 +5,7 @@ description: Set up visual-check in one command, write the first baselines, then
 
 visual-check captures a story when it's ready. That means Storybook has finished rendering it, including its `play` function, and its fonts and images have loaded, lazy ones too. It doesn't wait for network requests, so data that arrives late needs a [`wait` hook](/docs/wait-hook), as [When the first check fails](#when-the-first-check-fails) explains.
 
-You need Node.js 22.17 or later and Storybook 9.1, 10 or 11{/* link: the Supported Storybooks page (#106) */}. You also need Docker. By default visual-check runs its browser in a container, so every machine renders a story with the [same fonts and libraries](/docs/platforms-and-docker).
+You need Node.js %nodeVersion% or later and Storybook %storybookVersions%{/* link: the Supported Storybooks page (#106) */}. You also need Docker. By default visual-check runs its browser in a container, so every machine renders a story with the [same fonts and libraries](/docs/platforms-and-docker).
 
 <Steps>
 <Step>

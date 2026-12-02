@@ -1,7 +1,7 @@
 import { pageSchema } from 'fumadocs-core/source/schema'
 import { defineConfig, defineDocs } from 'fumadocs-mdx/config'
-import { remarkBrowserVersions } from './src/docs-source/browser-versions/browser-versions'
 import { packageManagerTabs } from './src/docs-source/package-manager-command/package-manager-command'
+import { remarkPackageVersions } from './src/docs-source/package-versions/package-versions'
 
 // The docs pages: an MDX file per page in content/docs, ordered by content/docs/meta.json. Every page has a
 // description, short enough for search results to show it whole.
@@ -30,8 +30,8 @@ const codeTheme = {
 
 export default defineConfig({
   mdxOptions: {
-    // A page writes browser versions as placeholders, such as `%browserVersion%`, filled before Fumadocs' plugins run.
-    remarkPlugins: (plugins) => [remarkBrowserVersions, ...plugins],
+    // A page writes package versions as placeholders, such as `%browserVersion%`, filled before Fumadocs' plugins run.
+    remarkPlugins: (plugins) => [remarkPackageVersions, ...plugins],
     rehypeCodeOptions: { themes: { light: codeTheme, dark: codeTheme } },
     // A code block in `npm` shows its command in tabs, one per package manager, in the forms the landing page uses.
     // The tabs don't share or keep a choice: Fumadocs' grouped tabs read storage without a guard.
