@@ -119,6 +119,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/grid-stories',
+    file: 'docs/grid-stories.html',
+    title: `Grid stories · ${siteName}`,
+    description:
+      'Render one component in every combination of its props, with captions and forced states such as hover, in a single snapshot.',
+    canonical: `${siteUrl}/docs/grid-stories`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/docs/animations',
     file: 'docs/animations.html',
     title: `Animations · ${siteName}`,

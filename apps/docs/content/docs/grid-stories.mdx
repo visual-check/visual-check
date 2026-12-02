@@ -1,0 +1,221 @@
+---
+title: Grid stories
+description: Render one component in every combination of its props, with captions and forced states such as hover, in a single snapshot.
+---
+
+A grid story renders one component in every combination of the props you list, in a single snapshot. Each combination is a row with a caption above it. The grid can also show each row in forced states, such as hover, in columns beside it.
+
+A grid story is an ordinary story that renders the grid from `@visual-check/storybook`, the package `init` installs in each Storybook. It has one baseline per mode, like any other story, and looks the same in Storybook as in its snapshot.
+
+## Write a grid story
+
+Import the grid from the entry for your Storybook's framework:
+
+| Framework | Import from | Grid |
+|---|---|---|
+| React 18 and 19 | `@visual-check/storybook/react` | `<Combinations>` |
+| Vue 3 | `@visual-check/storybook/vue` | `Combinations` |
+| Angular 18 and later | `@visual-check/storybook/angular` | `combinations()` |
+| Storybook's html and web-components renderers | `@visual-check/storybook` | `combinations()` |
+
+This story renders a button in each of its two variants and two sizes:
+
+```tsx tab="React" title="src/button.stories.tsx"
+import { Combinations } from '@visual-check/storybook/react'
+import { Button } from './button'
+
+export default { title: 'Components/Button' }
+
+export const Grid = {
+  render: () => (
+    <Combinations
+      component={Button}
+      props={{ variant: ['primary', 'secondary'], size: ['sm', 'lg'] }}
+      args={{ label: 'Save' }}
+    />
+  ),
+}
+```
+
+```ts tab="Vue" title="src/button.stories.ts"
+import { Combinations } from '@visual-check/storybook/vue'
+import { h } from 'vue'
+import Button from './Button.vue'
+
+export default { title: 'Components/Button' }
+
+export const Grid = {
+  render: () => ({
+    render: () =>
+      h(Combinations, {
+        component: Button,
+        props: { variant: ['primary', 'secondary'], size: ['sm', 'lg'] },
+        args: { label: 'Save' },
+      }),
+  }),
+}
+```
+
+```ts tab="Angular" title="src/button.stories.ts"
+import { combinations } from '@visual-check/storybook/angular'
+import { ButtonComponent } from './button.component'
+
+export default { title: 'Components/Button' }
+
+export const Grid = {
+  render: () =>
+    combinations({
+      component: ButtonComponent,
+      props: { variant: ['primary', 'secondary'], size: ['sm', 'lg'] },
+      args: { label: 'Save' },
+    }),
+}
+```
+
+```ts tab="HTML" title="src/button.stories.ts"
+import { combinations } from '@visual-check/storybook'
+
+interface ButtonProps {
+  variant: 'primary' | 'secondary'
+  size: 'sm' | 'lg'
+  label: string
+}
+
+const button = ({ variant, size, label }: ButtonProps) =>
+  `<button class="button ${variant} ${size}">${label}</button>`
+
+export default { title: 'Components/Button' }
+
+export const Grid = {
+  render: () =>
+    combinations({
+      render: button,
+      props: { variant: ['primary', 'secondary'], size: ['sm', 'lg'] },
+      args: { label: 'Save' },
+    }),
+}
+```
+
+The grid has four rows, one for each combination, with captions such as `variant: primary, size: sm`. The HTML grid calls `render` once for each cell, and it returns a new element or a string of HTML. Give its parameter a type, as `button` does, so that `props` and `args` are checked against it.
+
+## Inputs
+
+Every framework's grid takes the same inputs:
+
+| Input | What it does |
+|---|---|
+| `component` | The component in every cell. The HTML grid takes `render` instead. |
+| `props` | The values to try for each prop. Each combination is a row, in the order you write the props, with the last prop changing fastest. |
+| `args` | Props that every cell shares. They never appear in a caption. |
+| `states` | The states to force, each in a column of its own, as [Forced states](#forced-states) explains. |
+| `cellWidth` | A fixed width in CSS pixels for every column. Without it, each column is as wide as its widest cell. |
+| `caption` | A function that gets a row's varying props and returns its caption. |
+
+Every prop the component requires must come from `props` or `args`. A prop listed with no values, such as `size: []`, throws an error, so the story is broken with the reason `error`.
+
+## Captions and layout
+
+A caption names each prop that varies in its row as `key: value`, in the order you wrote the props, such as `variant: secondary, size: lg`.
+
+- A prop varies when you list two or more values for it. A prop with one value applies to every row and stays out of the captions, like an arg.
+- Strings show without quotes. Numbers, booleans, `null` and `undefined` show as JavaScript prints them.
+- Any other value, such as an object or an element, shows as `…`. Pass `caption` to write those captions yourself.
+- A row with no varying prop has no caption.
+
+This grid captions each row with the user's name:
+
+```tsx
+<Combinations component={Avatar} props={{ user: [ada, grace] }} caption={({ user }) => `user: ${user?.name}`} />
+```
+
+The grid's layout is fixed:
+
+- Each caption sits above its row and wraps at the row's width.
+- Captions are 11 px grey (`#737373`) monospace text.
+- Columns and rows are 16 px apart, and a caption is 4 px above its cells.
+- The grid has no background, border or padding, so the page's background shows through.
+- The grid never wraps onto a second line, however wide it gets.
+
+These rules change only in a major version of visual-check, so an upgrade doesn't change your grid baselines.
+
+## Forced states
+
+`states` adds a column for each state after the default one, with a header row that names the columns:
+
+```tsx
+<Combinations
+  component={Button}
+  props={{ variant: ['primary', 'secondary'] }}
+  args={{ label: 'Save', size: 'sm' }}
+  states={['hover', 'focus-visible']}
+/>
+```
+
+This grid has three columns, headed `default`, `:hover` and `:focus-visible`. You can force `hover`, `active`, `focus`, `focus-visible` and `focus-within`, each once.
+
+To force a state, visual-check copies every stylesheet rule that uses it into a selector that matches inside a class, such as `visual-check-hover`, and puts each state cell inside that class. Styles added later, CSS-in-JS included, are copied too. A transition that a forced state starts is shown finished, as every [animation and transition](/docs/animations) is.
+
+To force a state outside a grid, call `forceStates` from `@visual-check/storybook` in the story's `beforeEach`, and put the state's class on any ancestor of what should show it. `forceStates` returns a function that stops forcing, which Storybook calls when the story is torn down:
+
+```tsx title="src/button.stories.tsx"
+import { forceStates } from '@visual-check/storybook'
+import { Button } from './button'
+
+export default { title: 'Components/Button' }
+
+export const Hovered = {
+  beforeEach: () => forceStates(['hover']),
+  render: () => (
+    <div className="visual-check-hover">
+      <Button variant="primary" size="sm" label="Save" />
+    </div>
+  ),
+}
+```
+
+### What can't be forced
+
+visual-check forces only what stylesheet rules can show, so these stay as they are:
+
+- the browser's own default styles, such as its default focus ring;
+- a rule whose state is inside `:not()`;
+- a stylesheet from another origin served without CORS, which logs a warning in the browser's console;
+- a rule inside `@media (hover: hover)`, in a mode with `touch: true`, because that media query doesn't match on a [touch screen](/docs/modes#viewport);
+- a change that JavaScript makes on hover, such as a tooltip that a `mouseenter` handler opens.
+
+### Beside Storybook's pseudo-states addon
+
+You can keep the pseudo-states addon. visual-check's classes are its own, such as `visual-check-hover`, and never the addon's `pseudo-*` classes, so both can rewrite the same stylesheets without skipping each other's rules. visual-check's forcing code is adapted from that addon, under its MIT licence.
+
+## A grid that's too wide or too tall
+
+A grid wider than the viewport makes the story broken{/* link: /docs/broken-stories */}, with the reason `grid-too-wide`, whatever its capture area, `element` included. The message names the fixes:
+
+```text
+The grid is 1400 px wide, wider than the 1280 px viewport. Give the story its own viewport width, list modes without the narrow ones, or set a smaller cellWidth.
+```
+
+visual-check never widens the viewport for you. This story gets a viewport 1600 px wide:
+
+```tsx title="src/button.stories.tsx"
+import { Combinations } from '@visual-check/storybook/react'
+import { visualCheck } from '../.storybook/visual-check'
+import { Button } from './button'
+
+export default { title: 'Components/Button' }
+
+export const Grid = {
+  parameters: { ...visualCheck({ viewport: { width: 1600 } }) },
+  render: () => (
+    <Combinations
+      component={Button}
+      props={{ variant: ['primary', 'secondary'], size: ['sm', 'lg'] }}
+      args={{ label: 'Save' }}
+    />
+  ),
+}
+```
+
+A mode's viewport wins over the story's, so in a phone mode the fix is to leave that mode out of the story's [`modes`](/docs/modes#pick-modes).
+
+A grid more than 32,767 device pixels wide or tall makes the story broken with the reason `too-tall`. That's 32,767 CSS pixels at scale 1, and about 16,383 at scale 2. The message ends with "Split the grid into several stories.", for example one story for each value of the first prop. There's no limit on the number of cells.

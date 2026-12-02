@@ -6,6 +6,7 @@
     "modes",
     "full-page-and-element",
     "tolerance",
+    "grid-stories",
     "animations",
     "wait-hook",
     "remote-content"
