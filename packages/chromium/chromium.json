@@ -1,15 +1,15 @@
 {
-  "chromium": "157.0.8103.78",
+  "chromium": "158.0.8127.91",
   "image": {
-    "tag": "ghcr.io/visual-check/chromium:157.0.0",
-    "digest": "sha256:08815c78a05c2f5530c89dab7bde9c8012851b9368f8ef256dde5e88c8e8a7c5"
+    "tag": "ghcr.io/visual-check/chromium:158.0.0",
+    "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
   },
   "headlessShell": "/opt/chrome-headless-shell/chrome-headless-shell",
   "sha256": {
-    "linux64": "f90329720fb61e5a76da9b6b509b6ad12a484c9c5df0359403e935177c6d153a",
-    "linux-arm64": "912fbf877e53de34d7b3cca5104f3b95607d41bd35412ccc6cd2a599ff0c0dbf",
-    "mac-x64": "f1a6a9561eaf1f409849538de663695d36d72fbf1ebca4d42e47c7b5f2a157f3",
-    "mac-arm64": "17bf66d53c1b1104dcb641c5b331cd4ac5d200c778f5feed0934a0b92deaf8d6",
-    "win64": "2138c1583d25d6f3abec5269943b2f430207d87a539895aa9e90cc4697ec0e1f"
+    "linux64": "95fd6e7f5c7244545102abd33ae7a01b58d84e19e646416a5a50f34d13c92a01",
+    "linux-arm64": "8d7a9a98ef485a4bf084381a46f54feb19636b7c7eb6d30ddac631ac2397d680",
+    "mac-x64": "a15b97a52366001b9c59d74b1265e8e5d12f2dae29cbf8314af491fd0243ff40",
+    "mac-arm64": "24b1a428a745e8ec69b3d299af0f1ec33b2f8e6a34e19bffe723cbbacd718baa",
+    "win64": "e0ab6037cf978b9638e99dfb090dc30fdaa25d3ce596ad7eebe875a100825f3b"
   }
 }
