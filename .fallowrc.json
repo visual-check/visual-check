@@ -145,7 +145,8 @@
       { "name": "docs/landing/data", "patterns": ["apps/docs/src/landing/data/**"] },
       { "name": "docs/landing", "patterns": ["apps/docs/src/landing/**"] },
       { "name": "docs/site-metadata", "patterns": ["apps/docs/src/site-metadata/**"] },
-      { "name": "docs/analytics", "patterns": ["apps/docs/src/analytics/**"] }
+      { "name": "docs/analytics", "patterns": ["apps/docs/src/analytics/**"] },
+      { "name": "docs/event-target", "patterns": ["apps/docs/src/event-target/**"] }
     ],
     "rules": [
       { "from": "cli/capture/driver/cdp", "allow": ["cli/capture/driver"] },
@@ -285,6 +286,7 @@
           "design-system/text-link",
           "design-system/theme",
           "docs/analytics",
+          "docs/event-target",
           "docs/site-metadata"
         ]
       },
@@ -296,6 +298,7 @@
           "design-system/logo",
           "design-system/textarea",
           "docs/analytics",
+          "docs/event-target",
           "docs/site-chrome",
           "docs/site-metadata"
         ]
@@ -342,7 +345,11 @@
         ]
       },
       { "from": "docs/site-metadata", "allow": [] },
-      { "from": "docs/analytics", "allow": ["design-system/copy-button", "design-system/package-manager"] }
+      {
+        "from": "docs/analytics",
+        "allow": ["design-system/copy-button", "design-system/package-manager", "docs/event-target"]
+      },
+      { "from": "docs/event-target", "allow": [] }
     ],
     "coverage": {
       "requireAllFiles": true,

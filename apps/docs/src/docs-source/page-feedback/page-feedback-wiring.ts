@@ -1,4 +1,5 @@
 import type { PageFeedback } from '@/analytics/events/events'
+import { closestToTarget } from '@/event-target/event-target'
 
 /**
  * What the status says after a Yes.
@@ -67,7 +68,7 @@ export function startPageFeedback(section: HTMLElement, send: (feedback: PageFee
   const { answers, form, text, status } = parts
 
   function onClick(event: MouseEvent) {
-    const button = event.target instanceof Element ? event.target.closest('button[data-helpful]') : null
+    const button = closestToTarget(event.target, 'button[data-helpful]')
 
     if (!(button instanceof HTMLButtonElement) || button.getAttribute('aria-pressed') === 'true') {
       return

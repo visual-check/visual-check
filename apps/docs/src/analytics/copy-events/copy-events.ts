@@ -1,6 +1,7 @@
 import { type Copied, copiedEvent } from '@visual-check/design-system/copy-button'
 import { type PackageManager, packageManagers } from '@visual-check/design-system/package-manager'
 import { codeCopied, type SiteEvent } from '@/analytics/events/events'
+import { closestToTarget } from '@/event-target/event-target'
 
 /**
  * Fumadocs' copy button in a docs page's code block: the one button in its `figure.shiki`.
@@ -53,8 +54,7 @@ export function startCopyEvents(send: (event: SiteEvent) => void): () => void {
   }
 
   function onClick(event: MouseEvent) {
-    const button = event.target instanceof Element ? event.target.closest(fumadocsCopyButton) : null
-    const figure = button?.closest('figure')
+    const figure = closestToTarget(event.target, fumadocsCopyButton)?.closest('figure')
 
     if (figure) {
       send(codeCopied(fumadocsCodeOf(figure), packageManagerTabOf(figure), location.pathname))

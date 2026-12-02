@@ -6,6 +6,7 @@ import {
   isConsentStorageKey,
   showsConsentBar,
 } from '@/analytics/consent/consent-choice'
+import { closestToTarget } from '@/event-target/event-target'
 
 /**
  * Where the wiring finds the server's markup.
@@ -81,8 +82,7 @@ function partsOf(markup: ConsentMarkup): ConsentParts | null {
  * The choice the bar's button under `target` makes, if it is one of them.
  */
 function barChoiceOf(target: EventTarget | null): ConsentChoice | null {
-  const button = target instanceof Element ? target.closest('[data-consent-choice]') : null
-  const choice = button?.getAttribute('data-consent-choice')
+  const choice = closestToTarget(target, '[data-consent-choice]')?.getAttribute('data-consent-choice')
 
   return choice === 'accept' || choice === 'decline' ? choice : null
 }
@@ -91,7 +91,7 @@ function barChoiceOf(target: EventTarget | null): ConsentChoice | null {
  * Whether `target` is inside one of the buttons `opener` selects.
  */
 function isOpener(target: EventTarget | null, opener: string): boolean {
-  return target instanceof Element && target.closest(opener) !== null
+  return closestToTarget(target, opener) !== null
 }
 
 /**
