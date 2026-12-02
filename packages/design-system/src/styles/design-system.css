@@ -157,8 +157,12 @@
   --max-width-closing-command: var(--size-closing-command-max);
   --min-width-copy-button: var(--size-copy-button-min);
 
-  /* A dialog's width, less the page gutter on phones: w-dialog. The consent bar's buttons: min-w-consent-action. */
+  /*
+   * A dialog's width, less the page gutter on phones: w-dialog. The consent bar's text, which the buttons wrap under
+   * when it would be narrower: basis-measure-narrow. Its buttons: min-w-consent-action.
+   */
   --width-dialog: min(var(--size-dialog), calc(100% - 2 * var(--space-4)));
+  --flex-basis-measure-narrow: var(--size-measure-narrow);
   --min-width-consent-action: var(--size-consent-action);
   /*
    * A switch: its track w-switch h-switch, its thumb size-switch-thumb, set in from the track's edge by left-switch-thumb

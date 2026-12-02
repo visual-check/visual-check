@@ -125,6 +125,7 @@
       { "name": "design-system/code-block", "patterns": ["packages/design-system/src/code-block/**"] },
       { "name": "design-system/container", "patterns": ["packages/design-system/src/container/**"] },
       { "name": "design-system/copy-button", "patterns": ["packages/design-system/src/copy-button/**"] },
+      { "name": "design-system/consent-bar", "patterns": ["packages/design-system/src/consent-bar/**"] },
       { "name": "design-system/dialog", "patterns": ["packages/design-system/src/dialog/**"] },
       { "name": "design-system/foundations", "patterns": ["packages/design-system/src/foundations/**"] },
       { "name": "design-system/icons", "patterns": ["packages/design-system/src/icons/**"] },
@@ -249,6 +250,10 @@
           "design-system/copy-button",
           "design-system/package-manager"
         ]
+      },
+      {
+        "from": "design-system/consent-bar",
+        "allow": ["design-system/button", "design-system/class-names", "design-system/text-link"]
       },
       { "from": "design-system/container", "allow": [] },
       { "from": "design-system/copy-button", "allow": ["design-system/package-manager"] },
