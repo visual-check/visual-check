@@ -15,6 +15,7 @@
     "baselines",
     "browser",
     "platforms-and-docker",
-    "ci"
+    "ci",
+    "security"
   ]
 }

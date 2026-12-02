@@ -280,7 +280,7 @@ jobs:
       - uses: visual-check/action@v1
 ```
 
-In this container, Chromium's sandbox is off, so the container is the only boundary around the browser. Your checkout, and any token stored in it, sit inside it with the browser. That's why the workflow checks out with `persist-credentials: false`. Give the job no secrets it doesn't need{/* link: /docs/security */}.
+In this container, Chromium's sandbox is off, so the container is the only boundary around the browser. Your checkout, and any token stored in it, sit inside it with the browser. That's why the workflow checks out with `persist-credentials: false`. Give the job [no secrets it doesn't need](/docs/security).
 
 ### A job container on another image
 

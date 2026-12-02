@@ -1,0 +1,36 @@
+---
+title: Security
+description: What visual-check trusts, where its browser runs and what keeps a page inside it in each case, and why there is nothing to set up.
+---
+
+visual-check opens your stories in a real browser, so it runs their code. This page says what it trusts, and what keeps a page inside the browser wherever that browser runs.
+
+## What visual-check trusts
+
+visual-check trusts your stories' code, as Storybook does. The stories, everything they import, their `play` functions and the `wait` hook all run in the page.
+
+It doesn't trust [remote content](/docs/remote-content), which means images and pages that a story loads from other origins.
+
+It doesn't treat an old browser as safe either. Fixes to Chromium, and to the system libraries in visual-check's image, reach you only in a new version of `@visual-check/chromium`. So [take browser bumps](/docs/browser#take-a-browser-bump) when they come.
+
+## Where the browser runs
+
+| Where the browser runs | Chromium's sandbox | What keeps a page in |
+|---|---|---|
+| visual-check's container, with `platform` set to `'linux/amd64'` or `'linux/arm64'` | Off | The container |
+| Inside visual-check's image, as a CI job container or a devcontainer | Off | That container alone |
+| On the machine itself, with `platform` set to `'host'` | On where the operating system allows it | Chromium's sandbox |
+
+In its own container, the browser runs as a user without root rights, with every Linux capability dropped, and it can't gain new privileges. visual-check mounts none of your files into the container. It talks to the browser through the container's input and output, and removes the container when the run ends.
+
+A page can reach every address your machine can, as it can in your own browser. That's how a Storybook on `127.0.0.1` or on a VPN name works, and it's why the network isn't part of the boundary.
+
+When your CI job or devcontainer runs on visual-check's image, the browser starts inside that container, and the container is the only boundary. Your checkout and any token stored in it sit next to the browser, so [keep tokens out of that container](/docs/ci#a-job-container-on-visual-checks-image).
+
+On `host`, the sandbox is on for macOS, Windows, and Linux that allows unprivileged user namespaces. It can't start on Ubuntu 23.10 and later, or when you run as root. There visual-check starts the browser again without the sandbox and doesn't print anything about it. The browser then runs with your user's rights.
+
+## Nothing to set up
+
+visual-check picks the sandbox itself. There's nothing to set up, and no flag or config key changes any of this.
+
+visual-check also never sends a login to Storybook, so a [URL with a user name or password](/docs/config#the-storybook-url-takes-no-user-name-or-password) stops the run.

@@ -228,6 +228,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/security',
+    file: 'docs/security.html',
+    title: `Security · ${siteName}`,
+    description:
+      'What visual-check trusts, where its browser runs and what keeps a page inside it in each case, and why there is nothing to set up.',
+    canonical: `${siteUrl}/docs/security`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,
