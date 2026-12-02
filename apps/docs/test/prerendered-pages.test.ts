@@ -97,6 +97,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/full-page-and-element',
+    file: 'docs/full-page-and-element.html',
+    title: `Full page and element · ${siteName}`,
+    description:
+      'What a full-page capture and an element capture include, how the viewport grows to the page, and what happens to dialogs and other portaled content.',
+    canonical: `${siteUrl}/docs/full-page-and-element`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,

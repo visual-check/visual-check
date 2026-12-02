@@ -124,7 +124,7 @@ A viewport is `{ width, height, deviceScaleFactor, touch }`, with the width and 
 
 Storybook's own viewport global doesn't size the page visual-check captures. Set the size with `viewport` in the story's options or in a mode.
 
-In a narrow mode, content can be wider than the viewport. When the story is captured full page, it's then broken with the reason `overflows`, unless the page's root element or `body` clips the content with `overflow-x: hidden` or `clip`, or the story sets `allowOverflow: true` to be captured as it is, cut{/* link: /docs/full-page-and-element */}.
+In a narrow mode, content can be wider than the viewport. When the story is captured full page, it's then broken with the reason [`overflows`](/docs/full-page-and-element#content-the-capture-would-cut). To capture it anyway, clip the content on the page's root element or `body` with `overflow-x: hidden` or `clip`, or set `allowOverflow: true` to capture it cut.
 
 ## Phone modes at scale 2
 

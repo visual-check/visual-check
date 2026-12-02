@@ -1,0 +1,124 @@
+---
+title: Full page and element
+description: What a full-page capture and an element capture include, how the viewport grows to the page, and what happens to dialogs and other portaled content.
+---
+
+Every snapshot shows the full page, unless the story sets `element` to capture one element instead. `element` and the other options on this page are per-story options. You set them with the `visualCheck(...)` helper in `preview`, in a stories file's default export or on a story, and the most specific level wins. The config has no `element` key.
+
+## Full page
+
+A full-page capture takes the whole document at the viewport's width and at the height of its content.
+
+Once the story's images and fonts are ready, visual-check grows the viewport's height to the page's. Fixed and sticky elements then sit where they would on a screen as tall as the page, so a sticky save bar appears at the bottom of the page rather than across its middle. The viewport's width, scale and touch don't change, and `screen.width` and `screen.height` still give the story's own viewport. Because the viewport is now as tall as the page, `100vh` becomes the page's height.
+
+The viewport keeps its height in these cases:
+
+- the page fits the viewport already;
+- the page is over 32,767 device pixels tall, as [the size limit](#size-limit) explains;
+- the story sets `growViewport: false`;
+- the story captures an element.
+
+When the story has a `wait` hook{/* link: the wait hook page (#104) */}, visual-check measures the page again once the hook has run, so content the hook waited for sets the height. A page that got shorter shrinks back, and one that got taller grows.
+
+A section with `min-height: 100vh` grows with the viewport and pushes the content after it further down. visual-check doesn't grow the viewport again to follow it. That content is still in the snapshot, below the grown viewport, because the capture takes the page's height at the moment it's taken.
+
+### Keep the viewport's height
+
+`growViewport: false` turns the growth off for a story. The full page is then captured beyond the viewport, `100vh` stays the viewport's height, and fixed elements are painted once, where they sit in the viewport.
+
+```ts title="src/landing.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default { title: 'Pages/Landing' }
+
+export const Hero = {
+  parameters: { ...visualCheck({ growViewport: false }) },
+}
+```
+
+## An element
+
+`element` takes a CSS selector, and visual-check captures the border box (the element with its border, without its margin) of the first element that matches it. The box is rounded out to whole CSS pixels and cut at the page's edge. `element: null` returns a story to the full page.
+
+The selector is matched in the top document only. visual-check doesn't search shadow roots or frames. {/* taste-skill-ignore: shadow roots of the DOM, not a box shadow */}
+
+A story whose element can't be captured is broken:
+
+- When the selector matches nothing, or matches an element whose box has zero width or height, the reason is `element-missing`.
+- When the selector isn't valid CSS, the reason is `error`. The browser only finds that out at capture, so the run carries on instead of exiting with 2.
+
+The viewport never grows for an element, so `growViewport` does nothing when `element` is set.
+
+This stories file captures its card in every story, and `InPage` returns to the full page:
+
+```ts title="src/card.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Components/Card',
+  parameters: { ...visualCheck({ element: '[data-testid="card"]' }) },
+}
+
+export const Default = {}
+
+export const InPage = {
+  parameters: { ...visualCheck({ element: null }) },
+}
+```
+
+## Portaled content
+
+Dialogs, drawers, menus and tooltips are often portaled. The component renders them outside its own element, such as at the end of `document.body`, so they sit above the rest of the page.
+
+- A full-page capture includes portaled content, because it takes the whole page.
+- An element capture takes only the element's box on the page. Portaled content outside that box isn't in the snapshot. Anything drawn inside the box is included, whether it belongs to the element or overlaps it from elsewhere.
+
+To capture a dialog on its own, point `element` at the dialog itself, in a story whose args open it. The selector `[role="dialog"]` finds a dialog that sets its role, and `dialog` finds a native `<dialog>`:
+
+```ts title="src/confirm-dialog.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Components/ConfirmDialog',
+}
+
+export const Open = {
+  args: { open: true },
+  parameters: { ...visualCheck({ element: '[role="dialog"]' }) },
+}
+```
+
+## Content the capture would cut
+
+A story whose capture would cut content that its page shows is broken, with the reason `overflows`{/* link: the Stories that break page (#104) */}. A cut baseline would match a cut snapshot, so a check would never see the hidden content change.
+
+For the full page, only the right edge counts, because the capture always takes the content's full height. Content counts when it reaches past the viewport's right edge, unless the page's root element or `body` clips it with `overflow-x: hidden` or `clip`.
+
+For an element, these count:
+
+- content that spills past the element's right edge, when the element's `overflow-x` is `visible` and its `direction` is left to right;
+- content that spills past the element's bottom edge, when the element's `overflow-y` is `visible`;
+- the element itself reaching past the page's top or left edge, where its box is cut.
+
+visual-check doesn't measure these, so they never make an element capture overflow:
+
+- content that spills to the left of the element or above it;
+- content that spills sideways out of a right-to-left element;
+- content in a layer of its own, such as `position: fixed`, a popover or the top layer;
+- a `box-shadow`.
+
+A story that is also broken with `element-missing`, or whose grid is too wide or too tall{/* link: the Grid stories page (#104) */}, gets that reason instead, because its fix is more specific.
+
+The message lists the fixes in the order to try them:
+
+1. Fix the layout.
+2. For the full page, give the story a wider viewport, or list modes without the narrow ones. For an element, capture an element that holds the content.
+3. Set `allowOverflow: true` when the cut is intended.
+
+`allowOverflow: true` captures the story as it is, cut. Like `growViewport`, it's a per-story option, and the config has no such key. A mode can't set it, so it applies to every snapshot of the story.
+
+## Size limit
+
+A capture over 32,767 device pixels wide or tall makes the story broken, with the reason `too-tall`. Device pixels are CSS pixels times the scale, so at scale 2 the limit is reached by a page taller than 16,383 CSS pixels.
+
+For the full page, the message says to set `element` to capture part of the story, or to use a smaller viewport. When `element` is set, it says to capture a smaller element, or to use a smaller viewport.
