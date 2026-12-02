@@ -37,19 +37,11 @@ jobs:
       - uses: visual-check/action@v1
 ```
 
-In CI, `test` checks every story. It runs the consistency check first, and when a baseline is missing or orphaned, it stops before it captures anything. The number of workers depends on the runner, as [Local runs and CI](/docs/config#local-runs-and-ci) explains.
-
 If your config has several Storybooks, serve each one on its own port. A Storybook that is [behind a login](#a-storybook-behind-a-login) is served this same way.
 
 ### Serve the static build
 
 Serve the build with a server that takes many connections at once, such as `http-server`. `python3 -m http.server` drops connections under parallel workers, and stories then break at random with `Failed to fetch dynamically imported module`. `serve` with its default `cleanUrls` redirects `iframe.html` and drops the story's query.
-
-When stories can't load Storybook's own files, `test` prints this hint:
-
-```text
-Storybook's server dropped the connection or never answered. A server that can't take many connections at once, such as python3 -m http.server, does this under parallel workers. Serve the static build with npx http-server instead, or run fewer --workers.
-```
 
 ## Use Linux runners
 
@@ -66,7 +58,7 @@ Report: <link> (artifact visual-check-report)
 
 The summary page shows the step summary, with the counts, a table of the failures and how to update the baselines on your machine. The artifact is a zip of `report.json` and the images, with a `.baseline.png`, a `.snapshot.png` and a `.diff.png` for each failing snapshot. Use them to [review the changes](/docs/baselines#review-them). When the run stopped on an error, the report holds only that error.
 
-With shards, the artifact's name ends in `-<k>-of-<n>`. The `retention-days` input sets how long it's kept. The Action needs only `contents: read`, so it also runs on pull requests from forks.
+With shards, the artifact's name ends in `-<k>-of-<n>`. The consistency job's artifact is named `visual-check-consistency`, and both names gain `-<storybook>` when a run checks one Storybook with the `storybook` input. The `retention-days` input sets how long it's kept. The Action needs only `contents: read`, so it also runs on pull requests from forks.
 
 ## Baselines in Git LFS
 
@@ -91,15 +83,13 @@ Without either, `test` exits with 2:
 visual-check couldn't decode the baseline .visual-check/baselines/components-button--primary.png: it's a Git LFS pointer, not a PNG file. Fetch the LFS objects with git lfs pull, or only the baselines by adding --include and their folder's path from the repository root, then run visual-check again.
 ```
 
-The reusable workflow below has no `lfs` input and checks out without stored credentials. In a public repository, start its `setup` with the `git lfs pull` line. In a private one, write the shard jobs [by hand](#by-hand) with `lfs: true`.
-
 ## Split the stories across shards
 
 Each shard is a job that captures its share of the stories files. The consistency check runs once, in a job of its own, and the shard jobs wait for it. With `fail-fast: false`, one failing shard doesn't cancel the others.
 
 ### With the reusable workflow
 
-The reusable workflow builds those jobs from a shard count. Every job runs `setup` after it checks out the code and sets up Node. `setup` must leave Storybook running, and it stops at its first failing command. The Node version comes from `.nvmrc`, and the `node-version-file` input names another file. If `npm ci` needs a private registry's token, add `secrets: inherit`, and `setup` gets it as `NODE_AUTH_TOKEN`.
+The reusable workflow builds those jobs from a shard count. Every job runs `setup` after it checks out the code and sets up Node. `setup` must leave Storybook running, and it stops at its first failing command. It reads the Node version from `.nvmrc`, so the project needs one, or the `node-version-file` input has to name another file. If `npm ci` needs a private registry's token, add `secrets: inherit`, and `setup` gets it as `NODE_AUTH_TOKEN`. With baselines in Git LFS, a public repository can start `setup` with the [`git lfs pull` line](#baselines-in-git-lfs), but a private one needs the jobs written [by hand](#by-hand) with `lfs: true`, since the reusable workflow checks out without stored credentials.
 
 ```yaml title=".github/workflows/visual-check-sharded.yml"
 name: Visual check
@@ -240,11 +230,11 @@ visual-check never sends a login. A Storybook that asks for one stops the run wi
 Storybook web asks for a login at https://storybook.example.com/index.json (HTTP 401 Unauthorized). visual-check sends no login: serve Storybook where visual-check runs (storybook dev, or its static build served in the same CI job) and point its URL at that.
 ```
 
+A Storybook whose `index.json` redirects to a login page stops the run the same way, and the message names the address it was sent to.
+
 To fix it, build and serve Storybook in the job that runs visual-check, as in [Run it in one job](#run-it-in-one-job), and point its `url` at that server. The other way is to let the runner reach the deployment without a login. A URL with a [user name or password](/docs/config#the-storybook-url-takes-no-user-name-or-password) doesn't work either.
 
 ## Job containers and devcontainers
-
-Plain runners are the simplest setup. These are for projects that already run CI in a container.
 
 ### A job container on visual-check's image
 
@@ -280,26 +270,15 @@ jobs:
       - uses: visual-check/action@v1
 ```
 
-In this container, Chromium's sandbox is off, so the container is the only boundary around the browser. Your checkout, and any token stored in it, sit inside it with the browser. That's why the workflow checks out with `persist-credentials: false`. Give the job [no secrets it doesn't need](/docs/security).
+In this container, Chromium's sandbox is off, so the container is the only boundary around the browser, and your checkout sits inside it with the browser. Give the job [no secrets it doesn't need](/docs/security). The image has no git, so `actions/checkout` downloads the files without a `.git` folder. Checking out with `persist-credentials: false` is still a good habit, because it keeps the token out of the checkout on any image that has git.
 
 ### A job container on another image
 
 In any other job container, visual-check runs the browser in a container of its own and joins your job container's network, so it reaches Storybook on `127.0.0.1`. The job container needs the `docker` command and a user that can reach the Docker socket, such as root. GitHub mounts the socket into job containers.
 
-```yaml title=".github/workflows/visual-check-node-container.yml"
-name: Visual check
+The workflow is the same as in [Run it in one job](#run-it-in-one-job), with the image set on the job and a first step that installs the Docker CLI. This example uses Node's Debian image:
 
-on:
-  pull_request:
-  push:
-    branches: [main]
-
-permissions:
-  contents: read
-
-jobs:
-  visual-check:
-    runs-on: ubuntu-24.04
+```yaml
     container:
       image: node:24-bookworm
     steps:
@@ -312,17 +291,9 @@ jobs:
             > /etc/apt/sources.list.d/docker.list
           apt-get update
           apt-get install --yes --no-install-recommends docker-ce-cli
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - run: npm ci
-      - run: npx storybook build
-      - run: npx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &
-      - run: npx wait-on tcp:127.0.0.1:6006
-      - uses: visual-check/action@v1
 ```
 
-If visual-check can't find Docker inside a container, its message suggests a job container on visual-check's image instead.
+The image already has Node, so the job needs no `actions/setup-node`.
 
 ### A devcontainer
 
