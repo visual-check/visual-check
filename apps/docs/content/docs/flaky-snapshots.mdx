@@ -3,11 +3,11 @@ title: Flaky snapshots
 description: What makes a snapshot flaky, where visual-check lists flaky snapshots, and how the retries setting works.
 ---
 
-A snapshot is flaky when its captures disagreed during a run, but another try settled it. A flaky snapshot never fails a run. It does mean the story doesn't render the same way every time, so a later run may fail on it.
+A snapshot is flaky when visual-check had to load its story more than once in a run before the captures agreed. A flaky snapshot never fails a run. It does mean the story doesn't render the same way every time, so a later run may fail on it.
 
 ## In test
 
-When a snapshot differs from its baseline, `test` loads the story again on a fresh page and captures it again, up to `retries` more times. If one of those captures matches the baseline, the snapshot passes and is flaky. If none does, the snapshot fails, and the report shows the visual diff of its first capture.
+When a snapshot differs from its baseline, `test` loads the story again and captures it again, up to `retries` more times. If one of those captures matches the baseline, the snapshot passes and is flaky. If none does, the snapshot fails, and the report shows the visual diff of its first capture.
 
 A broken story isn't retried. If a retry comes back broken, the retries stop and the snapshot fails with its first visual diff.
 
@@ -24,17 +24,17 @@ export default defineConfig({
 })
 ```
 
-With `retries: 0`, a snapshot that differs fails on its first capture. visual-check looks for [remote content](/docs/remote-content) on a retry, so you also get no hint about it.
+With `retries: 0`, a snapshot that differs fails on its first capture. visual-check looks for [remote content](/docs/remote-content) on a retry, and you lose the remote content hint.
 
 ## In update
 
-`update` doesn't use `retries`. Before it writes a baseline, it loads the story a second time to check that it renders the same way. When those two loads disagree, a third load decides, and the snapshot is flaky. It's also flaky when the first load differed from the baseline but the second matched, so the baseline was kept. When no two loads agree, the story is [broken](/docs/broken-stories). A flaky snapshot never fails `update`.
+`update` doesn't use `retries`. Before it writes a baseline, it loads the story a second time to check that it renders the same way, and a third time if the two loads differ. If two of the three loads agree, the snapshot is flaky. If none agree, the story is [broken](/docs/broken-stories). The snapshot is also flaky when the second load matches the old baseline, which `update` then keeps. A flaky snapshot never fails `update`.
 
 ## Where they're listed
 
 In the terminal, a flaky snapshot's line ends with `· flaky`. At the end of the run, `test` lists them under "Flaky snapshots, which passed on a retry:" and its counts say how many there were, as in `248 passed (2 flaky)`. `update` lists them under "Flaky snapshots, whose loads disagreed:".
 
-In CI, the GitHub step summary lists the first 100 under **Flaky snapshots**. The JSON report, `.visual-check/report/report.json`, marks each one with `flaky: true`. For a flaky snapshot in `test`, the report keeps the images of its first capture, so you can see what differed.
+In CI, the GitHub step summary lists the first 100 under **Flaky snapshots**, and the JSON report, `.visual-check/report/report.json`, marks each one with `flaky: true`. A baseline that `update` kept shows as flaky only in the terminal. For a flaky snapshot in `test`, the report keeps the images of its first capture, so you can see what differed.
 
 ## Fix a flaky snapshot
 

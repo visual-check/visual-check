@@ -3,7 +3,7 @@ title: Remote content
 description: Why an image from a CDN can differ between your machine and CI, and how to fix it by serving it from Storybook, mocking it or masking it.
 ---
 
-Remote content is anything a story shows from an origin other than its Storybook's. That covers images in any form, such as an `<img>`, a CSS background or a video poster, and frames from another origin. Fonts don't count, and neither do `data:` and `blob:` URLs or responses that a service worker such as MSW built itself.
+Remote content is anything a story shows from another origin than its Storybook, such as an image from a CDN. It can look different on your machine and in CI, and that makes the check fail. It covers images in any form, such as an `<img>`, a CSS background or a video poster, and frames from another origin. Fonts, `data:` and `blob:` URLs and responses that MSW builds don't count.
 
 ## Why it can differ between machines
 
@@ -11,27 +11,27 @@ An image CDN picks an image's format and quality for each request, from the requ
 
 ## How visual-check tells you
 
-When `test` finds a snapshot that differs from its baseline only inside remote content, the failure carries a hint like this one:
+When `test` finds a snapshot that differs from its baseline only inside remote content, it fails the snapshot with a hint like this one:
 
 ```text
 Differs only inside remote content from images.unsplash.com. A CDN can serve different bytes to different machines. Mask it by host: { host: 'images.unsplash.com' }. See https://visual-check.vercel.app/docs/remote-content
 ```
 
-The snapshot still fails. visual-check looks for remote content when it retries a snapshot, so there's no hint with `retries: 0`, and there's none when the snapshot's size changed.
+visual-check looks for remote content when it retries a snapshot, so there's no hint with `retries: 0`, and there's none when the snapshot's size changed.
 
 `update` ends with a warning for each host that your stories show remote content from:
 
 ```text
-images.unsplash.com: 11 stories (a--a, b--b, c--c, …) show remote content. A CDN can serve it differently on another machine, so CI may fail.
+images.unsplash.com: 11 stories (profile--default, profile--compact, team--default, …) show remote content. A CDN can serve it differently on another machine, so CI may fail.
 ```
 
-A story that masks the host isn't counted. A host you add to `silenceHosts` in the [config](/docs/config#page-errors-and-real-network-requests) gets no warning, but its images can still make the check fail in CI.
+A story that masks the host isn't counted.
 
 Try the fixes below in order. The first two give the story the same image on every machine, and the last one leaves the image out of the comparison.
 
 ## Serve the image from Storybook
 
-Put the image in a folder that Storybook serves, and point the story at it. With `staticDirs` in `.storybook/main.ts`, Storybook serves the folder's files from its root. The rest of your `main` stays as it is.
+Put the image in a folder that Storybook serves, and point the story at it. With `staticDirs` in `.storybook/main.ts`, Storybook serves the folder's files from its root, and the rest of your `main` stays as it is.
 
 ```ts title=".storybook/main.ts"
 export default {
@@ -73,7 +73,7 @@ export default {
 }
 ```
 
-The loader starts MSW's worker and waits until it's running before the story renders. Without it, the page can request an image before the worker is in place, and that request goes to the CDN.
+The loader makes each story wait until MSW is running, so its requests reach MSW.
 
 This story answers every request to `images.unsplash.com` with the photo from the first fix's static folder:
 
@@ -101,15 +101,17 @@ export const Default = {
 
 A response that MSW builds isn't remote content, so the hint and `update`'s warning no longer count the image.
 
-MSW warns in the browser console about each request that no handler answers. It skips files it recognises as static by their extension, so an image URL without one, such as Unsplash's, still gets a warning. A warning isn't a page error, so it doesn't fail `test`.
+MSW's console warnings about requests that no handler answers don't fail `test`.
 
 ### Let Storybook's own files through
 
-If you write your own handling for requests that no handler answers, and it fails some of them, leave out every request to the page's own origin. Test that with `new URL(request.url).origin === location.origin` rather than by looking for `localhost` in the URL. visual-check opens Storybook at `http://127.0.0.1:<port>`, so a `localhost` test misses Storybook's own files. MSW then fails the code Storybook loads on demand, and stories break with chunk load errors, errors from `play`, or the message "Storybook never sent storyFinished for it".
+If your own handler for requests that no handler answers fails some of them, let through every request to the page's own origin. Check for it with `new URL(request.url).origin === location.origin`. `init` writes your Storybook's address as `http://127.0.0.1:<port>`, so a check for `localhost` misses it, and stories break because Storybook can't load its own files.
 
 ## Mask it by host
 
 When you can't change where the image comes from, mask its host. A host mask covers every element that shows remote content from that host, frames from another origin included. It paints a solid box in the config's `maskColor` over each one, in both the baseline and the snapshot, so the image's content doesn't count but its size and position do. An element with a remote CSS background is covered whole, text included.
+
+The key, such as `avatars`, is a name you choose:
 
 ```ts title="src/profile.stories.ts"
 import { visualCheck } from '../.storybook/visual-check'
@@ -122,4 +124,4 @@ export default {
 }
 ```
 
-Set the mask in `preview` to cover the host in every story. The host matches with or without a port, whatever its case.
+Set the mask in `preview` to cover the host in every story. The host matches whatever its letter case, with or without a port.
