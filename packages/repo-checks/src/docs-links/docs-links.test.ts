@@ -4,7 +4,14 @@ import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { repoRoot } from '../workspace/manifests.ts'
-import { type CliSideFile, findAddressMismatch, findStrayDocsLinks, readCliSideFiles } from './docs-links.ts'
+import {
+  type CliSideFile,
+  docsPageExists,
+  findAddressMismatch,
+  findMissingDocsPages,
+  findStrayDocsLinks,
+  readCliSideFiles,
+} from './docs-links.ts'
 
 const file = (path: string, content: string): CliSideFile => ({ path, content })
 
@@ -59,6 +66,76 @@ describe('findAddressMismatch', () => {
     expect(findAddressMismatch('const x = 1', appSiteSource)).toEqual([expect.stringContaining('docs-url.ts')])
     expect(findAddressMismatch(docsUrlSource, 'const x = 1')).toEqual([expect.stringContaining('site.ts')])
     expect(findAddressMismatch('', '')).toHaveLength(2)
+  })
+})
+
+describe('findMissingDocsPages', () => {
+  const pages =
+    (...names: string[]) =>
+    (page: string) =>
+      names.includes(page)
+
+  it('reports a call to a missing page as path:line', () => {
+    const problems = findMissingDocsPages(
+      [file('packages/cli/src/a.ts', "const a = 1\nconst url = docsUrlOf('remote-contents')\n")],
+      pages('remote-content'),
+    )
+
+    expect(problems).toEqual([
+      "packages/cli/src/a.ts:2: docsUrlOf('remote-contents') links /docs/remote-contents, which has no page in apps/docs/content/docs",
+    ])
+  })
+
+  it('passes a call to an existing page, in either quotes', () => {
+    const files = [file('packages/cli/src/a.ts', `docsUrlOf('remote-content')\ndocsUrlOf("remote-content")`)]
+
+    expect(findMissingDocsPages(files, pages('remote-content'))).toEqual([])
+  })
+
+  it('passes ci while its page is not written, and asks to remove its entry once it is', () => {
+    const files = [file('packages/cli/src/a.ts', "docsUrlOf('ci')")]
+
+    expect(findMissingDocsPages(files, pages())).toEqual([])
+    expect(findMissingDocsPages(files, pages('ci'))).toEqual([expect.stringContaining('ci')])
+  })
+
+  it('reports a call whose argument is not a string literal', () => {
+    expect(findMissingDocsPages([file('packages/cli/src/a.ts', 'docsUrlOf(page)')], pages())).toEqual([
+      expect.stringMatching(/^packages\/cli\/src\/a\.ts:1: .*literal/),
+    ])
+  })
+
+  it('skips docs-url.ts', () => {
+    const files = [file('packages/cli/src/docs-site/docs-url.ts', 'export function docsUrlOf(page: string) {}')]
+
+    expect(findMissingDocsPages(files, pages())).toEqual([])
+  })
+})
+
+describe('docsPageExists', () => {
+  const folders: string[] = []
+
+  afterEach(() => {
+    for (const folder of folders.splice(0)) {
+      rmSync(folder, { recursive: true, force: true })
+    }
+  })
+
+  it('finds a page as <page>.mdx or <page>/index.mdx', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'docs-pages-'))
+
+    folders.push(folder)
+
+    for (const path of ['apps/docs/content/docs/a.mdx', 'apps/docs/content/docs/b/index.mdx']) {
+      mkdirSync(dirname(join(folder, path)), { recursive: true })
+      writeFileSync(join(folder, path), 'x')
+    }
+
+    const root = pathToFileURL(`${folder}/`)
+
+    expect(docsPageExists(root, 'a')).toBe(true)
+    expect(docsPageExists(root, 'b')).toBe(true)
+    expect(docsPageExists(root, 'c')).toBe(false)
   })
 })
 
@@ -124,5 +201,9 @@ describe('the real tree', () => {
         read('apps/docs/src/site-metadata/site/site.ts'),
       ),
     ).toEqual([])
+  })
+
+  it('links only docs pages that exist', () => {
+    expect(findMissingDocsPages(readCliSideFiles(repoRoot), (page) => docsPageExists(repoRoot, page))).toEqual([])
   })
 })

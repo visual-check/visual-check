@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -22,6 +22,11 @@ const docsHost = 'visual-check.vercel.app'
 // The one file that holds the docs address.
 const docsUrlFile = 'packages/cli/src/docs-site/docs-url.ts'
 const appSiteFile = 'apps/docs/src/site-metadata/site/site.ts'
+const docsPagesFolder = 'apps/docs/content/docs'
+/**
+ * Pages the CLI links before they are written, each with the ticket that writes it. That ticket removes its entry.
+ */
+const docsPagesNotWrittenYet = new Map([['ci', '#105']])
 // Where docs links could hide, and which files count there.
 const sourceFolders = [
   { folder: 'packages/cli/src/', matches: (name: string) => /\.tsx?$/.test(name) },
@@ -116,6 +121,55 @@ export function findAddressMismatch(cliDocsUrlSource: string, appSiteSource: str
 
   if (cliAddress !== undefined && appAddress !== undefined && cliAddress !== appAddress) {
     problems.push(`${appSiteFile}: address ${appAddress} differs from ${cliAddress} in ${docsUrlFile}`)
+  }
+
+  return problems
+}
+
+/**
+ * Says whether the docs app has a page at `/docs/<page>`: `<page>.mdx` or `<page>/index.mdx` under its content folder.
+ *
+ * @public
+ */
+export function docsPageExists(root: URL, page: string): boolean {
+  return [`${page}.mdx`, `${page}/index.mdx`].some((path) => existsSync(new URL(`${docsPagesFolder}/${path}`, root)))
+}
+
+/**
+ * Finds every `docsUrlOf` call outside `docs-url.ts` that links a page the docs app doesn't have, or whose argument
+ * isn't a string literal, and every page in `docsPagesNotWrittenYet` that now exists. Returns one problem per finding.
+ *
+ * @public
+ */
+export function findMissingDocsPages(files: CliSideFile[], pageExists: (page: string) => boolean): string[] {
+  const problems: string[] = []
+
+  for (const { path, content } of files) {
+    if (path === docsUrlFile) {
+      continue
+    }
+
+    content.split('\n').forEach((line, index) => {
+      for (const call of line.matchAll(/docsUrlOf\((?:\s*(['"])([^'"]*)\1\s*\))?/g)) {
+        const page = call[2]
+
+        if (page === undefined) {
+          problems.push(
+            `${path}:${index + 1}: docsUrlOf's argument isn't a string literal, and this check can only read literal page names`,
+          )
+        } else if (!pageExists(page) && !docsPagesNotWrittenYet.has(page)) {
+          problems.push(
+            `${path}:${index + 1}: docsUrlOf('${page}') links /docs/${page}, which has no page in ${docsPagesFolder}`,
+          )
+        }
+      }
+    })
+  }
+
+  for (const [page, ticket] of docsPagesNotWrittenYet) {
+    if (pageExists(page)) {
+      problems.push(`/docs/${page} exists now; remove its entry (${ticket}) from docsPagesNotWrittenYet`)
+    }
   }
 
   return problems
