@@ -6,9 +6,9 @@ import { githubUrl } from '@/site-metadata/site/site'
 
 /**
  * What the docs chrome shows besides the page tree: the logo, linking home, GitHub, and at the end of the sidebar the
- * privacy page and the cookie settings. Fumadocs adds search and the
- * theme switch, which sets the theme through next-themes like the rest of the site. Both links are named: the logo's
- * alt text and GitHub's label say where they go.
+ * privacy page and the cookie settings. Fumadocs adds search and the theme switch, which sets the theme through
+ * next-themes like the rest of the site. Both links are named: the logo's alt text and GitHub's label say where they
+ * go.
  * @public
  */
 export const layoutOptions: BaseLayoutProps = {
