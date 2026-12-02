@@ -184,6 +184,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/platforms-and-docker',
+    file: 'docs/platforms-and-docker.html',
+    title: `Platforms and Docker · ${siteName}`,
+    description:
+      'Where visual-check runs its browser, how to get the same pixels on every machine, and which Docker runtimes work on macOS, Windows and Linux.',
+    canonical: `${siteUrl}/docs/platforms-and-docker`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,

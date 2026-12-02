@@ -11,6 +11,7 @@
     "wait-hook",
     "remote-content",
     "flaky-snapshots",
-    "broken-stories"
+    "broken-stories",
+    "platforms-and-docker"
   ]
 }
