@@ -11,6 +11,7 @@
     "./class-names": "./src/class-names/class-names.ts",
     "./code-block": "./src/code-block/code-block.tsx",
     "./consent-bar": "./src/consent-bar/consent-bar.tsx",
+    "./copy-button": "./src/copy-button/copy-text.ts",
     "./container": "./src/container/container.ts",
     "./dialog": "./src/dialog/dialog.tsx",
     "./font-urls": "./src/styles/font-urls.ts",

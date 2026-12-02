@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { commandsFor } from '../package-manager/package-manager'
-import { copyText } from './copy-text'
+import { copiedFor, copyText } from './copy-text'
 
 /**
  * A fake `<html>` with the given `data-pm`.
@@ -36,5 +36,22 @@ describe('copyText', () => {
     const clipboard = { writeText: vi.fn(async () => Promise.reject(new Error('NotAllowedError'))) }
 
     expect(await copyText('npx @visual-check/cli init', page(null), clipboard)).toBe('failed')
+  })
+})
+
+describe('copiedFor', () => {
+  it('names the package manager whose form of the command the page shows', () => {
+    expect(copiedFor(commandsFor('init'), page('pnpm'))).toEqual({
+      text: 'pnpm dlx @visual-check/cli init',
+      packageManager: 'pnpm',
+    })
+    expect(copiedFor(commandsFor('check'), page(null))).toEqual({ text: 'npm run visual:check', packageManager: 'npm' })
+  })
+
+  it('names none for a text that is the same in every package manager', () => {
+    expect(copiedFor('export const Primary = {}', page('yarn'))).toEqual({
+      text: 'export const Primary = {}',
+      packageManager: null,
+    })
   })
 })
