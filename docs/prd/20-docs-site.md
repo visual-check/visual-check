@@ -159,6 +159,24 @@ All under `/docs`.
 
 - The app's home page: what visual-check is, the three commands, and a link into Getting started.
 
+## Analytics and consent
+
+- PostHog shows how people use the landing page and the docs. It runs on every page of the app, `/` and everything under `/docs`.
+- The project key comes from Vercel's environment variables, never from the repo. Only the production deploy has it, so PR previews and local builds start no PostHog and send nothing. The project is in PostHog's EU region, and its hosts are constants in the app.
+- PostHog starts in `instrumentation-client.ts` with `cookieless_mode: 'on_reject'`. Until the visitor chooses, it stores nothing in the browser and sends nothing. The one exception is an answer to "Was this page helpful?", which a second PostHog instance sends cookieless while storing nothing, so the choice stays pending. The site uses no feature flags, so PostHog doesn't fetch them either. Never combine it with `opt_out_capturing_by_default`, as PostHog's docs say.
+- PostHog is the only thing on the site that needs consent, and it saves the visitor's choice itself, so the site uses no consent library. The banner and the preferences dialog are built on the design system's own `ConsentBar`, `Dialog` and `Switch`, which use a native `<dialog>` and a checkbox switch, because shadcn's Radix dialog would put `cn` in a client file and add packages.
+- The banner is markup the server renders, hidden, in every page. A small client island shows it after mount while `posthog.get_explicit_consent_status()` is `'pending'`, so the server and the client render the same markup.
+- Accepting calls `posthog.opt_in_capturing()`: PostHog sets its cookie, sends one `$opt_in` event that records the choice, and records page views. Declining calls `posthog.opt_out_capturing()`: PostHog stores only the visitor's choice (`__ph_opt_in_out_<key>` in local storage) and sends only cookieless events, which count the visit without identifying the visitor. The two buttons have the same weight.
+- The PostHog project needs two settings, which the privacy page relies on:
+  - "Enable cookieless tracking", in the project's web analytics settings. Without it PostHog drops the events of visitors who decline.
+  - "Discard client IP data", in the project's general settings, so PostHog stores no IP address with an event.
+- A "Cookie settings" button in the footer, and at the bottom of the docs sidebar, opens the preferences again. A changed choice takes effect at once.
+- Every visitor sees the banner, wherever they are.
+- Events go through the site's own domain: Next rewrites `/ingest` to PostHog's host, so ad blockers that block PostHog's domain don't drop them.
+- Besides page views and page leaves with their scroll depth, PostHog records what shows where the docs fall short: copied commands, links to other sites, docs searches and the searches that find nothing, visits to the not-found page with the page they came from, rage and dead clicks, and the answers to "Was this page helpful?" at the end of each docs page. No session recordings.
+- A privacy page says what PostHog collects after accepting, after declining and before a choice.
+- The banner's look is prototyped on the design system and agreed before it's built. It's a bar across the bottom of the page.
+
 ## Sources
 
 - The map's notes for this area ([Map: visual-check v1 spec][1]), [Test apps repo][34], and the docs items of every ticket linked from the other files.

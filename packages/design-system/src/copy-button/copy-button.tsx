@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { type MouseEvent, useEffect, useState, useSyncExternalStore } from 'react'
 import type { PackageManagerText } from '../package-manager/package-manager'
-import { copyText } from './copy-text'
+import { copiedEvent, copiedFor, copyText } from './copy-text'
 
 // How long the outcome of a copy shows.
 const noticeForMs = 2000
@@ -54,7 +54,8 @@ interface CopyButtonProps {
  * it), then says "copied" for a moment, and a polite live region tells screen readers how it went. The only script a
  * code block needs. With `look` it is a button of that look that shows `label`, then "Copied": both words are stacked
  * in one cell, the other one hidden, so the button keeps its width. It stays hidden, in place, until the page hydrates:
- * before that it would look operable and do nothing.
+ * before that it would look operable and do nothing. Once the clipboard has the text, it dispatches `copiedEvent`
+ * from itself, so an app can count the copies.
  *
  * @public
  */
@@ -78,8 +79,15 @@ export function CopyButton({ text, label, look }: CopyButtonProps) {
     return () => clearTimeout(timer)
   }, [notice])
 
-  async function copy() {
+  async function copy(event: MouseEvent<HTMLButtonElement>) {
+    const button = event.currentTarget
     const result = await copyText(text, document.documentElement, navigator.clipboard)
+
+    if (result === 'copied') {
+      button.dispatchEvent(
+        new CustomEvent(copiedEvent, { bubbles: true, detail: copiedFor(text, document.documentElement) }),
+      )
+    }
 
     setNotice((previous) => ({ result, attempt: (previous?.attempt ?? 0) + 1 }))
   }

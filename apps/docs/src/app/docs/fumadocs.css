@@ -98,6 +98,33 @@
   background-color: var(--bg-raised);
 }
 
+/*
+ * The site's links in the sidebar (src/docs-source/sidebar-site-links/): Fumadocs puts layout links above the page
+ * tree, in a wrapper of their own; `order` moves them after it, under a rule. Each takes the look of Fumadocs' sidebar
+ * items. The "Cookie settings" button stays hidden without PostHog: its own class does that, so this sets no display
+ * on it.
+ */
+div:has(> [data-sidebar-site-links]) {
+  order: 1;
+  margin: 0;
+}
+
+[data-sidebar-site-links] {
+  @apply mt-4 flex flex-col border-fd-border border-t pt-4;
+
+  & :is(a, button) {
+    @apply w-full rounded-lg px-2.5 py-2 text-start text-fd-muted-foreground transition-colors hover:text-fd-accent-foreground;
+  }
+
+  & a {
+    display: block;
+  }
+
+  & button {
+    cursor: pointer;
+  }
+}
+
 /* Fumadocs' controls take the system's focus ring in place of their own box-shadow ring. */
 :focus-visible {
   @apply outline-2 outline-offset-2 outline-fd-ring;

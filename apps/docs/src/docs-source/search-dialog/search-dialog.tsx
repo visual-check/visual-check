@@ -3,13 +3,15 @@
 import { SearchDialog } from '@fumadocs/base-ui/components/dialog/search'
 import type { DefaultSearchDialogProps } from '@fumadocs/base-ui/components/dialog/search-default'
 import { lazy, Suspense, useState } from 'react'
+import { SearchEvents } from './search-events'
 
 const DefaultSearchDialog = lazy(() => import('@fumadocs/base-ui/components/dialog/search-default'))
 
 /**
  * Fumadocs' search dialog, downloaded with its search engine when the reader first opens it: Fumadocs' own mounts,
  * closed, as each page loads, and downloads the engine then. The search buttons are Base UI triggers, which open only
- * a mounted dialog, so an empty one stands in until the reader opens it and while it downloads.
+ * a mounted dialog, so an empty one stands in until the reader opens it and while it downloads. Its footer,
+ * `SearchEvents`, sends the searches the reader settles on.
  * @public
  */
 export function LazySearchDialog(props: DefaultSearchDialogProps) {
@@ -38,7 +40,7 @@ export function LazySearchDialog(props: DefaultSearchDialogProps) {
 
   return (
     <Suspense fallback={standIn}>
-      <DefaultSearchDialog {...props} />
+      <DefaultSearchDialog {...props} footer={<SearchEvents />} />
     </Suspense>
   )
 }
