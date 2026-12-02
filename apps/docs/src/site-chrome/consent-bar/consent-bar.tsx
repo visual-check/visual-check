@@ -1,17 +1,8 @@
 import { Button } from '@visual-check/design-system/button'
 import { ConsentBar as SystemConsentBar } from '@visual-check/design-system/consent-bar'
 import { textLink } from '@visual-check/design-system/text-link'
-import {
-  analyticsSwitchName,
-  cookieSettingsId,
-  cookieSettingsOpener,
-} from '@/site-chrome/cookie-settings/cookie-settings'
 import { ConsentIsland } from './consent-island'
-
-/**
- * The consent bar's id.
- */
-const consentBarId = 'consent-bar'
+import { consentBarId } from './consent-wiring'
 
 /**
  * The site's consent bar: the design system's `ConsentBar`, as prototype A, asking whether PostHog may count the
@@ -48,12 +39,7 @@ export function ConsentBar() {
         </a>
         .
       </SystemConsentBar>
-      <ConsentIsland
-        bar={consentBarId}
-        dialog={cookieSettingsId}
-        switchName={analyticsSwitchName}
-        opener={cookieSettingsOpener}
-      />
+      <ConsentIsland />
     </>
   )
 }

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useEffect } from 'react'
-import { analyticsSwitchName, CookieSettings, cookieSettingsId } from './cookie-settings'
+import { analyticsSwitchName, cookieSettingsId } from '@/site-chrome/consent-bar/consent-wiring'
+import { CookieSettings } from './cookie-settings'
 
 /**
  * The cookie settings, opened with `showModal()` as soon as the story renders, with the analytics switch set as the

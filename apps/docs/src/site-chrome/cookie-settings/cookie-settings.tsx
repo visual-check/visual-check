@@ -10,24 +10,7 @@ import {
   Setting,
 } from '@visual-check/design-system/dialog'
 import type { CookieSettingsValue } from '@/analytics/consent/consent-choice'
-
-/**
- * The cookie settings dialog's id, which the consent island opens.
- * @public
- */
-export const cookieSettingsId = 'cookie-settings'
-
-/**
- * The name of the dialog's analytics switch, which the consent island reads and sets.
- * @public
- */
-export const analyticsSwitchName = 'analytics'
-
-/**
- * The selector of the buttons that open the cookie settings. The consent island listens for clicks on them.
- * @public
- */
-export const cookieSettingsOpener = '[data-cookie-settings-opener]'
+import { analyticsSwitchName, cookieSettingsId } from '@/site-chrome/consent-bar/consent-wiring'
 
 /**
  * The dialog's footer buttons, in order. Each closes the dialog with its value as the `returnValue`, which

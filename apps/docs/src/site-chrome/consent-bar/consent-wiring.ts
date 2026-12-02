@@ -9,26 +9,29 @@ import {
 import { closestToTarget } from '@/event-target/event-target'
 
 /**
- * Where the wiring finds the server's markup.
+ * The consent bar's id. Its buttons carry `data-consent-choice`, `accept` or `decline`.
+ * @public
  */
-export interface ConsentMarkup {
-  /**
-   * The consent bar's id. Its buttons carry `data-consent-choice`, `accept` or `decline`.
-   */
-  bar: string
-  /**
-   * The cookie settings dialog's id.
-   */
-  dialog: string
-  /**
-   * The name of the dialog's analytics switch.
-   */
-  switchName: string
-  /**
-   * The selector of the buttons that open the dialog, such as the footer's "Cookie settings".
-   */
-  opener: string
-}
+export const consentBarId = 'consent-bar'
+
+/**
+ * The cookie settings dialog's id, which the wiring opens.
+ * @public
+ */
+export const cookieSettingsId = 'cookie-settings'
+
+/**
+ * The name of the dialog's analytics switch, which the wiring reads and sets.
+ * @public
+ */
+export const analyticsSwitchName = 'analytics'
+
+/**
+ * The selector of the buttons that open the cookie settings, such as the footer's "Cookie settings". The wiring
+ * listens for clicks on them.
+ * @public
+ */
+export const cookieSettingsOpener = '[data-cookie-settings-opener]'
 
 /**
  * The visitor's consent, as PostHog keeps it.
@@ -65,15 +68,15 @@ interface ConsentParts {
 /**
  * The bar's and the dialog's elements, or `null` when either is missing.
  */
-function partsOf(markup: ConsentMarkup): ConsentParts | null {
-  const bar = document.getElementById(markup.bar)
-  const dialog = document.getElementById(markup.dialog)
+function partsOf(): ConsentParts | null {
+  const bar = document.getElementById(consentBarId)
+  const dialog = document.getElementById(cookieSettingsId)
 
   if (bar === null || !(dialog instanceof HTMLDialogElement)) {
     return null
   }
 
-  const analyticsSwitch = dialog.querySelector(`input[name="${markup.switchName}"]`)
+  const analyticsSwitch = dialog.querySelector(`input[name="${analyticsSwitchName}"]`)
 
   return { bar, dialog, analyticsSwitch: analyticsSwitch instanceof HTMLInputElement ? analyticsSwitch : null }
 }
@@ -88,10 +91,10 @@ function barChoiceOf(target: EventTarget | null): ConsentChoice | null {
 }
 
 /**
- * Whether `target` is inside one of the buttons `opener` selects.
+ * Whether `target` is inside one of the buttons that open the cookie settings.
  */
-function isOpener(target: EventTarget | null, opener: string): boolean {
-  return closestToTarget(target, opener) !== null
+function isOpener(target: EventTarget | null): boolean {
+  return closestToTarget(target, cookieSettingsOpener) !== null
 }
 
 /**
@@ -148,10 +151,10 @@ function focusMain() {
  * since a closed form keeps what the visitor changed, before `showModal()`. Once the dialog closes, its `returnValue`
  * and switch say what to apply, if anything, and any choice hides the bar. The dialog returns the focus to its opener.
  */
-export function startConsent(markup: ConsentMarkup, consent: Consent): () => void {
+export function startConsent(consent: Consent): () => void {
   const root = document.documentElement
   const status = consent.status()
-  const parts = partsOf(markup)
+  const parts = partsOf()
 
   if (status === null || parts === null) {
     return () => {}
@@ -186,7 +189,7 @@ export function startConsent(markup: ConsentMarkup, consent: Consent): () => voi
   }
 
   function onDocumentClick(event: MouseEvent) {
-    if (dialog.open || !isOpener(event.target, markup.opener)) {
+    if (dialog.open || !isOpener(event.target)) {
       return
     }
 

@@ -3,17 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ConsentChoice, ConsentStatus } from '@/analytics/consent/consent-choice'
 import { type Consent, startConsent } from './consent-wiring'
 
-const markup = { bar: 'bar', dialog: 'settings', switchName: 'analytics', opener: '[data-opener]' }
-
 beforeEach(() => {
   document.body.innerHTML = `
-    <section id="bar">
+    <section id="consent-bar">
       <button type="button" data-consent-choice="decline">Decline</button>
       <button type="button" data-consent-choice="accept"><span>Accept</span></button>
     </section>
-    <button type="button" data-opener><span>Cookie settings</span></button>
+    <button type="button" data-cookie-settings-opener><span>Cookie settings</span></button>
     <button type="button" id="other">Other</button>
-    <dialog id="settings"><form method="dialog"><input type="checkbox" name="analytics"></form></dialog>
+    <dialog id="cookie-settings"><form method="dialog"><input type="checkbox" name="analytics"></form></dialog>
     <main id="main"><p>Content</p></main>
   `
   observers.length = 0
@@ -73,7 +71,7 @@ function fakeConsent(initial: ConsentStatus | null): Consent & { applied: Consen
 
 const root = document.documentElement
 const byId = (id: string) => document.getElementById(id) as HTMLElement
-const dialog = () => byId('settings') as HTMLDialogElement
+const dialog = () => byId('cookie-settings') as HTMLDialogElement
 const analyticsSwitch = () => document.querySelector('input[name="analytics"]') as HTMLInputElement
 const click = (selector: string) => (document.querySelector(selector) as HTMLElement).click()
 
@@ -88,10 +86,10 @@ function closeWith(returnValue: string) {
 describe('without PostHog', () => {
   it('marks nothing and wires nothing, so the bar and the openers stay hidden', () => {
     const consent = fakeConsent(null)
-    stop = startConsent(markup, consent)
+    stop = startConsent(consent)
 
     click('[data-consent-choice="accept"]')
-    click('[data-opener]')
+    click('[data-cookie-settings-opener]')
 
     expect(root.hasAttribute('data-analytics')).toBe(false)
     expect(root.hasAttribute('data-consent-pending')).toBe(false)
@@ -100,7 +98,7 @@ describe('without PostHog', () => {
 
   it('wires nothing when the markup is missing', () => {
     document.body.innerHTML = ''
-    stop = startConsent(markup, fakeConsent('pending'))
+    stop = startConsent(fakeConsent('pending'))
 
     expect(root.hasAttribute('data-analytics')).toBe(false)
   })
@@ -108,14 +106,14 @@ describe('without PostHog', () => {
 
 describe('the bar', () => {
   it('shows while the visitor has not chosen, and the openers show while PostHog runs', () => {
-    stop = startConsent(markup, fakeConsent('pending'))
+    stop = startConsent(fakeConsent('pending'))
 
     expect(root.hasAttribute('data-analytics')).toBe(true)
     expect(root.hasAttribute('data-consent-pending')).toBe(true)
   })
 
   it.each(['granted', 'denied'] as const)('stays hidden once the visitor has chosen (%s)', (status) => {
-    stop = startConsent(markup, fakeConsent(status))
+    stop = startConsent(fakeConsent(status))
 
     expect(root.hasAttribute('data-analytics')).toBe(true)
     expect(root.hasAttribute('data-consent-pending')).toBe(false)
@@ -126,7 +124,7 @@ describe('the bar', () => {
     ['decline', 'decline'],
   ] as const)('applies %s, hides, and moves the focus to the main content', (button, choice) => {
     const consent = fakeConsent('pending')
-    stop = startConsent(markup, consent)
+    stop = startConsent(consent)
     const pressed = document.querySelector(`[data-consent-choice="${button}"]`) as HTMLElement
 
     pressed.focus()
@@ -140,7 +138,7 @@ describe('the bar', () => {
 
   it("keeps the main content's own tabindex", () => {
     byId('main').setAttribute('tabindex', '0')
-    stop = startConsent(markup, fakeConsent('pending'))
+    stop = startConsent(fakeConsent('pending'))
 
     click('[data-consent-choice="accept"]')
 
@@ -149,16 +147,16 @@ describe('the bar', () => {
   })
 
   it('keeps room for itself at its height while it shows, and gives it back on a choice', () => {
-    stop = startConsent(markup, fakeConsent('pending'))
+    stop = startConsent(fakeConsent('pending'))
     const height = () => root.style.getPropertyValue('--consent-bar-height')
 
     // The bar's height in CSS pixels, as offsetHeight gives it.
     const barHeight = 120
 
-    Object.defineProperty(byId('bar'), 'offsetHeight', { configurable: true, value: barHeight })
+    Object.defineProperty(byId('consent-bar'), 'offsetHeight', { configurable: true, value: barHeight })
     observers[0]?.resize()
 
-    expect(observers[0]?.observed).toEqual([byId('bar')])
+    expect(observers[0]?.observed).toEqual([byId('consent-bar')])
     expect(height()).toBe(`${barHeight}px`)
 
     closeWith('decline')
@@ -168,7 +166,7 @@ describe('the bar', () => {
   })
 
   it('keeps no room when it does not show', () => {
-    stop = startConsent(markup, fakeConsent('granted'))
+    stop = startConsent(fakeConsent('granted'))
 
     expect(observers).toEqual([])
   })
@@ -178,7 +176,7 @@ describe('the bar', () => {
     ['theme', true],
   ] as const)('follows a choice made in another tab (storage key %j: still shown %j)', (key, shown) => {
     const consent = fakeConsent('pending')
-    stop = startConsent(markup, consent)
+    stop = startConsent(consent)
 
     consent.apply('accept')
     window.dispatchEvent(new StorageEvent('storage', { key }))
@@ -188,7 +186,7 @@ describe('the bar', () => {
 
   it('shows again when another tab clears the choice', () => {
     const consent = fakeConsent('granted')
-    stop = startConsent(markup, consent)
+    stop = startConsent(consent)
     const reset = fakeConsent('pending')
 
     consent.status = reset.status
@@ -200,7 +198,7 @@ describe('the bar', () => {
 
   it('applies the choice of a button whose label is a child element', () => {
     const consent = fakeConsent('pending')
-    stop = startConsent(markup, consent)
+    stop = startConsent(consent)
 
     click('[data-consent-choice="accept"] span')
 
@@ -208,7 +206,7 @@ describe('the bar', () => {
   })
 
   it('leaves the focus elsewhere alone', () => {
-    stop = startConsent(markup, fakeConsent('pending'))
+    stop = startConsent(fakeConsent('pending'))
     byId('other').focus()
 
     closeWith('accept')
@@ -218,9 +216,9 @@ describe('the bar', () => {
 
   it('ignores clicks on the bar outside its buttons', () => {
     const consent = fakeConsent('pending')
-    stop = startConsent(markup, consent)
+    stop = startConsent(consent)
 
-    click('#bar')
+    click('#consent-bar')
 
     expect(consent.applied).toEqual([])
     expect(root.hasAttribute('data-consent-pending')).toBe(true)
@@ -233,11 +231,11 @@ describe('the cookie settings', () => {
     ['denied', false],
     ['pending', false],
   ] as const)('open with the switch set to the saved choice (%s), and an empty returnValue', (status, on) => {
-    stop = startConsent(markup, fakeConsent(status))
+    stop = startConsent(fakeConsent(status))
     analyticsSwitch().checked = !on
     dialog().returnValue = 'save'
 
-    click('[data-opener] span')
+    click('[data-cookie-settings-opener] span')
 
     expect(dialog().open).toBe(true)
     expect(analyticsSwitch().checked).toBe(on)
@@ -245,12 +243,12 @@ describe('the cookie settings', () => {
   })
 
   it('open only from an opener, and only once', () => {
-    stop = startConsent(markup, fakeConsent('denied'))
+    stop = startConsent(fakeConsent('denied'))
     const showModal = vi.spyOn(dialog(), 'showModal')
 
     click('#other')
-    click('[data-opener]')
-    click('[data-opener]')
+    click('[data-cookie-settings-opener]')
+    click('[data-cookie-settings-opener]')
 
     expect(showModal).toHaveBeenCalledTimes(1)
   })
@@ -264,7 +262,7 @@ describe('the cookie settings', () => {
     ['', true, []],
   ] as const)('apply %j with the switch on: %j as %j', (returnValue, on, applied) => {
     const consent = fakeConsent('denied')
-    stop = startConsent(markup, consent)
+    stop = startConsent(consent)
     analyticsSwitch().checked = on
 
     closeWith(returnValue)
@@ -273,7 +271,7 @@ describe('the cookie settings', () => {
   })
 
   it('hide the bar on any choice', () => {
-    stop = startConsent(markup, fakeConsent('pending'))
+    stop = startConsent(fakeConsent('pending'))
 
     closeWith('decline')
 
@@ -281,7 +279,7 @@ describe('the cookie settings', () => {
   })
 
   it('keep the bar on cancel', () => {
-    stop = startConsent(markup, fakeConsent('pending'))
+    stop = startConsent(fakeConsent('pending'))
 
     closeWith('cancel')
 
@@ -291,7 +289,7 @@ describe('the cookie settings', () => {
 
 it('undoes the marks, the room and the listeners when it stops', () => {
   const consent = fakeConsent('pending')
-  startConsent(markup, consent)()
+  startConsent(consent)()
 
   click('[data-consent-choice="accept"]')
   closeWith('accept')
