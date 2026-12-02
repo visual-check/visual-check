@@ -288,7 +288,10 @@
           "docs/site-metadata"
         ]
       },
-      { "from": "docs/docs-source", "allow": ["design-system/icons", "design-system/logo", "docs/site-metadata"] },
+      {
+        "from": "docs/docs-source",
+        "allow": ["design-system/icons", "design-system/logo", "docs/site-chrome", "docs/site-metadata"]
+      },
       {
         "from": "docs/landing/scenes",
         "allow": [
