@@ -7,11 +7,9 @@ visual-check renders every snapshot with one exact Chromium build: the headless 
 
 The package `@visual-check/chromium` names that build. `init` installs it at an exact version, so your project decides when the browser changes. By default the browser runs in the image `ghcr.io/visual-check/chromium` at the same version, pulled by digest. For example, version `157.0.0` holds Chromium `157.0.8103.78`.
 
-The package's major version is the Chromium major. A minor version can move pixels, because it brings a Chromium point release or a rebuilt image. A patch version never moves pixels.
-
 ## Take a browser bump
 
-A new browser arrives as a pull request from Renovate or Dependabot that bumps `@visual-check/chromium`. Many snapshots may differ from their baselines at once. Check out the pull request, install your dependencies, then run `update`:
+A new browser arrives as a pull request from Renovate or Dependabot that bumps `@visual-check/chromium`. A new browser can change pixels, so many snapshots may differ from their baselines at once. Check out the pull request, install your dependencies, then run `update`:
 
 ```npm
 npm run visual:update
@@ -58,7 +56,7 @@ export default defineConfig({
 
 New fonts change how stories look, so run `update` afterwards and commit the baselines. visual-check pulls the image only when the machine doesn't have it yet.
 
-After each browser bump, rebuild your image from the new reference. Until you do, the run stops, because the browser in your image isn't the one the browser package names. The message gives the reference to rebuild `FROM`.
+After every browser bump, rebuild your image from the new reference. When the bump brings a new Chromium version, the run stops until you rebuild, and the message names the reference to build `FROM`. When the bump only rebuilds visual-check's image, the run carries on, and your image keeps the old one until you rebuild it.
 
 ## Run the browser without Docker
 
@@ -70,7 +68,7 @@ The download goes into `visual-check/chromium/<version>/` inside your user cache
 
 Behind a firewall, two environment variables help:
 
-- `HTTPS_PROXY` sends the download through a proxy, and `NO_PROXY` lists hosts that skip it. The proxy must be an `http://` URL, and a `%` in its user name or password must be written as `%25`.
+- `HTTPS_PROXY` sends the download through a proxy, and `NO_PROXY` lists hosts that skip it.
 - `VISUAL_CHECK_CHROMIUM_MIRROR` downloads from your own mirror of Chrome for Testing, at a base URL with the same folder layout. The SHA-256 is still checked.
 
 ### Linux libraries and fonts
