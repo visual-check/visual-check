@@ -55,6 +55,7 @@ The site is built only from the visual-check design system, the private package 
 
 - Every merge to main deploys production, so the live site can describe a change before it's released to npm. If a deploy breaks the site, redeploy the previous production deployment in Vercel.
 - Every PR gets a preview, never indexed (`src/site-metadata/indexing/indexing.ts`).
+- PostHog starts only in a build with `NEXT_PUBLIC_POSTHOG_KEY`, which Vercel sets on Production alone, so previews and local builds send nothing. Its options and the `/ingest` rewrite to PostHog's EU host are in `src/analytics/posthog-config/posthog-config.ts`.
 
 ## Motion
 

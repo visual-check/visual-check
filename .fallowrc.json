@@ -143,7 +143,8 @@
       { "name": "docs/landing/pictures", "patterns": ["apps/docs/src/landing/pictures/**"] },
       { "name": "docs/landing/data", "patterns": ["apps/docs/src/landing/data/**"] },
       { "name": "docs/landing", "patterns": ["apps/docs/src/landing/**"] },
-      { "name": "docs/site-metadata", "patterns": ["apps/docs/src/site-metadata/**"] }
+      { "name": "docs/site-metadata", "patterns": ["apps/docs/src/site-metadata/**"] },
+      { "name": "docs/analytics", "patterns": ["apps/docs/src/analytics/**"] }
     ],
     "rules": [
       { "from": "cli/capture/driver/cdp", "allow": ["cli/capture/driver"] },
@@ -320,7 +321,8 @@
           "docs/site-metadata"
         ]
       },
-      { "from": "docs/site-metadata", "allow": [] }
+      { "from": "docs/site-metadata", "allow": [] },
+      { "from": "docs/analytics", "allow": [] }
     ],
     "coverage": {
       "requireAllFiles": true,
@@ -338,6 +340,7 @@
         "apps/docs/.storybook/visual-check.ts",
         "apps/docs/visual-check.config.ts",
         "apps/docs/src/app/**",
+        "apps/docs/src/instrumentation-client.ts",
         "apps/docs/test/*.test.ts",
         "packages/cli/src/addon-build.ts",
         "packages/cli/src/addon-child.ts",
