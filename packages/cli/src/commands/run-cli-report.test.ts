@@ -876,7 +876,7 @@ describe('runCli update --reporter json', () => {
     const report = JSON.parse(result.stdout) as UpdateReport
     const warnings =
       'api.test: 1 story (a). This story makes real network requests and may be unreliable.\n' +
-      'cdn.test: 1 story (a) shows remote content. A CDN can serve it differently on another machine, so CI may fail.\n'
+      'cdn.test: 1 story (a) shows remote content. A CDN can serve it differently on another machine, so CI may fail. See https://visual-check.vercel.app/docs/remote-content\n'
 
     expect(result.exitCode).toBe(0)
     expect(result.stdout.trimEnd().split('\n')).toHaveLength(1)
@@ -911,7 +911,7 @@ describe('runCli update --reporter json', () => {
         stories: [{ storybook: 'web', story: 'a' }],
         message:
           'cdn.test: 1 story (a) shows remote content. A CDN can serve it differently on another machine, so CI may ' +
-          'fail.',
+          'fail. See https://visual-check.vercel.app/docs/remote-content',
       },
     ])
     expect(report.snapshots.map(({ id, status, reason }) => [id, status, reason])).toEqual([

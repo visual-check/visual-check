@@ -22,7 +22,7 @@ visual-check looks for remote content when it retries a snapshot, so there's no 
 `update` ends with a warning for each host that your stories show remote content from:
 
 ```text
-images.unsplash.com: 11 stories (profile--default, profile--compact, team--default, …) show remote content. A CDN can serve it differently on another machine, so CI may fail.
+images.unsplash.com: 11 stories (profile--default, profile--compact, team--default, …) show remote content. A CDN can serve it differently on another machine, so CI may fail. See https://visual-check.vercel.app/docs/remote-content
 ```
 
 A story that masks the host isn't counted.

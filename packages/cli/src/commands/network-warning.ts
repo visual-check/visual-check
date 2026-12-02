@@ -1,4 +1,5 @@
 import type { StoryHosts } from '../capture/capture-session.js'
+import { docsUrlOf } from '../docs-site/docs-url.js'
 import { isSilenced } from '../real-network-requests/silenced-hosts.js'
 import type { ReportStoryRef, ReportWarning } from '../report/report-document.js'
 
@@ -126,7 +127,7 @@ export function networkWarningsOf(taken: readonly TakenHosts[], silenceHosts: re
       remoteContent,
       (count) =>
         ` ${count === 1 ? 'shows' : 'show'} remote content. ` +
-        'A CDN can serve it differently on another machine, so CI may fail.',
+        `A CDN can serve it differently on another machine, so CI may fail. See ${docsUrlOf('remote-content')}`,
     ),
   ]
 }
