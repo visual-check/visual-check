@@ -1,5 +1,6 @@
 import { pageSchema } from 'fumadocs-core/source/schema'
 import { defineConfig, defineDocs } from 'fumadocs-mdx/config'
+import { packageManagerTabs } from './src/docs-source/package-manager-command/package-manager-command'
 
 // The docs pages: an MDX file per page in content/docs, ordered by content/docs/meta.json. Every page has a
 // description, short enough for search results to show it whole.
@@ -29,5 +30,8 @@ const codeTheme = {
 export default defineConfig({
   mdxOptions: {
     rehypeCodeOptions: { themes: { light: codeTheme, dark: codeTheme } },
+    // A code block in `npm` shows its command in tabs, one per package manager, in the forms the landing page uses.
+    // The tabs don't share or keep a choice: Fumadocs' grouped tabs read storage without a guard.
+    remarkNpmOptions: { packageManagers: packageManagerTabs },
   },
 })
