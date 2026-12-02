@@ -30,7 +30,7 @@ visual-check update only runs locally, and the CI environment variable is set. R
 
 ## Review them
 
-Before you run `update`, look at the visual diffs. Each failing snapshot has three images in `.visual-check/report/images/<storybook>/`: the `.baseline.png`, the `.snapshot.png` and the `.diff.png`, which marks the pixels that changed. In CI, they're in the [report artifact](/docs/ci#when-a-check-fails).
+Before you run `update`, look at the visual diffs. The report goes in `.visual-check/report/`, next to your config file. Each changed snapshot has three images in the report's `images/<storybook>/` folder: the `.baseline.png`, the `.snapshot.png` and the `.diff.png`, which marks the pixels that changed. In CI, they're in the [report artifact](/docs/ci#when-a-check-fails).
 
 A failed check's step summary tells you how to update them:
 
@@ -42,15 +42,15 @@ In the pull request, reviewers see the changed PNG files. GitHub can show an ima
 
 ## Pull requests from bots and forks
 
-A pull request from a bot or a fork that needs new baselines stays red until a developer checks it out, runs `update` and pushes the baselines. A [browser bump](/docs/browser#take-a-browser-bump) is the most common one.
+A pull request from a bot or a fork that needs new baselines stays red until a developer checks it out, runs `update` and pushes the baselines. The most common case is a [browser bump](/docs/browser#take-a-browser-bump).
 
-Once you push to a bot's pull request, the bot leaves the branch alone. [Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/managing-pull-requests-for-dependency-updates) stops rebasing it, and [Renovate](https://docs.renovatebot.com/updating-rebasing/#no-rebasing-if-you-have-made-edits) stops updating it. To hand the branch back, comment [`@dependabot recreate`](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-pull-request-comment-commands) or tick the rebase checkbox in Renovate's pull request description. Either one rebuilds the branch and drops your baseline commits, so run `update` again afterwards.
+Once you push to a bot's pull request, the bot leaves the branch alone. [Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/managing-pull-requests-for-dependency-updates) stops rebasing it, and [Renovate](https://docs.renovatebot.com/updating-rebasing/#no-rebasing-if-you-have-made-edits) stops updating it. To hand the branch back, comment [`@dependabot recreate`](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-pull-request-comment-commands) on Dependabot's pull request. On Renovate's, [tick the rebase checkbox (or add the `rebase` label)](https://docs.renovatebot.com/updating-rebasing/#manual-rebasing). Either way, the bot rebuilds the branch without your baseline commits, so run `update` again afterwards.
 
 ## Long and clashing file names
 
-A file name can take at most 255 bytes. When a story ID and mode together pass 240 bytes, visual-check shortens the name. It keeps the first 223 bytes, then adds `-` and the first 16 characters of the full name's SHA-256 hash. Names are also written in Unicode NFC, so an accented letter is stored with the same bytes on every operating system.
+When a story ID and mode make a file name too long, visual-check shortens it and adds a hash, so the name stays unique.
 
-macOS and Windows take some different names for one file, such as names that differ only in letter case, or `straße` and `strasse`. When two snapshots' baselines would share a file this way, the run stops before it captures anything. The check is the same on every operating system, so a clash fails on Linux too. The message names both snapshots and ends:
+macOS and Windows treat some different names as the same file, such as names that differ only in letter case, or `straße` and `strasse`. When two snapshots' baselines would share a file this way, the run stops before it captures anything. The check is the same on every operating system, so a clash fails on Linux too. The message names both snapshots and ends:
 
 ```text
 Rename one of the stories or modes, then run visual-check again.
