@@ -140,3 +140,15 @@ export function ReplayIcon(props: IconProps) {
     </Icon>
   )
 }
+
+/**
+ * A cross: close a dialog.
+ * @public
+ */
+export function CloseIcon({ size = 'lg', ...props }: IconProps) {
+  return (
+    <Icon viewBox="0 0 20 20" size={size} {...props}>
+      <path d="M5 5l10 10M15 5L5 15" />
+    </Icon>
+  )
+}

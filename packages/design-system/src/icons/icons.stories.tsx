@@ -3,6 +3,7 @@ import type { ComponentType } from 'react'
 import {
   ArrowIcon,
   CheckIcon,
+  CloseIcon,
   CopyIcon,
   GitHubIcon,
   type IconProps,
@@ -21,6 +22,7 @@ const icons: [string, ComponentType<IconProps>][] = [
   ['PlayIcon', PlayIcon],
   ['PauseIcon', PauseIcon],
   ['ReplayIcon', ReplayIcon],
+  ['CloseIcon', CloseIcon],
 ]
 
 /**

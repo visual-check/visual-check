@@ -78,6 +78,10 @@
   --background-color-neutral: var(--neutral-bg);
   --background-color-diff-added: var(--diff-added-bg);
   --background-color-diff-removed: var(--diff-removed-bg);
+  /* Behind a modal dialog: backdrop:bg-scrim. */
+  --background-color-scrim: var(--scrim);
+  /* A switch's thumb when it is on. */
+  --background-color-on-action-primary: var(--on-action-primary);
   /* Text colours as fills: the header links' underlines, and the colour bar's ink patch. */
   --background-color-text-primary: var(--text-primary);
   --background-color-text-muted: var(--text-muted);
@@ -114,6 +118,7 @@
   --border-color-code: var(--code-border);
   --border-color-code-bg: var(--code-bg);
   --border-color-text-primary: var(--text-primary);
+  --border-color-action-primary: var(--action-primary);
   --outline-color-focus: var(--focus);
   --ring-color-focus: var(--focus);
 
@@ -151,6 +156,22 @@
   --min-width-closing-command: var(--size-closing-command-min);
   --max-width-closing-command: var(--size-closing-command-max);
   --min-width-copy-button: var(--size-copy-button-min);
+
+  /* A dialog's width, less the page gutter on phones: w-dialog. The consent bar's buttons: min-w-consent-action. */
+  --width-dialog: min(var(--size-dialog), calc(100% - 2 * var(--space-4)));
+  --min-width-consent-action: var(--size-consent-action);
+  /*
+   * A switch: its track w-switch h-switch, its thumb size-switch-thumb, set in from the track's edge by left-switch-thumb
+   * (the track's width less the thumb and its travel, halved, from the track's outer edge), and moved by
+   * translate-x-switch-travel when on.
+   */
+  --width-switch: var(--size-switch-width);
+  --height-switch: var(--size-switch-height);
+  --size-switch-thumb: var(--size-switch-thumb);
+  --inset-switch-thumb: calc((100% - var(--size-switch-travel) - var(--size-switch-thumb)) / 2);
+  --translate-switch-travel: var(--size-switch-travel);
+  /* A text area's starting height: min-h-textarea. */
+  --min-height-textarea: var(--size-textarea-min);
 
   /* One component's off-grid paddings and gaps: py-button-pad-y, pr-badge-pad-right, gap-badge, w-badge-glyph. */
   --padding-button-pad-y: var(--size-button-pad-y);
@@ -380,6 +401,16 @@
 }
 @utility icon-press {
   transform: scale(0.88);
+}
+/* A setting row (bundle.css › .vc-setting): the title and its control or state word, and the note across both. */
+@utility grid-cols-setting {
+  grid-template-columns: 1fr auto;
+}
+/* A switch's thumb: it springs to its place, and its colour fades. */
+@utility transition-switch-thumb {
+  transition:
+    translate var(--duration-spring) var(--ease-spring),
+    background-color var(--duration-fade) var(--ease-out);
 }
 
 @layer base {

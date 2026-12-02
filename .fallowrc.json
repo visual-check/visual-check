@@ -125,6 +125,7 @@
       { "name": "design-system/code-block", "patterns": ["packages/design-system/src/code-block/**"] },
       { "name": "design-system/container", "patterns": ["packages/design-system/src/container/**"] },
       { "name": "design-system/copy-button", "patterns": ["packages/design-system/src/copy-button/**"] },
+      { "name": "design-system/dialog", "patterns": ["packages/design-system/src/dialog/**"] },
       { "name": "design-system/foundations", "patterns": ["packages/design-system/src/foundations/**"] },
       { "name": "design-system/icons", "patterns": ["packages/design-system/src/icons/**"] },
       { "name": "design-system/logo", "patterns": ["packages/design-system/src/logo/**"] },
@@ -132,7 +133,9 @@
       { "name": "design-system/print-marks", "patterns": ["packages/design-system/src/print-marks/**"] },
       { "name": "design-system/status-badge", "patterns": ["packages/design-system/src/status-badge/**"] },
       { "name": "design-system/styles", "patterns": ["packages/design-system/src/styles/**"] },
+      { "name": "design-system/switch", "patterns": ["packages/design-system/src/switch/**"] },
       { "name": "design-system/text-link", "patterns": ["packages/design-system/src/text-link/**"] },
+      { "name": "design-system/textarea", "patterns": ["packages/design-system/src/textarea/**"] },
       { "name": "design-system/theme", "patterns": ["packages/design-system/src/theme/**"] },
       { "name": "docs/site-chrome", "patterns": ["apps/docs/src/site-chrome/**"] },
       { "name": "docs/docs-source", "patterns": ["apps/docs/src/docs-source/**"] },
@@ -248,6 +251,10 @@
       },
       { "from": "design-system/container", "allow": [] },
       { "from": "design-system/copy-button", "allow": ["design-system/package-manager"] },
+      {
+        "from": "design-system/dialog",
+        "allow": ["design-system/button", "design-system/class-names", "design-system/icons", "design-system/switch"]
+      },
       { "from": "design-system/foundations", "allow": ["design-system/styles"] },
       { "from": "design-system/icons", "allow": ["design-system/class-names"] },
       { "from": "design-system/logo", "allow": ["design-system/class-names"] },
@@ -255,7 +262,9 @@
       { "from": "design-system/print-marks", "allow": ["design-system/class-names"] },
       { "from": "design-system/status-badge", "allow": ["design-system/class-names"] },
       { "from": "design-system/styles", "allow": [] },
+      { "from": "design-system/switch", "allow": ["design-system/class-names"] },
       { "from": "design-system/text-link", "allow": [] },
+      { "from": "design-system/textarea", "allow": ["design-system/class-names"] },
       { "from": "design-system/theme", "allow": ["design-system/button", "design-system/icons"] },
       {
         "from": "docs/site-chrome",
