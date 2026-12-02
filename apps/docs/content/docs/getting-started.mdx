@@ -22,11 +22,11 @@ With pnpm, Yarn 2 or later, or Bun, use `pnpm dlx`, `yarn dlx` or `bunx` in plac
 
 `init` then:
 
-- writes `visual-check.config.ts` at the root of your workspace, holding only the settings that differ from the defaults;
+- writes [`visual-check.config.ts`](/docs/config) at the root of your workspace, holding only the settings that differ from the defaults;
 - writes a `visual-check.ts` in each Storybook's config folder, where you declare its modes and set options for every story;
 - adds a `.gitignore` to each `.visual-check` folder;
 - installs `@visual-check/cli` and `@visual-check/chromium` at the root, and `@visual-check/storybook` in each Storybook's package, with the addon if you chose it, all at exact versions;
-- adds two scripts: `visual:update`, which runs `visual-check update`, and `visual:check`, which runs `visual-check test`.
+- adds two scripts at the root: `visual:update`, which runs `visual-check update`, and `visual:check`, which runs `visual-check test`. Each Storybook's package that your package manager's workspace list names gets scripts of the same names with `--storybook`, so they check only that package's Storybook. A package with several Storybooks gets one pair per Storybook instead, named `visual:check:<name>` and `visual:update:<name>`. A package that only Rush, Nx or Lerna lists gets none.
 
 `init` never edits your Storybook's `preview` file. It changes `main` only when it adds the addon, through `storybook add`. When it's done, it prints the next steps, which are the steps below.
 

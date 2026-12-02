@@ -75,6 +75,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/config',
+    file: 'docs/config.html',
+    title: `Config · ${siteName}`,
+    description:
+      'Every key in visual-check.config.ts and its default, local and CI values, time zone and locale, Storybook URLs and init under Rush.',
+    canonical: `${siteUrl}/docs/config`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,
