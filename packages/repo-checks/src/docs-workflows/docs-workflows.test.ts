@@ -9,6 +9,8 @@ name: Visual check
 
 jobs:
   check:
+    container:
+      image: %browserImage%
     steps:
       - run: npm ci
 \`\`\`
@@ -22,11 +24,14 @@ A fragment, which has no copy:
 
 const copy = `jobs:
   check:
+    container:
+      image: ghcr.io/visual-check/chromium:157.0.0
     steps:
       - run: npm ci
 `
 
-const check = (copies: Record<string, string>) => findWorkflowCopyProblems(page, new Map(Object.entries(copies)))
+const check = (copies: Record<string, string>, browserVersion = '157.0.0') =>
+  findWorkflowCopyProblems(page, new Map(Object.entries(copies)), browserVersion)
 
 describe('findWorkflowCopyProblems', () => {
   it('passes a copy equal to the page', () => {
@@ -46,7 +51,7 @@ describe('findWorkflowCopyProblems', () => {
 
     expect(check({ 'docs-check.yml': `name: Visual check\n\n${extra}` })).toEqual([
       expect.stringMatching(
-        /^\.github\/workflows\/docs-check\.yml:5: .*` {4}steps:`.*` {4}timeout-minutes: 5`; tag a line .* # docs: not shown$/,
+        /^\.github\/workflows\/docs-check\.yml:7: .*` {4}steps:`.*` {4}timeout-minutes: 5`; tag a line .* # docs: not shown$/,
       ),
     ])
   })
@@ -62,8 +67,24 @@ describe('findWorkflowCopyProblems', () => {
       expect.stringMatching(/^\.github\/workflows\/docs-check\.yml:end: /),
     ])
     expect(check({ 'docs-check.yml': `name: Visual check\n\n${copy}      - run: ls\n` })).toEqual([
-      expect.stringMatching(/^\.github\/workflows\/docs-check\.yml:7: /),
+      expect.stringMatching(/^\.github\/workflows\/docs-check\.yml:9: /),
     ])
+  })
+
+  it("reports a copy whose image isn't the example's browser version", () => {
+    const [problem] = check({ 'docs-check.yml': `name: Visual check\n\n${copy}` }, '158.0.0')
+
+    expect(problem).toMatch(
+      /^\.github\/workflows\/docs-check\.yml:6: .*chromium:158\.0\.0` where the copy has .*chromium:157\.0\.0`/,
+    )
+  })
+
+  it("throws on a placeholder the check can't fill", () => {
+    const other = page.replace('%browserImage%', '%browserVersion%')
+
+    expect(() => findWorkflowCopyProblems(other, new Map([['docs-check.yml', copy]]), '157.0.0')).toThrow(
+      /%browserVersion%/,
+    )
   })
 
   it('reports a workflow with no copy', () => {
@@ -81,9 +102,10 @@ describe('findWorkflowCopyProblems', () => {
 
 describe('the real tree', () => {
   it('copies every full workflow on the CI page exactly', () => {
-    const { page: ciPage, copies } = readCiPageAndCopies(repoRoot)
+    const { page: ciPage, copies, browserVersion } = readCiPageAndCopies(repoRoot)
 
     expect(copies.size).toBeGreaterThan(0)
-    expect(findWorkflowCopyProblems(ciPage, copies)).toEqual([])
+    expect(browserVersion).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(findWorkflowCopyProblems(ciPage, copies, browserVersion)).toEqual([])
   })
 })

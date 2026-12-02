@@ -5,7 +5,7 @@ description: Which Chromium build visual-check renders with, how to take a brows
 
 visual-check renders every snapshot with one exact Chromium build, the headless shell from Google's [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/) on its Stable channel.
 
-The package `@visual-check/chromium` names that build. `init` installs it at an exact version, so your project decides when the browser changes. By default the browser runs in the image `ghcr.io/visual-check/chromium` with the same version. Package version `157.0.0`, for example, holds Chromium `157.0.8103.78`.
+The package `@visual-check/chromium` names that build. `init` installs it at an exact version, so your project decides when the browser changes. By default the browser runs in the image `ghcr.io/visual-check/chromium` with the same version. Package version `%browserVersion%`, for example, holds Chromium `%chromiumVersion%`.
 
 ## Take a browser bump
 
@@ -20,7 +20,7 @@ Look at what changed, then commit the new baselines to the same pull request. Ke
 For a new Chromium major, also update `@visual-check/cli`. Each CLI version accepts only the Chromium majors it was tested with, and the run stops when the browser package is outside that range. The message tells you to upgrade `@visual-check/cli` to a version whose range includes the new major:
 
 ```text
-The browser package @visual-check/chromium 158.0.0 is outside this CLI's range ^157.0.0.
+The browser package @visual-check/chromium %nextBrowserMajor% is outside this CLI's range %cliBrowserRange%.
 ```
 
 Take these bumps when they come, because an old browser misses [security fixes](/docs/security).
@@ -30,7 +30,7 @@ Take these bumps when they come, because an old browser misses [security fixes](
 You need your own image when your stories use system fonts the default image lacks, or when every machine must pull from your own registry. Build it `FROM` the image the browser package names. In `node_modules/@visual-check/chromium/chromium.json`, join `image.tag` and `image.digest` with an `@`, as in this example:
 
 ```dockerfile title="Dockerfile"
-FROM ghcr.io/visual-check/chromium:157.0.0@sha256:08815c78a05c2f5530c89dab7bde9c8012851b9368f8ef256dde5e88c8e8a7c5
+FROM %browserImage%@%browserImageDigest%
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends fonts-noto-cjk \
   && rm -rf /var/lib/apt/lists/*
@@ -39,8 +39,8 @@ RUN apt-get update \
 Build it for your `platform`, push it to a registry that every machine and CI can pull from, and set `image` in the config:
 
 ```sh
-docker build --platform linux/amd64 -t registry.example.com/visual-check-chromium:157.0.0-cjk .
-docker push registry.example.com/visual-check-chromium:157.0.0-cjk
+docker build --platform linux/amd64 -t registry.example.com/visual-check-chromium:%browserVersion%-cjk .
+docker push registry.example.com/visual-check-chromium:%browserVersion%-cjk
 ```
 
 ```ts title="visual-check.config.ts"
@@ -48,7 +48,7 @@ import { defineConfig } from '@visual-check/cli'
 
 export default defineConfig({
   storybooks: { web: { url: 'http://127.0.0.1:6006' } },
-  image: 'registry.example.com/visual-check-chromium:157.0.0-cjk',
+  image: 'registry.example.com/visual-check-chromium:%browserVersion%-cjk',
 })
 ```
 

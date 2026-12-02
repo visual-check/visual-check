@@ -262,7 +262,7 @@ jobs:
   visual-check:
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/visual-check/chromium:157.0.0
+      image: %browserImage%
     steps:
       - uses: actions/checkout@v7
         with:

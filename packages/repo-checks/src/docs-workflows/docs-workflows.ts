@@ -14,6 +14,10 @@ export interface CiPageAndCopies {
    * Each `.github/workflows/docs-*.yml` file's text, keyed by its file name.
    */
   copies: Map<string, string>
+  /**
+   * The `@visual-check/chromium` version the example project in `apps/docs/examples/ci/` installs, which its copies run.
+   */
+  browserVersion: string
 }
 
 /**
@@ -35,6 +39,9 @@ const workflowsFolder = '.github/workflows/'
 // A full workflow on the CI page: a yaml block titled with its path.
 const blockStart = /^```ya?ml\b.*\btitle="\.github\/workflows\/([^"]+)"/
 const notShown = /#\s*docs: not shown\s*$/
+const examplePackage = 'apps/docs/examples/ci/package.json'
+// A page writes a browser version as a placeholder, such as `%browserImage%`, which the docs build fills.
+const placeholder = /%([a-z][A-Za-z]*)%/g
 
 /**
  * Reads the CI docs page and every `.github/workflows/docs-*.yml` copy of its workflows.
@@ -51,13 +58,35 @@ export function readCiPageAndCopies(root: URL): CiPageAndCopies {
     }
   }
 
-  return { page: readFileSync(new URL(ciPage, root), 'utf8'), copies }
+  const example: { devDependencies: Record<string, string> } = JSON.parse(
+    readFileSync(new URL(examplePackage, root), 'utf8'),
+  )
+
+  return {
+    page: readFileSync(new URL(ciPage, root), 'utf8'),
+    copies,
+    browserVersion: example.devDependencies['@visual-check/chromium'] ?? '',
+  }
 }
 
 /**
- * Returns each full workflow on the page as its lines, keyed by its file name in `.github/workflows/`.
+ * Fills the placeholders a full workflow can use with the values for the example's browser version. A copy runs, so it
+ * names a real image. Any other placeholder throws.
  */
-function workflowBlocks(page: string): Map<string, string[]> {
+function fillPlaceholders(line: string, browserVersion: string): string {
+  return line.replace(placeholder, (_, name: string) => {
+    if (name !== 'browserImage') {
+      throw new Error(`${ciPage}: a full workflow uses %${name}%, which the workflow copy check can't fill`)
+    }
+
+    return `ghcr.io/visual-check/chromium:${browserVersion}`
+  })
+}
+
+/**
+ * Returns each full workflow on the page as its lines, placeholders filled, keyed by its file name in `.github/workflows/`.
+ */
+function workflowBlocks(page: string, browserVersion: string): Map<string, string[]> {
   const blocks = new Map<string, string[]>()
   let current: string[] | undefined
 
@@ -70,7 +99,7 @@ function workflowBlocks(page: string): Map<string, string[]> {
     } else if (line === '```') {
       current = undefined
     } else {
-      current?.push(line)
+      current?.push(fillPlaceholders(line, browserVersion))
     }
   }
 
@@ -124,12 +153,17 @@ function differenceProblem(path: string, pageLine: Line | undefined, copyLine: L
 /**
  * Finds every full workflow on the CI page whose copy in `.github/workflows/docs-<file>` is missing or differs from it,
  * and every copy with no workflow on the page. A copy may differ only in a leading comment, its `name:` and lines that
- * end in `# docs: not shown`. Returns one problem per finding, naming a copy's first differing line.
+ * end in `# docs: not shown`. The page's `%browserImage%` stands for the image of the browser version the copies run.
+ * Returns one problem per finding, naming a copy's first differing line.
  *
  * @public
  */
-export function findWorkflowCopyProblems(page: string, copies: ReadonlyMap<string, string>): string[] {
-  const blocks = workflowBlocks(page)
+export function findWorkflowCopyProblems(
+  page: string,
+  copies: ReadonlyMap<string, string>,
+  browserVersion: string,
+): string[] {
+  const blocks = workflowBlocks(page, browserVersion)
   const problems: string[] = []
 
   for (const [file, block] of blocks) {
