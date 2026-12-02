@@ -1,0 +1,151 @@
+import { readdirSync, readFileSync } from 'node:fs'
+
+/**
+ * The CI docs page and the copies of its full workflows.
+ *
+ * @public
+ */
+export interface CiPageAndCopies {
+  /**
+   * The page's MDX.
+   */
+  page: string
+  /**
+   * Each `.github/workflows/docs-*.yml` file's text, keyed by its file name.
+   */
+  copies: Map<string, string>
+}
+
+/**
+ * A line of a workflow and its line number in its file.
+ */
+interface Line {
+  /**
+   * The line's text.
+   */
+  text: string
+  /**
+   * The line number, from 1.
+   */
+  number: number
+}
+
+const ciPage = 'apps/docs/content/docs/ci.mdx'
+const workflowsFolder = '.github/workflows/'
+// A full workflow on the CI page: a yaml block titled with its path.
+const blockStart = /^```ya?ml\b.*\btitle="\.github\/workflows\/([^"]+)"/
+const notShown = /#\s*docs: not shown\s*$/
+
+/**
+ * Reads the CI docs page and every `.github/workflows/docs-*.yml` copy of its workflows.
+ *
+ * @public
+ */
+export function readCiPageAndCopies(root: URL): CiPageAndCopies {
+  const folder = new URL(workflowsFolder, root)
+  const copies = new Map<string, string>()
+
+  for (const name of readdirSync(folder)) {
+    if (/^docs-.*\.yml$/.test(name)) {
+      copies.set(name, readFileSync(new URL(name, folder), 'utf8'))
+    }
+  }
+
+  return { page: readFileSync(new URL(ciPage, root), 'utf8'), copies }
+}
+
+/**
+ * Returns each full workflow on the page as its lines, keyed by its file name in `.github/workflows/`.
+ */
+function workflowBlocks(page: string): Map<string, string[]> {
+  const blocks = new Map<string, string[]>()
+  let current: string[] | undefined
+
+  for (const line of page.split('\n')) {
+    const file = blockStart.exec(line)?.[1]
+
+    if (current === undefined && file !== undefined) {
+      current = []
+      blocks.set(file, current)
+    } else if (line === '```') {
+      current = undefined
+    } else {
+      current?.push(line)
+    }
+  }
+
+  return blocks
+}
+
+/**
+ * Drops the first `name:` line, which a copy may change.
+ */
+function withoutName(lines: Line[]): Line[] {
+  const nameIndex = lines.findIndex((line) => line.text.startsWith('name:'))
+
+  return nameIndex === -1 ? lines : lines.toSpliced(nameIndex, 1)
+}
+
+/**
+ * Splits text into lines numbered from 1.
+ */
+function numbered(text: string): Line[] {
+  return text.split('\n').map((line, index) => ({ text: line, number: index + 1 }))
+}
+
+/**
+ * Returns a copy's lines as the page shows them: without its leading comment and blank lines, its `name:` line and
+ * the lines that end in `# docs: not shown`.
+ */
+function shownLines(copy: string): Line[] {
+  const lines = numbered(copy.trimEnd())
+  const firstContent = lines.findIndex((line) => line.text.trim() !== '' && !line.text.startsWith('#'))
+
+  return withoutName(lines.slice(firstContent === -1 ? lines.length : firstContent)).filter(
+    (line) => !notShown.test(line.text),
+  )
+}
+
+/**
+ * Finds every full workflow on the CI page whose copy in `.github/workflows/docs-<file>` is missing or differs from it,
+ * and every copy with no workflow on the page. A copy may differ only in a leading comment, its `name:` and lines that
+ * end in `# docs: not shown`. Returns one problem per finding, naming a copy's first differing line.
+ *
+ * @public
+ */
+export function findWorkflowCopyProblems(page: string, copies: ReadonlyMap<string, string>): string[] {
+  const blocks = workflowBlocks(page)
+  const problems: string[] = []
+
+  for (const [file, block] of blocks) {
+    const path = `${workflowsFolder}docs-${file}`
+    const copy = copies.get(`docs-${file}`)
+
+    if (copy === undefined) {
+      problems.push(`${workflowsFolder}${file} on the CI page has no copy at ${path}`)
+      continue
+    }
+
+    const expected = withoutName(numbered(block.join('\n')))
+    const actual = shownLines(copy)
+    const index = expected.findIndex((line, lineIndex) => line.text !== actual[lineIndex]?.text)
+    const firstDifference = index === -1 && actual.length > expected.length ? expected.length : index
+
+    if (firstDifference !== -1) {
+      const pageLine = expected[firstDifference]?.text ?? '(nothing)'
+      const copyLine = actual[firstDifference]
+
+      problems.push(
+        `${path}:${copyLine?.number ?? 'end'}: differs from the CI page, which has \`${pageLine}\` where the copy has \`${copyLine?.text ?? '(nothing)'}\`; tag a line the page doesn't show with # docs: not shown`,
+      )
+    }
+  }
+
+  for (const name of copies.keys()) {
+    if (!blocks.has(name.replace(/^docs-/, ''))) {
+      problems.push(`${workflowsFolder}${name} copies no full workflow on the CI page (${ciPage})`)
+    }
+  }
+
+  return problems
+}

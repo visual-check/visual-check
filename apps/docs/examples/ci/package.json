@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "visual:update": "visual-check update",
+    "visual:check": "visual-check test"
+  },
+  "devDependencies": {
+    "@storybook/html-vite": "10.6.7",
+    "@visual-check/chromium": "157.0.0",
+    "@visual-check/cli": "0.2.1",
+    "@visual-check/storybook": "0.2.1",
+    "storybook": "10.6.7",
+    "vite": "8.3.8"
+  }
+}
