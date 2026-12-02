@@ -6,6 +6,8 @@ import type { ReactNode } from 'react'
 import { preload } from 'react-dom'
 import { motionScript } from '@/landing/scenes/runtime/motion-script'
 import { tabsScript } from '@/landing/tabs-island/tabs-script'
+import { ConsentBar } from '@/site-chrome/consent-bar/consent-bar'
+import { CookieSettings } from '@/site-chrome/cookie-settings/cookie-settings'
 import { robotsMeta } from '@/site-metadata/indexing/indexing'
 import { siteDescription, siteName, siteTitle, siteUrl } from '@/site-metadata/site/site'
 import './site.css'
@@ -45,7 +47,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
+        {/* First in the focus order after the skip link. Hidden until PostHog runs and the visitor hasn't chosen. */}
+        <ConsentBar />
         <ThemeProvider>{children}</ThemeProvider>
+        <CookieSettings />
       </body>
     </html>
   )

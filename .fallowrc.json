@@ -277,10 +277,14 @@
         "allow": [
           "design-system/button",
           "design-system/class-names",
+          "design-system/consent-bar",
           "design-system/container",
+          "design-system/dialog",
           "design-system/icons",
           "design-system/logo",
+          "design-system/text-link",
           "design-system/theme",
+          "docs/analytics",
           "docs/site-metadata"
         ]
       },
