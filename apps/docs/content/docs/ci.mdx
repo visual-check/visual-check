@@ -56,7 +56,7 @@ Summary: <link>
 Report: <link> (artifact visual-check-report)
 ```
 
-The summary page shows the step summary, with the counts, a table of the failures and how to update the baselines on your machine. The artifact is a zip of `report.json` and the images, with a `.baseline.png`, a `.snapshot.png` and a `.diff.png` for each snapshot that differs from its baseline. Use them to [review the changes](/docs/baselines#review-them). After a run error, the report holds only the error. The `retention-days` input sets how long the artifact is kept.
+The summary page shows the step summary, with the counts, a table of the failures and how to update the baselines on your machine. The artifact is a zip of [`report.json`](/docs/json-reference) and the images, with a `.baseline.png`, a `.snapshot.png` and a `.diff.png` for each snapshot that differs from its baseline. Use them to [review the changes](/docs/baselines#review-them). After a run error, the report lists no snapshots and holds the error. The `retention-days` input sets how long the artifact is kept.
 
 ## Baselines in Git LFS
 

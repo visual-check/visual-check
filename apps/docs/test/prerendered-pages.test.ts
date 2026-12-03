@@ -272,6 +272,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/json-reference',
+    file: 'docs/json-reference.html',
+    title: `JSON reference · ${siteName}`,
+    description:
+      "Every field of the JSON report that test and update write, the values of status, reason and kind, what each path is relative to, and how it's versioned.",
+    canonical: `${siteUrl}/docs/json-reference`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,
