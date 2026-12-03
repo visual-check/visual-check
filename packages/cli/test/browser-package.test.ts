@@ -6,10 +6,17 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 
 const packageFolder = fileURLToPath(new URL('..', import.meta.url))
-const { version, dependencies } = JSON.parse(readFileSync(join(packageFolder, 'package.json'), 'utf8')) as {
+const { version, dependencies, peerDependencies } = JSON.parse(
+  readFileSync(join(packageFolder, 'package.json'), 'utf8'),
+) as {
   version: string
   dependencies: Record<string, string>
+  peerDependencies: { '@visual-check/chromium': string }
 }
+/**
+ * The browser major the CLI suggests installing: the newest in its peer range.
+ */
+const browserMajor = peerDependencies['@visual-check/chromium'].match(/\^(\d+)\.0\.0\s*$/)?.[1]
 const temporaryFolders: string[] = []
 
 /**
@@ -123,7 +130,7 @@ describe('browser package check', () => {
 
     expect(result.status).toBe(2)
     expect(result.stderr).toContain("isn't installed")
-    expect(result.stderr).toContain('npm install --save-dev @visual-check/chromium@157')
+    expect(result.stderr).toContain(`npm install --save-dev @visual-check/chromium@${browserMajor}`)
   })
 
   it('exits 2 and names the version and the command when the package is out of range', () => {
@@ -131,7 +138,7 @@ describe('browser package check', () => {
 
     expect(result.status).toBe(2)
     expect(result.stderr).toContain('156.0.0')
-    expect(result.stderr).toContain('npm install --save-dev @visual-check/chromium@157')
+    expect(result.stderr).toContain(`npm install --save-dev @visual-check/chromium@${browserMajor}`)
   })
 
   it('passes the check for a version in range', () => {
@@ -145,7 +152,7 @@ describe('browser package check', () => {
     const result = run(setUp(), { userAgent: 'pnpm/9.12.3 npm/? node/v22.23.1 darwin arm64' })
 
     expect(result.status).toBe(2)
-    expect(result.stderr).toContain('pnpm add --save-dev @visual-check/chromium@157')
+    expect(result.stderr).toContain(`pnpm add --save-dev @visual-check/chromium@${browserMajor}`)
   })
 
   it('exits 2 when the package has no version', () => {
@@ -163,7 +170,7 @@ describe('browser package check', () => {
     expect(result.stderr).toBe(
       "The browser package @visual-check/chromium can't be read: its chromium.json has no valid image.digest: " +
         'it must be sha256: and 64 hex digits, and it is missing.\n' +
-        'Reinstall it: npm install --save-dev @visual-check/chromium@157\n',
+        `Reinstall it: npm install --save-dev @visual-check/chromium@${browserMajor}\n`,
     )
   })
 
@@ -172,7 +179,7 @@ describe('browser package check', () => {
 
     expect(result.status).toBe(2)
     expect(result.stderr).toContain("The browser package @visual-check/chromium can't be read:")
-    expect(result.stderr).toContain('Reinstall it: npm install --save-dev @visual-check/chromium@157')
+    expect(result.stderr).toContain(`Reinstall it: npm install --save-dev @visual-check/chromium@${browserMajor}`)
   })
 
   it('exits 2 when the package does not export its package.json', () => {
