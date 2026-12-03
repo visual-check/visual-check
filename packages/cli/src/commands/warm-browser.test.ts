@@ -643,6 +643,8 @@ describe('runBrowserOf over a warm browser', () => {
         timezone: 'UTC',
         locale: 'en-US',
         colorScheme: 'light',
+        clock: false,
+        randomSeed: false,
         maskColor: '#FF00FF',
         listHosts: false,
         brokenImageTimeLimitMs: 5_000,

@@ -11,7 +11,7 @@ const newerHint = ' If a newer @visual-check/storybook wrote it, install @visual
  * The known keys an unknown-key issue lists at the top level.
  */
 const topKeys =
-  'modes, defaultCapture, viewport, element, growViewport, allowOverflow, masks, tolerance, disable, pageErrors, expectedPageErrors, realRequests, readyTimeout, wait'
+  'modes, defaultCapture, viewport, element, growViewport, allowOverflow, masks, tolerance, disable, pageErrors, expectedPageErrors, realRequests, readyTimeout, clock, randomSeed, wait'
 
 /**
  * The issue of a story that sets `defaultCapture: false` and lists no mode.
@@ -474,6 +474,30 @@ describe('checkStoryOptions', () => {
     it.each([null, 0, -1, 1.5, 2_147_483_648, '15000', Number.POSITIVE_INFINITY])('rejects %j', (readyTimeout) => {
       expect(issuesOf({ readyTimeout })).toStrictEqual([
         expect.stringMatching(/^visualCheck\.readyTimeout: must be a whole number from 1 to 2147483647\. Got /),
+      ])
+    })
+  })
+
+  describe('clock', () => {
+    it.each(['2026-01-15T10:00:00Z', '2026-01-15T11:00:00+01:00', false])('takes %j', (clock) => {
+      expect(optionsOf({ clock })).toStrictEqual({ clock })
+    })
+
+    it.each([null, true, '2026-01-15', '2026-01-15T10:00:00', 0])('rejects %j', (clock) => {
+      expect(issuesOf({ clock })).toStrictEqual([
+        expect.stringMatching(/^visualCheck\.clock: must be an ISO date and time with an offset, .* or false\. Got /),
+      ])
+    })
+  })
+
+  describe('randomSeed', () => {
+    it.each([0, 42, 4_294_967_295, false])('takes %j', (randomSeed) => {
+      expect(optionsOf({ randomSeed })).toStrictEqual({ randomSeed })
+    })
+
+    it.each([null, true, -1, 1.5, 4_294_967_296, '42'])('rejects %j', (randomSeed) => {
+      expect(issuesOf({ randomSeed })).toStrictEqual([
+        expect.stringMatching(/^visualCheck\.randomSeed: must be a whole number from 0 to 4294967295, or false\. Got /),
       ])
     })
   })

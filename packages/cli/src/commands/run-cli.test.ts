@@ -14,6 +14,7 @@ import { createServer } from 'node:http'
 import { dirname, join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BrowserDownloadError } from '../browser-download/browser-download-error.js'
+import { clockAndRandomScript } from '../capture/clock-and-random.js'
 import { BrowserExitedError, BrowserLaunchError } from '../capture/driver/driver.js'
 import { ContainerError } from '../container/container-error.js'
 import {
@@ -4117,6 +4118,29 @@ describe("runCli a story's own readyTimeout", () => {
       { id: 'a', timeoutMs: 25_000 },
       { id: 'b', timeoutMs: 4000 },
     ])
+  })
+})
+
+describe("runCli a story's clock and random seed", () => {
+  it("pins the config's clock and seed, and a story's own in place of them, leaving the options read alone", async () => {
+    const options = { a: {}, b: { clock: false, randomSeed: 7 } }
+    const { project } = await createRun(
+      ['a', 'b'],
+      { a: defaultRunSnapshot, b: defaultRunSnapshot },
+      `${oneWorker}, clock: '2026-01-15T10:00:00Z', randomSeed: 42`,
+    )
+    const { options: run, record } = fakeBrowser({}, { read: { options } })
+    const result = await runCli(['test', '--all'], {}, project, run)
+    const pinnings = record.setups.map(({ initScript }) =>
+      [
+        clockAndRandomScript({ clock: '2026-01-15T10:00:00Z', randomSeed: 42 }),
+        clockAndRandomScript({ clock: false, randomSeed: 7 }),
+      ].findIndex((pinning) => initScript.startsWith(`${pinning}\n`)),
+    )
+
+    expect(result.exitCode).toBe(0)
+    // The page that reads the options pins nothing, then each story gets its own page.
+    expect(pinnings).toEqual([-1, 0, 1])
   })
 })
 

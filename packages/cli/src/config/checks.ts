@@ -296,6 +296,34 @@ export const pageErrorsRequirement: Requirement = oneOf<PageErrorCheck>({ fail: 
 export const realRequestsRequirement: Requirement = oneOf<RealRequestCheck>({ fail: true, warn: true, off: true })
 
 /**
+ * What `clock` must be, in the config and in a story's options: an ISO date and time with seconds or less and an
+ * offset, `Z` or such as `+01:00`, or `false` for the real clock. The offset keeps it the same instant whatever
+ * `timezone` says.
+ */
+export const clockRequirement: Requirement = {
+  text: "an ISO date and time with an offset, such as '2026-01-15T10:00:00Z', or false",
+  accepts: (value) =>
+    value === false ||
+    (typeof value === 'string' &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.test(value) &&
+      Number.isFinite(Date.parse(value))),
+}
+
+/**
+ * The largest seed of `Math.random`: seeds are 32-bit.
+ */
+const maxRandomSeed = 4_294_967_295
+
+/**
+ * What `randomSeed` must be, in the config and in a story's options: a whole number from 0 to 4294967295, or `false`
+ * for the browser's own `Math.random`.
+ */
+export const randomSeedRequirement: Requirement = {
+  text: `${wholeNumber(0, maxRandomSeed).text}, or false`,
+  accepts: (value) => value === false || wholeNumber(0, maxRandomSeed).accepts(value),
+}
+
+/**
  * What one entry of `expectedPageErrors` must be: a string that isn't empty, since an empty one would match every page
  * error, or a regular expression, from any realm. The config and a story's options share it. A regular expression from
  * the page that Node.js couldn't build is named as such, as a literal.

@@ -10,6 +10,7 @@ import {
   remoteContentBoxesOf,
   remoteHostsOf,
 } from './capture-session.js'
+import { clockAndRandomScript } from './clock-and-random.js'
 import {
   BrowserExitedError,
   CaptureTooLargeError,
@@ -40,6 +41,8 @@ const settings: CaptureSettings = {
   timezone: 'Europe/Warsaw',
   locale: 'pl-PL',
   colorScheme: 'dark',
+  clock: false,
+  randomSeed: false,
   maskColor: '#00FF00',
   listHosts: false,
   brokenImageTimeLimitMs: 5_000,
@@ -112,6 +115,40 @@ describe('openCaptureSession', () => {
         watchRequests: false,
       },
     ])
+  })
+
+  it('pins the clock and seeds Math.random before the page script, as the settings say', async () => {
+    const driver = new FakeDriver()
+    const pinning = { clock: '2026-01-15T10:00:00Z', randomSeed: 42 }
+
+    await openCaptureSession(driver, { ...settings, ...pinning }).capture(primary)
+    expect(driver.setups[0]?.initScript).toBe(`${clockAndRandomScript(pinning)}\n${pageInitScript}`)
+  })
+
+  it("lets a story's own clock and seed replace the settings', false included", async () => {
+    const driver = new FakeDriver()
+    const session = openCaptureSession(driver, { ...settings, clock: '2026-01-15T10:00:00Z', randomSeed: 42 })
+
+    await session.capture({ ...primary, clock: false, randomSeed: 7 })
+    expect(driver.setups[0]?.initScript).toBe(
+      `${clockAndRandomScript({ clock: false, randomSeed: 7 })}\n${pageInitScript}`,
+    )
+  })
+
+  it('keeps its page for a story pinned the same way, and opens a fresh one for a story pinned otherwise', async () => {
+    const driver = new FakeDriver()
+    const session = openCaptureSession(driver, settings)
+    const pinned = { ...secondary, clock: '2026-01-15T10:00:00Z' }
+
+    await session.capture(primary)
+    await session.capture(secondary)
+    await session.capture(pinned)
+    await session.capture({ ...pinned, id: 'button--other' })
+    expect(driver.setups.map(({ initScript }) => initScript)).toEqual([
+      pageInitScript,
+      `${clockAndRandomScript({ clock: '2026-01-15T10:00:00Z', randomSeed: false })}\n${pageInitScript}`,
+    ])
+    expect(driver.methods()).toContain('1:close')
   })
 
   it('watches requests on its page when the settings list hosts', async () => {

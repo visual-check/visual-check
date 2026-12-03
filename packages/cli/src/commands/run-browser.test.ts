@@ -209,6 +209,8 @@ function runBrowserWith(...browsers: (FakeBrowser | Promise<FakeBrowser> | Error
         timezone: 'UTC',
         locale: 'en-US',
         colorScheme: 'light',
+        clock: false,
+        randomSeed: false,
         maskColor: '#FF00FF',
         listHosts: false,
         brokenImageTimeLimitMs: 5_000,

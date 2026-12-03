@@ -3,6 +3,7 @@ import {
   checkExpectedPageErrors,
   checkKeys,
   checksOf,
+  clockRequirement,
   isPlainObject,
   join,
   meets,
@@ -12,6 +13,7 @@ import {
   optional,
   pageErrorsRequirement,
   type Requirement,
+  randomSeedRequirement,
   readyTimeoutRequirement,
   realRequestsRequirement,
   toleranceExample,
@@ -106,6 +108,16 @@ export interface StoryOptions {
    * The story's limit, in ms, for the steps up to its capture, in place of the config's `readyTimeout`.
    */
   readyTimeout?: number
+  /**
+   * The time the story's `Date` starts at during capture, in place of the config's `clock`, or `false` for the real
+   * clock.
+   */
+  clock?: string | false
+  /**
+   * The seed of the story's `Math.random` during capture, in place of the config's `randomSeed`, or `false` for the
+   * browser's own.
+   */
+  randomSeed?: number | false
 }
 
 /**
@@ -275,6 +287,8 @@ const storyKeys = {
   expectedPageErrors: optional(checkExpectedPageErrors),
   realRequests: optionalKey(realRequestsRequirement),
   readyTimeout: optionalKey(readyTimeoutRequirement),
+  clock: optionalKey(clockRequirement),
+  randomSeed: optionalKey(randomSeedRequirement),
   wait: orNull({
     text: "a function that takes the story's context, or null to turn an inherited one off",
     accepts: (value) => typeof value === 'function',

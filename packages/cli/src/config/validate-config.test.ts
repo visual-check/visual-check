@@ -143,7 +143,7 @@ describe('the config object', () => {
   it('reports an unknown key, listing the known ones', () => {
     expect(issuesOf(withRoot({ browser: 'firefox' }))).toEqual([
       'browser: unknown key. Known keys: storybooks, platform, image, tolerance, viewport, maskColor, timezone, ' +
-        'locale, colorScheme, workers, readyTimeout, retries, silenceHosts, pageErrors, expectedPageErrors, realRequests, affected.',
+        'locale, colorScheme, clock, randomSeed, workers, readyTimeout, retries, silenceHosts, pageErrors, expectedPageErrors, realRequests, affected.',
     ])
   })
 
@@ -434,6 +434,13 @@ describe('platform, image and the emulated browser', () => {
     ['locale', 'zh-Hant-TW'],
     ['colorScheme', 'light'],
     ['colorScheme', 'dark'],
+    ['clock', '2026-01-15T10:00:00Z'],
+    ['clock', '2026-01-15T11:00+01:00'],
+    ['clock', '2026-01-15T10:00:00.123-05:00'],
+    ['clock', false],
+    ['randomSeed', 0],
+    ['randomSeed', 4_294_967_295],
+    ['randomSeed', false],
   ])('accepts the %s %j', (key, value) => {
     expectValid(withRoot({ [key]: value }))
   })
@@ -458,8 +465,26 @@ describe('platform, image and the emulated browser', () => {
     ['locale', 1],
     ['colorScheme', 'Dark'],
     ['colorScheme', 'auto'],
+    ['clock', '2026-01-15T10:00:00'],
+    ['clock', '2026-01-15'],
+    ['clock', '2026-13-45T10:00:00Z'],
+    ['clock', 'tomorrow'],
+    ['clock', true],
+    ['clock', 1_768_471_200_000],
+    ['randomSeed', -1],
+    ['randomSeed', 1.5],
+    ['randomSeed', 4_294_967_296],
+    ['randomSeed', '42'],
+    ['randomSeed', true],
   ])('rejects the %s %j', (key, value) => {
     expect(issuesOf(withRoot({ [key]: value }))).toEqual([wrongValue(key)])
+  })
+
+  it('says what clock and randomSeed take', () => {
+    expect(issuesOf(withRoot({ clock: '2026-01-15', randomSeed: -1 }))).toEqual([
+      'clock: must be an ISO date and time with an offset, such as \'2026-01-15T10:00:00Z\', or false. Got "2026-01-15".',
+      'randomSeed: must be a whole number from 0 to 4294967295, or false. Got -1.',
+    ])
   })
 
   it('says what platform, colorScheme and timezone take', () => {

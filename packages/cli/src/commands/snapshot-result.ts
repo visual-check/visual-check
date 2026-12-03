@@ -250,13 +250,13 @@ function masksOf(masks: StoryOptions['masks']): StoryMask[] {
 
 /**
  * Gives the story's ID, the URL of its own page with the snapshot's globals, the snapshot's viewport, and the element,
- * the masks, the viewport's growth, whether a capture may cut content and the readyTimeout that the story's options set.
- * A story with no element, or with `null`, is captured in full, one with no masks is captured with none, one that
+ * the masks, the viewport's growth, whether a capture may cut content, the readyTimeout, the clock and the random seed
+ * that the story's options set. A story with no element, or with `null`, is captured in full, one with no masks is captured with none, one that
  * doesn't set `growViewport` grows the viewport, one that doesn't set `allowOverflow` is broken when its capture would
- * cut content, and one that doesn't set `readyTimeout` runs under the config's.
+ * cut content, and one that doesn't set `readyTimeout`, `clock` or `randomSeed` runs with the config's.
  */
 export function storyToCaptureOf({ storybook, story, options, globals, viewport }: SnapshotToCapture): StoryToCapture {
-  const { element, growViewport, allowOverflow, readyTimeout } = options
+  const { element, growViewport, allowOverflow, readyTimeout, clock, randomSeed } = options
   const masks = masksOf(options.masks)
 
   return {
@@ -267,6 +267,8 @@ export function storyToCaptureOf({ storybook, story, options, globals, viewport 
     ...(growViewport === undefined ? {} : { growViewport }),
     ...(allowOverflow === undefined ? {} : { allowOverflow }),
     ...(readyTimeout === undefined ? {} : { readyTimeoutMs: readyTimeout }),
+    ...(clock === undefined ? {} : { clock }),
+    ...(randomSeed === undefined ? {} : { randomSeed }),
     ...(masks.length === 0 ? {} : { masks }),
   }
 }
