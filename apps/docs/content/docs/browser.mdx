@@ -80,13 +80,13 @@ Behind a firewall, two environment variables help:
 
 ### Linux libraries and fonts
 
-visual-check never installs system packages. On Ubuntu 24.04, this installs the libraries the browser needs, plus a font package:
+visual-check never installs system packages. On Ubuntu %ubuntuVersion%, this installs the libraries the browser needs, plus a font package:
 
 ```sh
 sudo apt-get install --no-install-recommends libglib2.0-0t64 libnss3 libnspr4 libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 libdbus-1-3 libx11-6 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 libxcb1 libxkbcommon0 libgbm1 libexpat1 libasound2t64 fonts-liberation
 ```
 
-The package names are Ubuntu 24.04's, and other distributions name them differently. When a font a story asks for isn't installed, the browser falls back to another font without an error, so install the fonts your stories use.
+The package names are Ubuntu %ubuntuVersion%'s, and other distributions name them differently. When a font a story asks for isn't installed, the browser falls back to another font without an error, so install the fonts your stories use.
 
 When a library is missing, the run stops with a message that starts "The browser can't start because" and names the library. It also prints an `ldd` command that lists every missing library at once.
 

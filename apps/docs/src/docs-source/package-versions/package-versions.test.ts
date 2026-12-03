@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   fillPackageVersions,
   formatNodeVersion,
-  formatStorybookVersions,
+  formatPeerVersions,
+  formatUbuntuVersion,
   type PackageVersions,
   readPackageVersions,
   remarkPackageVersions,
@@ -18,6 +19,10 @@ const versions: PackageVersions = {
   nextBrowserMajor: '158.0.0',
   nodeVersion: '22.17',
   storybookVersions: '9.1, 10 or 11',
+  reactVersions: '18 and 19',
+  vueVersions: '3',
+  angularVersions: '18 and later',
+  ubuntuVersion: '24.04',
 }
 
 describe('formatNodeVersion', () => {
@@ -34,18 +39,46 @@ describe('formatNodeVersion', () => {
   })
 })
 
-describe('formatStorybookVersions', () => {
+describe('formatPeerVersions', () => {
   it('strips carets, prereleases and trailing .0s, and joins the last with "or"', () => {
-    expect(formatStorybookVersions('^9.1.0 || ^10.0.0 || ^11.0.0-0')).toBe('9.1, 10 or 11')
+    expect(formatPeerVersions('Storybook', '^9.1.0 || ^10.0.0 || ^11.0.0-0')).toBe('9.1, 10 or 11')
+  })
+
+  it('joins with "and" when asked', () => {
+    expect(formatPeerVersions('React', '^18.0.0 || ^19.0.0', 'and')).toBe('18 and 19')
   })
 
   it('writes a single version as it is', () => {
-    expect(formatStorybookVersions('^10.2.0')).toBe('10.2')
+    expect(formatPeerVersions('Vue', '^3.0.0', 'and')).toBe('3')
+    expect(formatPeerVersions('Storybook', '^10.2.0')).toBe('10.2')
   })
 
-  it.each(['>=9.1.0', '^9.1 || ^10.0.0', '^9.1.0 | ^10.0.0', ''])('throws on %j', (range) => {
-    expect(() => formatStorybookVersions(range)).toThrow(/isn't \^X.Y.Z/)
+  it('writes a >= range as "and later"', () => {
+    expect(formatPeerVersions('Angular', '>=18.0.0', 'and')).toBe('18 and later')
+    expect(formatPeerVersions('Angular', '>=18.1.0', 'and')).toBe('18.1 and later')
   })
+
+  it.each(['>=9.1', '>=18.0.0 <20', '^9.1 || ^10.0.0', '^9.1.0 | ^10.0.0', '~3.0.0', ''])(
+    'throws on %j, naming the package',
+    (range) => {
+      expect(() => formatPeerVersions('Vue', range)).toThrow(/Vue range, .* isn't \^X.Y.Z/)
+    },
+  )
+})
+
+describe('formatUbuntuVersion', () => {
+  it("reads the release from the base image's ARG", () => {
+    expect(formatUbuntuVersion(`# comment\nARG UBUNTU=ubuntu:24.04@sha256:${'a'.repeat(64)}\nFROM \${UBUNTU}`)).toBe(
+      '24.04',
+    )
+  })
+
+  it.each(['ARG UBUNTU=ubuntu:24.04', 'ARG UBUNTU=debian:12@sha256:abc', 'FROM ubuntu:24.04@sha256:abc', ''])(
+    'throws on %j',
+    (dockerfile) => {
+      expect(() => formatUbuntuVersion(dockerfile)).toThrow(/ARG UBUNTU/)
+    },
+  )
 })
 
 describe('fillPackageVersions', () => {
@@ -109,5 +142,6 @@ describe('readPackageVersions', () => {
     expect(read.nextBrowserMajor).toBe(`${major + 1}.0.0`)
     expect(read.nodeVersion).toMatch(/^\d+\.\d+(\.\d+)?$/)
     expect(read.storybookVersions).toMatch(/^[\d.]+(, [\d.]+)* or [\d.]+$/)
+    expect(read.ubuntuVersion).toMatch(/^\d+\.\d+$/)
   })
 })

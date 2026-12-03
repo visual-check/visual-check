@@ -38,6 +38,22 @@ export interface PackageVersions {
    * The Storybook versions the addon supports, as in `9.1, 10 or 11`.
    */
   storybookVersions: string
+  /**
+   * The React versions the addon supports, as in `18 and 19`.
+   */
+  reactVersions: string
+  /**
+   * The Vue versions the addon supports, as in `3`.
+   */
+  vueVersions: string
+  /**
+   * The Angular versions the addon supports, as in `18 and later`.
+   */
+  angularVersions: string
+  /**
+   * The Ubuntu release the browser image is built on, as in `24.04`.
+   */
+  ubuntuVersion: string
 }
 
 /**
@@ -55,22 +71,44 @@ export function formatNodeVersion(range: string): string {
 }
 
 /**
- * The versions a `^X.Y.Z || …` range allows, as in `9.1, 10 or 11` for `^9.1.0 || ^10.0.0 || ^11.0.0-0`.
+ * The versions an addon peer range allows: `9.1, 10 or 11` for `^9.1.0 || ^10.0.0 || ^11.0.0-0`, `18 and 19` with
+ * `and` for `^18.0.0 || ^19.0.0`, and `18 and later` for `>=18.0.0`.
  * @public
  */
-export function formatStorybookVersions(range: string): string {
+export function formatPeerVersions(name: string, range: string, conjunction: 'or' | 'and' = 'or'): string {
+  const trim = (version: string) => version.replace(/(\.0)+$/, '')
+  const oldest = /^>=(\d+\.\d+\.\d+)$/.exec(range)?.[1]
+
+  if (oldest !== undefined) {
+    return `${trim(oldest)} and later`
+  }
+
   const versions = range.split(' || ').map((part) => {
     const version = /^\^(\d+\.\d+\.\d+)(-.+)?$/.exec(part)?.[1]
 
     if (version === undefined) {
-      throw new Error(`The addon's Storybook range, "${range}", isn't ^X.Y.Z joined by ||.`)
+      throw new Error(`The addon's ${name} range, "${range}", isn't ^X.Y.Z joined by || or >=X.Y.Z.`)
     }
 
-    return version.replace(/(\.0)+$/, '')
+    return trim(version)
   })
   const last = versions.pop()
 
-  return versions.length === 0 ? `${last}` : `${versions.join(', ')} or ${last}`
+  return versions.length === 0 ? `${last}` : `${versions.join(', ')} ${conjunction} ${last}`
+}
+
+/**
+ * The Ubuntu release in the browser image's `ARG UBUNTU=ubuntu:X.Y@sha256:…` line, as in `24.04`.
+ * @public
+ */
+export function formatUbuntuVersion(dockerfile: string): string {
+  const version = /^ARG UBUNTU=ubuntu:(\d+\.\d+)@sha256:/m.exec(dockerfile)?.[1]
+
+  if (version === undefined) {
+    throw new Error("The browser image's Dockerfile has no ARG UBUNTU=ubuntu:X.Y@sha256:… line.")
+  }
+
+  return version
 }
 
 // A placeholder's name starts lowercase, so a Windows variable such as `%LOCALAPPDATA%` stays as it is.
@@ -81,11 +119,14 @@ const placeholder = /%([a-z][A-Za-z]*)%/g
  * @public
  */
 export function readPackageVersions(root = join(process.cwd(), '../..')): PackageVersions {
-  const read = (path: string) => JSON.parse(readFileSync(join(root, 'packages', path), 'utf8'))
+  const readText = (path: string) => readFileSync(join(root, 'packages', path), 'utf8')
+  const read = (path: string) => JSON.parse(readText(path))
   const browserPackage: { version: string } = read('chromium/package.json')
   const build: { chromium: string; image: { tag: string; digest: string } } = read('chromium/chromium.json')
   const cli: { engines: { node: string }; peerDependencies: Record<string, string> } = read('cli/package.json')
-  const addon: { peerDependencies: { storybook: string } } = read('storybook/package.json')
+  const addon: { peerDependencies: Record<'storybook' | 'react' | 'vue' | '@angular/core', string> } =
+    read('storybook/package.json')
+  const peers = addon.peerDependencies
   const cliBrowserRange = cli.peerDependencies['@visual-check/chromium'] ?? ''
   const major = /^\^(\d+)\.0\.0$/.exec(cliBrowserRange)?.[1]
 
@@ -101,7 +142,11 @@ export function readPackageVersions(root = join(process.cwd(), '../..')): Packag
     cliBrowserRange,
     nextBrowserMajor: `${Number(major) + 1}.0.0`,
     nodeVersion: formatNodeVersion(cli.engines.node),
-    storybookVersions: formatStorybookVersions(addon.peerDependencies.storybook),
+    storybookVersions: formatPeerVersions('Storybook', peers.storybook),
+    reactVersions: formatPeerVersions('React', peers.react, 'and'),
+    vueVersions: formatPeerVersions('Vue', peers.vue, 'and'),
+    angularVersions: formatPeerVersions('Angular', peers['@angular/core'], 'and'),
+    ubuntuVersion: formatUbuntuVersion(readText('chromium/image/Dockerfile')),
   }
 }
 
