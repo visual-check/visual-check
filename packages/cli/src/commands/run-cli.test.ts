@@ -189,7 +189,7 @@ function initFakes(): RunCliOptions {
 
       return 0
     },
-    findUnlistedDependencies: async () => [],
+    findUnfollowedImports: async () => [],
     findIgnoredPaths: async () => [],
   }
 }

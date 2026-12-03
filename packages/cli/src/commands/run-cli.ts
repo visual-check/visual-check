@@ -19,7 +19,7 @@ import { defaultsPrompter } from '../init/prompter.js'
 import { createRunCommand, type RunCommand } from '../init/run-command.js'
 import { type InitResult, type InitTools, runInit } from '../init/run-init.js'
 import { plainSetupProgress, type SetupProgress } from '../init/setup-progress.js'
-import { type FindUnlistedDependencies, findUnlistedDependencies } from '../init/unlisted-dependencies.js'
+import { type FindUnfollowedImports, findUnfollowedImports } from '../init/unfollowed-imports.js'
 import type { Report } from '../report/report-document.js'
 import { clearReport, ReportError, reportFolderOf, writeReportJson } from '../report/report-folder.js'
 import { testEndLinesOf } from '../reporter/end-block.js'
@@ -182,10 +182,10 @@ export interface RunCliOptions extends PlaceBrowserOptions {
    */
   runCommand?: RunCommand
   /**
-   * Asks Fallow for the packages a project imports and doesn't list, which `init` warns about. By default it runs
+   * Asks Fallow for the imports in a project that the affected-stories graph can't follow, which `init` warns about. By default it runs
    * Fallow. A test gives a fake.
    */
-  findUnlistedDependencies?: FindUnlistedDependencies
+  findUnfollowedImports?: FindUnfollowedImports
   /**
    * Asks git which of the agent skill's paths it ignores, which `init` warns about. By default it runs
    * `git check-ignore`. A test gives a fake.
@@ -1048,12 +1048,12 @@ function initToolsOf(yes: boolean, io: InitIo, cliOptions: RunCliOptions): InitT
 function initAdaptersOf(
   cliOptions: RunCliOptions,
   progress: SetupProgress,
-): Pick<InitTools, 'probeDocker' | 'listFiles' | 'runCommand' | 'findUnlistedDependencies' | 'findIgnoredPaths'> {
+): Pick<InitTools, 'probeDocker' | 'listFiles' | 'runCommand' | 'findUnfollowedImports' | 'findIgnoredPaths'> {
   return {
     probeDocker: cliOptions.probeDocker ?? probeDocker,
     listFiles: cliOptions.listFiles ?? listProjectFiles,
     runCommand: cliOptions.runCommand ?? createRunCommand((text) => progress.output(text)),
-    findUnlistedDependencies: cliOptions.findUnlistedDependencies ?? findUnlistedDependencies,
+    findUnfollowedImports: cliOptions.findUnfollowedImports ?? findUnfollowedImports,
     findIgnoredPaths: cliOptions.findIgnoredPaths ?? findIgnoredPaths,
   }
 }

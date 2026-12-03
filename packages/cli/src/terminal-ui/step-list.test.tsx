@@ -165,7 +165,7 @@ describe('StepList', () => {
         output: { lines: ['Progress: resolved 1, reused 0, downloaded 0, added 0'], unfinished: '' },
         startedAt: 10_000,
       }),
-      stepOf(3, 'Check for unlisted dependencies'),
+      stepOf(3, 'Check the imports'),
     ]
     const { lastFrame } = await renderSettledAt(
       <StepList clock={() => 13_000} startedAt={plannedAt} steps={steps} />,
@@ -178,7 +178,7 @@ describe('StepList', () => {
 ⠋ Install visual-check's packages 3.0s
   pnpm add --save-dev @visual-check/cli@0.0.0 @visual-check/chromium@^157.0.0 @…
   │ Progress: resolved 1, reused 0, downloaded 0, added 0
-○ Check for unlisted dependencies`)
+○ Check the imports`)
   })
 
   it("puts an ended step's duration right after its title at 80 columns, and never splits it", async () => {

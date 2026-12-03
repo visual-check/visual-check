@@ -81,7 +81,7 @@ const pnpmPlan: ProgressCall = [
     installTitle,
     'Install the browser package',
     'Add the Storybook addon to web-app',
-    'Check for unlisted dependencies',
+    'Check the imports',
   ],
 ]
 
@@ -114,7 +114,7 @@ function fullProgressOf(addon: 'done' | 'warned', check: 'done' | 'warned'): Pro
     ...installProgressOf('done'),
     ['start', 'Add the Storybook addon to web-app', `${pnpmAddon.command} ${pnpmAddon.args.join(' ')}`],
     ['end', addon],
-    ['start', 'Check for unlisted dependencies'],
+    ['start', 'Check the imports'],
     ['end', check],
   ]
 }
@@ -359,9 +359,9 @@ describe('runInit', () => {
       expect(prompter.unused()).toEqual([])
     })
 
-    it('warns when Fallow finds an unlisted dependency', async () => {
+    it("warns when Fallow finds an import the graph can't follow", async () => {
       const root = pnpmProject()
-      const fallow = [{ name: 'leftpad-zz', paths: ['src/a.js'] }]
+      const fallow = [{ specifier: 'leftpad-zz', paths: ['src/a.js'] }]
       const { tools, record } = toolsOf({}, { fallow })
       const result = await runInit(root, tools)
 
@@ -369,7 +369,7 @@ describe('runInit', () => {
       expect(result.stderr).toBe(
         stderrOf([
           mainFileHint,
-          "Warning: package.json doesn't list leftpad-zz, imported in src/a.js. visual-check can't tell which stories it affects.",
+          "Warning: visual-check can't follow the import leftpad-zz in src/a.js, so it can't tell which stories a change behind it affects. If it's an alias, declare it in paths in tsconfig.json. If it's a package, install it.",
         ]),
       )
       expectWritten(root, result.stdout)
@@ -560,13 +560,13 @@ describe('runInit', () => {
           { path: '.claude/skills/visual-check', source: '.gitignore', line: 1, pattern: '.claude/skills/*' },
         ])
       }
-      const fallow = [{ name: 'leftpad-zz', paths: ['src/a.js'] }]
+      const fallow = [{ specifier: 'leftpad-zz', paths: ['src/a.js'] }]
       const result = await runInit(root, toolsOf({ findIgnoredPaths }, { fallow }).tools)
       const messages = [
         "hint: The storybook script sets no port. Add -p 6006 to it, so Storybook always starts on the port in web-app's URL.",
         "Warning: git ignores .claude/skills/visual-check (.gitignore line 1: .claude/skills/*), so the agent skill won't reach other clones. Change that rule so git keeps it.",
         mainFileHint,
-        "Warning: package.json doesn't list leftpad-zz, imported in src/a.js. visual-check can't tell which stories it affects.",
+        "Warning: visual-check can't follow the import leftpad-zz in src/a.js, so it can't tell which stories a change behind it affects. If it's an alias, declare it in paths in tsconfig.json. If it's a package, install it.",
       ]
 
       expect(result.exitCode).toBe(0)
@@ -1217,7 +1217,7 @@ export default defineConfig({
         `${installTitle} in packages/web`,
         'Add the Storybook addon to ui',
         'Add the Storybook addon to web',
-        'Check for unlisted dependencies',
+        'Check the imports',
       ],
     ])
   })
@@ -1301,7 +1301,7 @@ export default defineConfig({
 
     expect(result.exitCode).toBe(0)
     expect(record.commands).toEqual([])
-    expect(record.progress[0]).toEqual(['plan', ['Write the files and scripts', 'Check for unlisted dependencies']])
+    expect(record.progress[0]).toEqual(['plan', ['Write the files and scripts', 'Check the imports']])
     expect(result.summary?.manualInstall).toEqual(manualInstall)
     expect(result.stdout).toBe(
       `${heading}\n${manualInstall.commands.map((command) => `  ${command}\n`).join('')}\n` +

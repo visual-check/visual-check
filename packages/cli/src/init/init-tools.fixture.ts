@@ -6,7 +6,7 @@ import { defaultsPrompter } from './prompter.js'
 import type { RunCommand } from './run-command.js'
 import type { InitTools } from './run-init.js'
 import type { SetupProgress, StepOutcome } from './setup-progress.js'
-import type { UnlistedDependency } from './unlisted-dependencies.js'
+import type { UnfollowedImport } from './unfollowed-imports.js'
 
 /**
  * The CLI's own `package.json`: its version and the browser package's peer range.
@@ -183,7 +183,7 @@ interface FakeBehaviour {
   /**
    * What Fallow finds, or what it throws. Nothing when not given.
    */
-  fallow?: UnlistedDependency[] | Error
+  fallow?: UnfollowedImport[] | Error
 }
 
 /**
@@ -318,6 +318,7 @@ export function toolsOf(
     if (exitCode === 0) {
       addAddonToMainFile(args, cwd)
     }
+
     if (exitCode === 0 && behaviour.installs === true) {
       install(args, cwd)
     }
@@ -341,7 +342,7 @@ export function toolsOf(
     },
     listFiles: listProjectFiles,
     runCommand,
-    findUnlistedDependencies: (root) => {
+    findUnfollowedImports: (root) => {
       record.fallowRoots.push(root)
 
       return behaviour.fallow instanceof Error

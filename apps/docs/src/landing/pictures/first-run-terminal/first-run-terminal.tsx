@@ -332,7 +332,7 @@ const runInstalledBin: Record<PackageManager, string> = {
  * init's setup steps for a Storybook in a workspace package, in its order and words, with the time each took in a
  * real first run (how: the header of the landing data's example-run.ts), in tenths of a second: the CLI and the browser at the
  * workspace's root, then the Storybook package and the addon in the Storybook's package, the addon added to its
- * config, then the check for unlisted dependencies.
+ * config, then the check of the imports.
  */
 function setupStepsOf(storybook: StorybookAnswers, version: string, browser: string): SetupStepRun[] {
   const addon = `@visual-check/storybook-addon@${version}`
@@ -360,7 +360,7 @@ function setupStepsOf(storybook: StorybookAnswers, version: string, browser: str
       tenths: 48,
       command: (packageManager) => `${runInstalledBin[packageManager]} storybook add ${addon} --yes --skip-install`,
     },
-    { title: 'Check for unlisted dependencies', tenths: 3 },
+    { title: 'Check the imports', tenths: 3 },
   ]
 }
 
