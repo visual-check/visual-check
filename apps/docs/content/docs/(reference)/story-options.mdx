@@ -1,0 +1,114 @@
+---
+title: Story options
+description: Every option the visualCheck(...) helper takes, its default and how levels merge, and how disable leaves a story out of the check.
+---
+
+The `visualCheck(...)` helper sets visual-check's options for every story in a Storybook, for one stories file or for one story. `init` writes the helper in `visual-check.ts` in the Storybook's config folder, where you also [declare its modes](/docs/modes#declare-modes). Options for the whole project, such as `workers` and `retries`, go in the [config](/docs/config) instead.
+
+## Where to set them
+
+Spread the helper's result into the `parameters` of `preview`, of a stories file's default export, or of one story. Storybook merges the three levels, so a story gets the options of all three, and where two levels set the same key, the more specific one wins.
+
+```ts title=".storybook/preview.ts"
+import { visualCheck } from './visual-check'
+
+export default {
+  parameters: {
+    ...visualCheck({ tolerance: { pixels: 40 } }),
+  },
+}
+```
+
+```ts title="src/card.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Components/Card',
+  parameters: { ...visualCheck({ element: '.card', modes: ['dark'] }) },
+}
+
+export const Default = {}
+
+export const Wide = {
+  parameters: { ...visualCheck({ viewport: { width: 1440 } }) },
+}
+```
+
+Every story in this file is captured as its `.card` element, in its default capture and in the `dark` mode, with the 40 pixels of tolerance from `preview`. `Wide` is also captured at a width of 1440.
+
+A story written as a function has no object to hold `parameters`, so set them on the function after it's declared:
+
+```tsx title="src/clock.stories.tsx"
+import { visualCheck } from '../.storybook/visual-check'
+import { Clock } from './clock'
+
+export const Ticking = () => <Clock />
+
+Ticking.parameters = { ...visualCheck({ masks: { time: { selector: '.clock-time' } } }) }
+```
+
+A story that already has other parameters keeps them: write them beside the spread, as in `parameters: { layout: 'centered', ...visualCheck({ … }) }`.
+
+A key that is left out, or set to `undefined`, doesn't change the value a less specific level set. Several keys take `null` or `false` to turn an inherited value off, as the table below says. visual-check checks the merged options before it captures anything, and an invalid one stops the run with exit code 2 and a message that names the story and the key.
+
+## Options
+
+Every option is optional. Where the default says "the config's", the story takes the config key of the same name unless one of the three levels sets its own.
+
+| Option | Default | What it does |
+|---|---|---|
+| `modes` | `[]`, the default capture only | The [modes](/docs/modes#pick-modes) to capture besides the default capture, as the exact list for these stories. Each name must be one the Storybook declares. |
+| `defaultCapture` | `true` | Whether to take the [default capture](/docs/modes#the-default-capture), the story with no mode. `false` captures only the listed modes, so the story must list at least one, or set `disable: true`. |
+| `viewport` | The config's `viewport` | The default capture's [viewport](/docs/modes#viewport), as `{ width, height, deviceScaleFactor, touch }`. Each mode's viewport merges over it. |
+| `element` | `null`, the full page | A CSS selector for the [element](/docs/full-page-and-element#an-element) to capture instead of the full page. `null` returns a story to the full page. |
+| `growViewport` | `true` | Whether a full-page capture first grows the viewport's height to the page's. `false` [keeps the viewport's height](/docs/full-page-and-element#keep-the-viewports-height). |
+| `allowOverflow` | `false` | Whether the capture may cut content the page shows. With `false`, such a story is broken with the reason `overflows`, as [Content the capture would cut](/docs/full-page-and-element#content-the-capture-would-cut) explains. |
+| `masks` | No masks | The regions to paint over, each under a name you choose. A mask is `{ selector }` for the elements a CSS selector matches, as in [Animations](/docs/animations#motion-visual-check-cant-bring-to-an-end), or `{ host }` for the images from a host, as in [Remote content](/docs/remote-content#mask-it-by-host). A name set to `null` drops one inherited mask, and `masks: null` drops all of them. |
+| `tolerance` | The config's `tolerance` | [How much a snapshot may differ](/docs/tolerance#where-to-set-it) from its baseline, as `{ color, pixels }`. |
+| `disable` | `false` | Whether to leave the stories out of the check. [Leave a story out](#leave-a-story-out) explains it. |
+| `pageErrors` | The config's `pageErrors` | What `test` does with an unexpected [page error](/docs/config#page-errors-and-real-network-requests): `'fail'`, `'warn'` or `'off'`. |
+| `expectedPageErrors` | `[]` | The page errors these stories raise on purpose, as strings or regular expressions. A string matches an error whose text contains it. The config's list is added to it. An entry that matches none of a snapshot's page errors is a warning. |
+| `realRequests` | The config's `realRequests` | What `test` does with a [real network request](/docs/config#page-errors-and-real-network-requests) to a host the config's `silenceHosts` doesn't match: `'fail'`, `'warn'` or `'off'`. |
+| `readyTimeout` | The config's `readyTimeout` | How long these stories have to become ready, in milliseconds, from loading through `play` and the `wait` hook. A whole number from 1 to 2147483647. [How long it can take](/docs/wait-hook#how-long-it-can-take) explains it. |
+| `clock` | The config's `clock` | The time the page's `Date` starts at, an ISO date and time with an offset, such as `'2026-01-15T10:00:00Z'`. `false` keeps the real clock, even when the config pins one. [Dates and random data](/docs/config#dates-and-random-data) explains it. |
+| `randomSeed` | The config's `randomSeed` | The seed of the page's `Math.random`, a whole number from 0 to 4294967295. `false` keeps the browser's own, even when the config sets a seed. |
+| `wait` | No hook | A [`wait` hook](/docs/wait-hook) that runs after the story renders, and that the capture waits for. `null` turns an inherited hook off. |
+
+## How levels merge
+
+When `preview`, a stories file and a story set the same key, the story's value wins over the file's, and the file's over `preview`'s. Three kinds of key merge in their own way:
+
+- `viewport` and `tolerance` merge key by key. A story that sets `viewport: { width: 1440 }` keeps the height, scale and touch from the level above.
+- `masks` merge by name. A story adds its masks to the ones it inherits, replaces one by giving its name again, and drops one by setting its name to `null`.
+- `modes` and `expectedPageErrors` are lists, and Storybook replaces a list instead of joining it. A story's list replaces its file's, so a story that adds one mode lists the file's modes as well. The config's `expectedPageErrors` are then added to whichever list wins, so put the errors every story raises in the config.
+
+Every other key takes the most specific value.
+
+## Leave a story out
+
+`disable: true` leaves stories out of the check. visual-check doesn't capture them, list them or count them, in `test` or in `update`. Set it at any level:
+
+- in `preview`, it leaves out every story in the Storybook;
+- in a stories file's default export, it leaves out every story in the file;
+- on a story, it leaves out that story.
+
+`disable: false` on a story brings it back into a file or a Storybook that is disabled. This file leaves out every story but `Static`:
+
+```ts title="src/live-feed.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Widgets/LiveFeed',
+  parameters: { ...visualCheck({ disable: true }) },
+}
+
+export const Streaming = {}
+
+export const Static = {
+  parameters: { ...visualCheck({ disable: false }) },
+}
+```
+
+When you disable a story that has baselines, they become orphans. `npm run visual:check` fails on them until `npm run visual:update` deletes them, so run `update` and commit the deleted files with the change.
+
+Leave a story out only when nothing else makes it render the same way on every run, such as a story that shows a live stream or a third-party embed. Before that, try the fixes in [Flaky snapshots](/docs/flaky-snapshots#fix-a-flaky-snapshot) and [Broken stories](/docs/broken-stories#reasons-and-fixes): a disabled story isn't checked at all, so a change to it never fails the check.

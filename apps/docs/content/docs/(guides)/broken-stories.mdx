@@ -29,6 +29,8 @@ In `update`, nothing is written for a broken story. Its old baseline stays, and 
 | `changed-after-capture` | In `update` only, the page changed in the second after its capture. | Use a [`wait` hook](/docs/wait-hook) to wait until the page settles, or mask what keeps [moving](/docs/animations). |
 | `unstable` | In `update` only, no two of the story's [three loads](/docs/flaky-snapshots#in-update) agreed, so its baseline wasn't written. | Try the fixes for a [first check that fails](/docs/getting-started#when-the-first-check-fails). |
 
+A story that you can't make render the same way on every run can be left out of the check with `disable: true`, as [Leave a story out](/docs/story-options#leave-a-story-out) explains. Keep it as the last resort, because a disabled story is never checked.
+
 When a story's page couldn't load some of Storybook's own files, because the server dropped the connection or never answered, its message says so, and a hint suggests [serving the static build](/docs/ci#serve-the-static-build) with `npx http-server` instead, or running fewer `--workers`. If you mock requests with MSW, make sure it [lets those files through](/docs/remote-content#let-storybooks-own-files-through).
 
 ## A stories file that fails to load

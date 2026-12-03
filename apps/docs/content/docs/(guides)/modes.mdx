@@ -75,7 +75,7 @@ Every story has a default capture, which has no mode. The default capture is tak
 
 A story that exists to show its modes, such as a gallery of themes, doesn't need a default capture. `visualCheck({ defaultCapture: false })` captures only the modes the story lists. You can set it in `preview`, a stories file or a story, and the most specific level wins. The modes' baselines keep their names, and each mode's viewport still merges over the story's `viewport`.
 
-A story with `defaultCapture: false` must list at least one mode, or it would have no snapshot. When it lists none, the run stops with a run error, unless the story also sets `disable: true` to leave it out.
+A story with `defaultCapture: false` must list at least one mode, or it would have no snapshot. When it lists none, the run stops with a run error, unless the story also sets [`disable: true`](/docs/story-options#leave-a-story-out) to leave it out.
 
 When a story that had a default capture sets `defaultCapture: false`, the baseline of its default capture becomes an orphan. `npm run visual:check` fails on it until `npm run visual:update` deletes it.
 
