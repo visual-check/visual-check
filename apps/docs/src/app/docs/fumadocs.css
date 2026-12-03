@@ -203,7 +203,28 @@ figure.shiki > [tabindex]:focus-visible {
   stroke-width: 1.5;
 }
 
-/* The links of the table of contents. Fumadocs gives each the `prose` class. */
+/*
+ * The table of contents beside the page is ours (src/docs-source/table-of-contents/, `slots.toc.main`), so this is
+ * Fumadocs' box for it, a copy of its TOC's classes (layouts/spacious/page/slots/toc.js), without the width transition
+ * that only its AI chat panel uses: sticky, its own width, hidden below the `5xl` page width, where the page header's
+ * dropdown takes over. Check it against that file on every Fumadocs upgrade.
+ */
+#nd-toc {
+  /* Before the utilities, so the narrow widths' `w-0` comes after it and wins. */
+  width: var(--fd-toc-width);
+  @apply sticky top-0 flex h-full shrink-0 flex-col overflow-clip ps-16 pt-8 pb-4 max-md:hidden;
+  @apply @max-5xl:invisible @max-5xl:w-0 @max-5xl:ps-0 @max-5xl:opacity-0;
+
+  @variant layout {
+    --fd-toc-width: calc(var(--spacing) * 76);
+  }
+
+  & > * {
+    min-width: calc(var(--fd-toc-width) - var(--spacing) * 16);
+  }
+}
+
+/* The links of the phone popover's and the page header dropdown's table of contents. Fumadocs gives each `prose`. */
 a.prose {
   font: var(--text-small);
 }

@@ -862,6 +862,51 @@ describe('the docs sidebar', () => {
   )
 })
 
+describe('the table of contents', () => {
+  /**
+   * The ids of the article's headings below its h1, in order: the headings a table of contents lists.
+   */
+  function headingIdsOf(html: string): string[] {
+    const article = /<article\b[^>]*\sid="main"[^>]*>([\s\S]*?)<\/article>/.exec(html)?.[1] ?? ''
+
+    return [...article.matchAll(/<h[2-6]\b[^>]*\sid="([^"]*)"/g)].map(([, id = '']) => decodeEntities(id))
+  }
+
+  /**
+   * The first `<nav>` in the desktop table of contents' box, `#nd-toc`, or `undefined` when the page has no box.
+   */
+  function tocNavOf(html: string) {
+    const start = html.indexOf('id="nd-toc"')
+
+    return start === -1 ? undefined : elements(html.slice(start), 'nav')[0]
+  }
+
+  describe.each(pages.filter((page) => page.path.startsWith('/docs')))('on $path', ({ file }) => {
+    const html = readBuilt(`server/app/${file}`)
+    const headingIds = headingIdsOf(html)
+
+    it('lists the headings under "On this page", in order, with the two plates after the list', () => {
+      const nav = tocNavOf(html)
+
+      if (headingIds.length === 0) {
+        expect(nav).toBeUndefined()
+
+        return
+      }
+
+      const inner = nav?.inner ?? ''
+      const links = tags(inner, 'a')
+        .map((link) => link.href ?? '')
+        .filter((href) => href.startsWith('#'))
+      const afterList = inner.slice(inner.lastIndexOf('</ol>'))
+
+      expect(elements(inner, 'h2').map((heading) => textOf(heading.inner))).toEqual(['On this page'])
+      expect(links).toEqual(headingIds.map((id) => `#${id}`))
+      expect(tags(afterList, 'span').filter((span) => span['aria-hidden'] === 'true')).toHaveLength(2)
+    })
+  })
+})
+
 describe.each(pages)('links on the prerendered $path page', (page) => {
   const html = readBuilt(`server/app/${page.file}`)
 

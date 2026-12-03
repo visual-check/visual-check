@@ -1,0 +1,136 @@
+/*
+ * The table of contents' list on its rail, and the brand's two plates that mark the current heading (the design
+ * system's README › The misprint). placePlates (plates.ts) sets where they sit and when they move. At rest the plates
+ * are in register; when the current heading changes, each slides on its own clock and both jitter sideways in thirds
+ * of size-register, then fall back into register.
+ */
+.track {
+  --misprint-step: calc(var(--size-register) / 3);
+  position: relative;
+}
+
+/* Inline code in a heading's title, as in the page's text. */
+.track code {
+  padding: var(--size-inline-code-pad-y) var(--size-inline-code-pad-x);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font: var(--text-code-inline);
+}
+
+/* Each plate is centred on the rail's hairline and overprinted: where they overlap, light gets ink and dark gets light. */
+.plate {
+  position: absolute;
+  top: 0;
+  left: calc((var(--size-register) + var(--size-underline)) / -2);
+  width: var(--size-register);
+  height: var(--plate-height);
+  transform: translateY(var(--plate-top));
+  mix-blend-mode: multiply;
+  visibility: hidden;
+}
+
+.track[data-current] .plate {
+  visibility: visible;
+}
+
+:global(.dark) .plate {
+  mix-blend-mode: screen;
+}
+
+.cyan {
+  background: var(--brand-cyan);
+}
+
+.magenta {
+  background: var(--brand-magenta);
+}
+
+/*
+ * The motion, only for readers who allow it: design-system.css's reduced-motion rule has no specificity, so these
+ * classes would beat it. The slide is off until the first placement (`data-placed`), and the jitter restarts on every
+ * change of heading (`data-jitter`).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .track[data-placed] .cyan {
+    transition:
+      transform var(--duration-misprint-cyan) var(--ease-out) var(--duration-misprint-cyan-delay),
+      height var(--duration-misprint-cyan) var(--ease-out) var(--duration-misprint-cyan-delay);
+  }
+
+  .track[data-placed] .magenta {
+    transition:
+      transform var(--duration-misprint-magenta) var(--ease-misprint) var(--duration-misprint-magenta-delay),
+      height var(--duration-misprint-magenta) var(--ease-misprint) var(--duration-misprint-magenta-delay);
+  }
+
+  .track[data-jitter] .cyan {
+    animation: misprint-cyan var(--duration-misprint-cyan-jitter) var(--ease-out);
+  }
+
+  .track[data-jitter] .magenta {
+    animation: misprint-magenta var(--duration-misprint-magenta-jitter) var(--ease-out)
+      var(--duration-misprint-magenta-jitter-delay) backwards;
+  }
+}
+
+/* Cyan pulls left, in uneven steps, and comes back. */
+@keyframes misprint-cyan {
+  0% {
+    translate: 0 0;
+  }
+
+  12% {
+    translate: calc(-5 * var(--misprint-step)) 0;
+  }
+
+  24% {
+    translate: calc(-2 * var(--misprint-step)) 0;
+  }
+
+  38% {
+    translate: calc(-6 * var(--misprint-step)) 0;
+  }
+
+  52% {
+    translate: calc(-1 * var(--misprint-step)) 0;
+  }
+
+  70% {
+    translate: calc(-3 * var(--misprint-step)) 0;
+  }
+
+  100% {
+    translate: 0 0;
+  }
+}
+
+/* Magenta pushes right, further and longer, and comes back. */
+@keyframes misprint-magenta {
+  0% {
+    translate: 0 0;
+  }
+
+  10% {
+    translate: calc(3 * var(--misprint-step)) 0;
+  }
+
+  26% {
+    translate: calc(7 * var(--misprint-step)) 0;
+  }
+
+  40% {
+    translate: calc(2 * var(--misprint-step)) 0;
+  }
+
+  58% {
+    translate: calc(5 * var(--misprint-step)) 0;
+  }
+
+  76% {
+    translate: var(--misprint-step) 0;
+  }
+
+  100% {
+    translate: 0 0;
+  }
+}
