@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   fillPackageVersions,
+  formatNextBrowserMajor,
   formatNodeVersion,
   formatPeerVersions,
   formatUbuntuVersion,
@@ -132,14 +133,30 @@ describe('remarkPackageVersions', () => {
   })
 })
 
+describe('formatNextBrowserMajor', () => {
+  it('gives the major past a single one', () => {
+    expect(formatNextBrowserMajor('^157.0.0')).toBe('158.0.0')
+  })
+
+  it('gives the major past the highest of several', () => {
+    expect(formatNextBrowserMajor('^157.0.0 || ^158.0.0')).toBe('159.0.0')
+  })
+
+  it("throws for a range that isn't ^N.0.0 joined by ||", () => {
+    expect(() => formatNextBrowserMajor('>=157')).toThrow(
+      `The CLI's range for @visual-check/chromium, ">=157", isn't one or more ^<major>.0.0 joined by ||.`,
+    )
+    expect(() => formatNextBrowserMajor('')).toThrow("isn't one or more ^<major>.0.0")
+  })
+})
+
 describe('readPackageVersions', () => {
   it("reads the repo's packages and the next major past the CLI's range", () => {
     const read = readPackageVersions(join(import.meta.dirname, '../../../../..'))
-    const major = Number(read.cliBrowserRange.replace('^', '').split('.')[0])
 
     expect(read.browserImage).toBe(`ghcr.io/visual-check/chromium:${read.browserVersion}`)
     expect(read.browserImageDigest).toMatch(/^sha256:[0-9a-f]{64}$/)
-    expect(read.nextBrowserMajor).toBe(`${major + 1}.0.0`)
+    expect(read.nextBrowserMajor).toBe(formatNextBrowserMajor(read.cliBrowserRange))
     expect(read.nodeVersion).toMatch(/^\d+\.\d+(\.\d+)?$/)
     expect(read.storybookVersions).toMatch(/^[\d.]+(, [\d.]+)* or [\d.]+$/)
     expect(read.ubuntuVersion).toMatch(/^\d+\.\d+$/)
