@@ -261,6 +261,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/agent-skill',
+    file: 'docs/agent-skill.html',
+    title: `Agent skill · ${siteName}`,
+    description:
+      'What init writes for the agent skill, how it refreshes after you upgrade visual-check, and how to let your coding agent run it without asking.',
+    canonical: `${siteUrl}/docs/agent-skill`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/docs/supported-storybooks',
     file: 'docs/supported-storybooks.html',
     title: `Supported Storybooks · ${siteName}`,

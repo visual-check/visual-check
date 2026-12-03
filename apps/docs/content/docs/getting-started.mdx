@@ -117,7 +117,7 @@ A first check can also fail on a page error, such as a `console.error` or an unc
 
 ## Keep visual-check's files out of your linters
 
-When you choose the agent skill, `init` installs it in `.agents/skills/visual-check/` and links `.claude/skills/visual-check` to it, or copies it there on Windows{/* link: the Agent skill page (#106) */}. Biome lints the skill's runner script, `scripts/run.mjs`. Fallow reports `visual-check.config.ts` as unused, and sometimes the runner script too. `init` rewrites the skill's files on every upgrade, so don't reformat them. Leave them out of your linters instead.
+When you choose [the agent skill](/docs/agent-skill), `init` installs it in `.agents/skills/visual-check/` and links `.claude/skills/visual-check` to it, or copies it there on Windows. Biome lints the skill's runner script, `scripts/run.mjs`. Fallow reports `visual-check.config.ts` as unused, and sometimes the runner script too. visual-check rewrites the skill's files after every upgrade, so don't reformat them. Leave them out of your linters instead.
 
 For Biome, add the two `!` entries to `files.includes`:
 

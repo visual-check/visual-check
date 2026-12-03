@@ -18,6 +18,7 @@
     "ci",
     "security",
     "storybook-addon",
+    "agent-skill",
     "supported-storybooks",
     "json-reference"
   ]
