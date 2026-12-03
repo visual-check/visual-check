@@ -17,7 +17,7 @@ One Next.js app in this repo holds the landing page and the docs. It's built las
 
 ## Design system
 
-- The site is built on the [visual-check design system](https://claude.ai/artifact/9DqMk3oeC9YBTBFYTE8218), with Tailwind CSS and shadcn/ui. Its README is the brand book: colours in a light and a dark theme, type, spacing, radii, the register shadow, motion and the components.
+- The site is built on the [visual-check design system](https://claude.ai/artifact/9DqMk3oeC9YBTBFYTE8218), with Tailwind CSS and shadcn/ui. Its README is the brand book: colours in a light and a dark theme (navy since [#218][218]), type, spacing, radii, the register shadow, motion and the components.
 - The design system is the source of truth. A change starts there, and its `tokens.css` and fonts are copied unchanged into `packages/design-system/src/styles/`, the private package `@visual-check/design-system` that the app imports.
 - Tokens are the only source of values. Tailwind's default scales are off, and shadcn's and Fumadocs' variables point at the tokens. No arbitrary Tailwind values, colour literals or raw lengths in components or pages; a missing value becomes a token in the design system first.
 - Every shadcn component is restyled to its design-system spec before it's used, and is done when it looks the same as its preview in both themes. A component the system doesn't have is designed there first.
@@ -27,6 +27,21 @@ One Next.js app in this repo holds the landing page and the docs. It's built las
 ## Docs pages
 
 All under `/docs`.
+
+**Sidebar and table of contents**
+
+- Two tabs at the top of the sidebar, Guides and Reference, link to each tab's first page, `/docs` and `/docs/config`. A pill slides to the current tab, and the list of pages below changes without animating. Previous and next links stay inside a tab.
+- Guides starts with Docs and Getting started, with no heading above them. Its other pages sit in groups under headings:
+  - Write stories: Modes, Full page and element, Grid stories, Animations and The wait hook;
+  - Keep snapshots stable: Remote content, Flaky snapshots and Broken stories;
+  - Review changes: Tolerance and Baselines;
+  - Run in CI: CI, and Platforms and Docker;
+  - Tools: Storybook addon and Agent skill.
+- Reference lists Config, JSON reference, Supported Storybooks, Browser and Security, with no headings.
+- A group's heading is ink and isn't a link. Its pages hang from it on a line, and the current page draws its piece of the line in cyan.
+- Pages keep their addresses, `/docs/<slug>`.
+- On wide screens the table of contents marks the current heading with the brand's two plates on a left rail. The plates sit in register at rest and move off register on their way to a new heading. Nothing is marked until a heading is in view. On tablets and phones a cyan line marks the current heading.
+- Under reduced motion the pill and the plates move without animating.
 
 **Getting started**
 
@@ -182,7 +197,9 @@ All under `/docs`.
 - The map's notes for this area ([Map: visual-check v1 spec][1]), [Test apps repo][34], and the docs items of every ticket linked from the other files.
 - Decided while writing this PRD: Next.js with Fumadocs, Vercel, the landing page at the home page with the docs under `/docs`, updating the live site on release, and one base address for the CLI's docs links.
 - Decided after the PRD, with [#102][102]: the design system, Tailwind CSS with shadcn/ui, tokens as the only source of values, `DESIGN.md` and the check that enforces it.
+- Decided with [#218][218]: the navy dark theme, the sidebar's tabs and groups, and the table of contents' plates.
 
 [1]: https://github.com/visual-check/visual-check/issues/1
 [34]: https://github.com/visual-check/visual-check/issues/34
 [102]: https://github.com/visual-check/visual-check/issues/102
+[218]: https://github.com/visual-check/visual-check/issues/218
