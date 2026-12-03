@@ -1,6 +1,7 @@
 import { readStoryWait, type StoryWait, storyWaitExpression } from '../storybook/preview-script.js'
 import { testPathUserAgentSuffix } from '../storybook/test-path.js'
 import { readWaitHookRun, type WaitHookRun, waitHookExpression } from '../storybook/wait-hook.js'
+import { type ClockAndRandom, clockAndRandomScript, isSameClockAndRandom } from './clock-and-random.js'
 import {
   BrowserExitedError,
   type CaptureArea,
@@ -77,6 +78,14 @@ export interface CaptureSettings {
    * The colour scheme the page's `prefers-color-scheme` media feature reports.
    */
   colorScheme: PageSetup['colorScheme']
+  /**
+   * The time the page's `Date` starts at, for a story that doesn't set its own, or `false` for the real clock.
+   */
+  clock: string | false
+  /**
+   * The seed of the page's `Math.random`, for a story that doesn't set its own, or `false` for the browser's own.
+   */
+  randomSeed: number | false
   /**
    * The colour masks are painted in: `#RGB` or `#RRGGBB`.
    */
@@ -168,6 +177,16 @@ export interface StoryToCapture {
    * applies.
    */
   readyTimeoutMs?: number
+  /**
+   * The story's own `clock`, from its `parameters.visualCheck`, which replaces the settings' for this story: the time
+   * its `Date` starts at, or `false` for the real clock. Without it, the settings' applies.
+   */
+  clock?: string | false
+  /**
+   * The story's own `randomSeed`, from its `parameters.visualCheck`, which replaces the settings' for this story: the
+   * seed of its `Math.random`, or `false` for the browser's own. Without it, the settings' applies.
+   */
+  randomSeed?: number | false
   /**
    * Decides whether to capture the same page again. It's called with the snapshot as soon as it's captured and what
    * the snapshot comes with is read, with the page left as it is. Each attempt that captured a snapshot calls it once,
@@ -1704,17 +1723,31 @@ function navigatedAway(capture: StoryCapture): boolean {
 /**
  * Gives how a page is set up for the settings: a user agent ending in `StorybookTestRunner`, the settings' time zone,
  * locale and colour scheme, the page script, and the watching of its real network requests when the settings list
- * hosts. A capture page is set up this way.
+ * hosts. A capture page is set up this way, with the clock and `Math.random` of the story it opens for pinned before
+ * the page script, as `clockAndRandom` says. Without it, they stay the browser's own, as for the page that reads the
+ * per-story options.
  */
-export function pageSetupOf(settings: CaptureSettings): PageSetup {
+export function pageSetupOf(
+  settings: Pick<CaptureSettings, 'timezone' | 'locale' | 'colorScheme' | 'listHosts'>,
+  clockAndRandom: ClockAndRandom = { clock: false, randomSeed: false },
+): PageSetup {
+  const pinning = clockAndRandomScript(clockAndRandom)
+
   return {
     userAgentSuffix: testPathUserAgentSuffix,
     timezone: settings.timezone,
     locale: settings.locale,
     colorScheme: settings.colorScheme,
-    initScript: pageInitScript,
+    initScript: pinning === '' ? pageInitScript : `${pinning}\n${pageInitScript}`,
     watchRequests: settings.listHosts,
   }
+}
+
+/**
+ * Gives the clock and seed a story's page runs with: the story's own, or the settings' for the ones it doesn't set.
+ */
+function clockAndRandomOf(story: StoryToCapture, settings: CaptureSettings): ClockAndRandom {
+  return { clock: story.clock ?? settings.clock, randomSeed: story.randomSeed ?? settings.randomSeed }
 }
 
 /**
@@ -1726,6 +1759,9 @@ export function pageSetupOf(settings: CaptureSettings): PageSetup {
  * `watchRequests`. A story that asks, on a page that doesn't watch, gets a fresh page that does, the old one closed
  * first. A page that watches is kept for the stories after it, since watching costs less than a fresh page, but only
  * a story that asks gets the hosts of its real network requests, from every attempt, each once.
+ *
+ * A page pins the clock and seeds `Math.random` as the story it opens for says, its own `clock` and `randomSeed` or
+ * the settings'. A story that pins them otherwise than the open page gets a fresh page, the old one closed first.
  *
  * Before each later capture on that page, it clears the cookies, `localStorage`, `sessionStorage` and IndexedDB the
  * previous story left, keeping Cache Storage and service workers. The previous story's document stays loaded until the
@@ -1760,9 +1796,9 @@ export function pageSetupOf(settings: CaptureSettings): PageSetup {
  * @public
  */
 export function openCaptureSession(driver: Driver, settings: CaptureSettings): CaptureSession {
-  const setup = pageSetupOf(settings)
   let page: Page | undefined
   let pageWatchesRequests = false
+  let pageClockAndRandom: ClockAndRandom | undefined
 
   const closePage = async (): Promise<void> => {
     const closing = page
@@ -1800,10 +1836,13 @@ export function openCaptureSession(driver: Driver, settings: CaptureSettings): C
   const captureOnOpenPage = async (story: StoryToCapture): Promise<StoryCapture> => {
     try {
       if (page === undefined) {
+        const clockAndRandom = clockAndRandomOf(story, settings)
+        const setup = pageSetupOf(settings, clockAndRandom)
         const watchRequests = setup.watchRequests || story.watchRequests === true
 
         page = await driver.newPage({ ...setup, watchRequests })
         pageWatchesRequests = watchRequests
+        pageClockAndRandom = clockAndRandom
       }
     } catch (error) {
       if (error instanceof BrowserExitedError) {
@@ -1844,7 +1883,10 @@ export function openCaptureSession(driver: Driver, settings: CaptureSettings): C
 
   return {
     capture: async (story) => {
-      if (story.watchRequests === true && !pageWatchesRequests) {
+      const pinnedOtherwise =
+        pageClockAndRandom !== undefined && !isSameClockAndRandom(pageClockAndRandom, clockAndRandomOf(story, settings))
+
+      if ((story.watchRequests === true && !pageWatchesRequests) || pinnedOtherwise) {
         await closePage()
       }
 

@@ -198,6 +198,17 @@ export interface VisualCheckOptions<ModeName extends string> {
    */
   readyTimeout?: number | undefined
   /**
+   * The time these stories' `Date` starts at during capture, an ISO date and time with an offset, such as
+   * `'2026-01-15T10:00:00Z'`, in place of the config's `clock`. The clock ticks on from there. `false` keeps the real
+   * clock, though the config pins one.
+   */
+  clock?: string | false | undefined
+  /**
+   * The seed of these stories' `Math.random` during capture, a whole number from 0 to 4294967295, in place of the
+   * config's `randomSeed`. `false` keeps the browser's own, though the config sets a seed.
+   */
+  randomSeed?: number | false | undefined
+  /**
    * A hook to wait for before the capture. `null` turns an inherited hook off.
    */
   wait?: WaitHook | null | undefined
@@ -266,6 +277,14 @@ export interface VisualCheckParameter {
    */
   readyTimeout?: number
   /**
+   * The time `Date` starts at during capture, or `false` for the real clock, in place of the config's `clock`.
+   */
+  clock?: string | false
+  /**
+   * The seed of `Math.random` during capture, or `false` for the browser's own, in place of the config's `randomSeed`.
+   */
+  randomSeed?: number | false
+  /**
    * A hook to wait for before the capture, or `null` for none.
    */
   wait?: WaitHook | null
@@ -294,8 +313,8 @@ export type VisualCheck<ModeName extends string> = (options: VisualCheckOptions<
  * - `modes`: the most specific list.
  * - `viewport` and `tolerance`: merged key by key.
  * - `masks`: merged by name. A name set to `null` drops one mask, and `masks: null` drops all of them.
- * - `defaultCapture`, `wait`, `element`, `growViewport`, `allowOverflow`, `disable`, `pageErrors`, `realRequests` and
- *   `readyTimeout`: the most specific value.
+ * - `defaultCapture`, `wait`, `element`, `growViewport`, `allowOverflow`, `disable`, `pageErrors`, `realRequests`,
+ *   `readyTimeout`, `clock` and `randomSeed`: the most specific value.
  * - `expectedPageErrors`: the most specific list, since Storybook replaces arrays: a story's list replaces its meta's or
  *   `preview`'s. The config's list is then added to it, so put the entries every story needs in the config.
  *

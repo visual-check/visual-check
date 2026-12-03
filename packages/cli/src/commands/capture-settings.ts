@@ -6,7 +6,10 @@ import type { ResolvedConfig } from '../config/resolve-config.js'
  * reaches, which only `update` asks for.
  */
 export function captureSettingsOf(
-  config: Pick<ResolvedConfig, 'readyTimeout' | 'timezone' | 'locale' | 'colorScheme' | 'maskColor'>,
+  config: Pick<
+    ResolvedConfig,
+    'readyTimeout' | 'timezone' | 'locale' | 'colorScheme' | 'clock' | 'randomSeed' | 'maskColor'
+  >,
   listHosts: boolean,
 ): CaptureSettings {
   return {
@@ -14,6 +17,8 @@ export function captureSettingsOf(
     timezone: config.timezone,
     locale: config.locale,
     colorScheme: config.colorScheme,
+    clock: config.clock,
+    randomSeed: config.randomSeed,
     maskColor: config.maskColor,
     listHosts,
     brokenImageTimeLimitMs,

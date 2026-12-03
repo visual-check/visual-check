@@ -175,6 +175,18 @@ export interface Config {
    */
   colorScheme?: ColorScheme
   /**
+   * The time the page's `Date` starts at during capture, an ISO date and time with an offset, such as
+   * `'2026-01-15T10:00:00Z'`. The clock ticks on from there in every document the capture loads. `preview`, a meta or
+   * a story can set its own, or `false` for the real clock. Defaults to `false`: the real clock.
+   */
+  clock?: string | false
+  /**
+   * The seed of the page's `Math.random` during capture, a whole number from 0 to 4294967295, so every document the
+   * capture loads runs through the same sequence. `preview`, a meta or a story can set its own, or `false` for the
+   * browser's own. Defaults to `false`: the browser's own.
+   */
+  randomSeed?: number | false
+  /**
    * The size of the one worker pool for the whole run: a number, `'auto'`, or a `{ local, ci }` pair. Defaults to
    * `'auto'`.
    */

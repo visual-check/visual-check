@@ -50,7 +50,7 @@ A run covers every Storybook in `storybooks`. To run one of them, pass its name 
 
 ### Browser
 
-These keys set where the browser runs and what it emulates. `preview`, a stories file or a story can change any part of the `viewport`. [`timezone`, `locale` and `colorScheme`](#timezone-locale-and-colorscheme) have a section of their own.
+These keys set where the browser runs and what it emulates. `preview`, a stories file or a story can change any part of the `viewport`. [`timezone`, `locale` and `colorScheme`](#timezone-locale-and-colorscheme) have a section of their own, and so do [`clock` and `randomSeed`](#dates-and-random-data).
 
 | Key | Default | What it does |
 |---|---|---|
@@ -60,6 +60,8 @@ These keys set where the browser runs and what it emulates. `preview`, a stories
 | `timezone` | `'UTC'` | The time zone the browser uses, an IANA name. |
 | `locale` | `'en-US'` | The locale the browser uses, a BCP 47 tag. |
 | `colorScheme` | `'light'` | The colour scheme the browser reports to the page, `'light'` or `'dark'`. |
+| `clock` | `false`, the real clock | The time the page's `Date` starts at, an ISO date and time with an offset. A story can set its own. |
+| `randomSeed` | `false`, the browser's own | The seed of the page's `Math.random`, a whole number from 0 to 4294967295. A story can set its own. |
 
 ### Comparison
 
@@ -150,6 +152,39 @@ Each of them changes how a story looks, so each is one value that every machine 
 
 When you change one of these keys, stories that show dates or numbers, or that change with the colour scheme, will differ from their baselines. Run `npm run visual:update` after the change and commit the new baselines.
 
+## Dates and random data
+
+A story that shows today's date, or builds its data with `Math.random`, looks different from one run to the next. A calendar opens on another month, a schedule draws its current-time line somewhere else, and a chart of random numbers changes on every load. `clock` and `randomSeed` keep these stories the same:
+
+- `clock` sets the time the page's `Date` starts at, as an ISO date and time with an offset, such as `'2026-01-15T10:00:00Z'`. The clock keeps ticking from there, so code that measures how long something takes still works, and each load of the story starts at the same time.
+- `randomSeed` gives `Math.random` a fixed seed, so each load of the story gets the same numbers. Libraries that draw on `Math.random`, such as faker, get the same data too.
+
+```ts title="visual-check.config.ts"
+import { defineConfig } from '@visual-check/cli'
+
+export default defineConfig({
+  storybooks: { web: { url: 'http://127.0.0.1:6006' } },
+  clock: '2026-01-15T10:00:00Z',
+  randomSeed: 1,
+})
+```
+
+Both are off unless you set them, so stories show the same dates and numbers as they do in Storybook. They apply only to the pages visual-check captures. Storybook itself, open in your browser, keeps the real clock. `crypto.randomUUID` and `crypto.getRandomValues` stay random, since their values rarely show on the page.
+
+`preview`, a stories file or a story can set its own `clock` and `randomSeed`, which replace the config's. `false` turns either one off for those stories. This story starts its clock on a Monday morning, so its day view shows a busy day:
+
+```ts title="src/schedule.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export const DayView = {
+  parameters: {
+    ...visualCheck({ clock: '2026-03-02T09:30:00Z' }),
+  },
+}
+```
+
+When you set or change `clock` or `randomSeed`, stories that show dates or random data will differ from their baselines. Run `npm run visual:update` after the change and commit the new baselines.
+
 ## Local runs and CI
 
 Three keys can take a different value on your machine and in CI: `storybooks.<name>.url`, `workers` and `readyTimeout`. Write the value as `{ local, ci }`. Every other key rejects the pair, so nothing that changes pixels can differ between your machine and CI.
@@ -175,7 +210,7 @@ You can leave one side out. `workers` and `readyTimeout` then take their default
 
 ## Options for one Storybook
 
-Every key outside `storybooks` applies to the whole project. To give one Storybook its own tolerance, viewport, `pageErrors` or `realRequests`, set them in its `preview` with the `visualCheck(...)` helper. `init` writes the helper in `visual-check.ts` in the Storybook's config folder, which is also where you declare its [modes](/docs/modes#declare-modes), because the config can't hold them.
+Every key outside `storybooks` applies to the whole project. To give one Storybook its own tolerance, viewport, `pageErrors`, `realRequests`, `clock` or `randomSeed`, set them in its `preview` with the `visualCheck(...)` helper. `init` writes the helper in `visual-check.ts` in the Storybook's config folder, which is also where you declare its [modes](/docs/modes#declare-modes), because the config can't hold them.
 
 ```ts title=".storybook/preview.ts"
 import { visualCheck } from './visual-check'

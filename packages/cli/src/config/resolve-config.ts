@@ -95,6 +95,14 @@ export interface ResolvedConfig {
    */
   colorScheme: ColorScheme
   /**
+   * The time the page's `Date` starts at during capture, or `false` for the real clock.
+   */
+  clock: string | false
+  /**
+   * The seed of the page's `Math.random` during capture, or `false` for the browser's own.
+   */
+  randomSeed: number | false
+  /**
    * The size of the worker pool. `'auto'` is sized from the machine when the run starts.
    */
   workers: 'auto' | number
@@ -167,6 +175,8 @@ const configDefaults = {
   timezone: 'UTC',
   locale: 'en-US',
   colorScheme: 'light',
+  clock: false,
+  randomSeed: false,
   workers: 'auto',
   readyTimeout: 10_000,
   retries: 1,
@@ -333,6 +343,22 @@ function storybooksInRun(storybooks: PendingStorybook[], options: ResolveOptions
 }
 
 /**
+ * Gives what the browser emulates for every story, the defaults filled in: the time zone, the locale, the colour
+ * scheme, the clock and the random seed.
+ */
+function emulationOf(
+  config: Config,
+): Pick<ResolvedConfig, 'timezone' | 'locale' | 'colorScheme' | 'clock' | 'randomSeed'> {
+  return {
+    timezone: config.timezone ?? configDefaults.timezone,
+    locale: config.locale ?? configDefaults.locale,
+    colorScheme: config.colorScheme ?? configDefaults.colorScheme,
+    clock: config.clock ?? configDefaults.clock,
+    randomSeed: config.randomSeed ?? configDefaults.randomSeed,
+  }
+}
+
+/**
  * Fills in the defaults, picks the `{ local, ci }` side for the current environment and resolves the paths.
  *
  * `storybook` narrows the result to one Storybook before the URL check, and `url` replaces the URL of the one
@@ -367,9 +393,7 @@ export function resolveConfig(config: Config, options: ResolveOptions): Resolved
     tolerance: { ...configDefaults.tolerance, ...config.tolerance },
     viewport: { ...configDefaults.viewport, ...config.viewport },
     maskColor: config.maskColor ?? configDefaults.maskColor,
-    timezone: config.timezone ?? configDefaults.timezone,
-    locale: config.locale ?? configDefaults.locale,
-    colorScheme: config.colorScheme ?? configDefaults.colorScheme,
+    ...emulationOf(config),
     workers: pickSide(config.workers, options.ci) ?? configDefaults.workers,
     readyTimeout: pickSide(config.readyTimeout, options.ci) ?? configDefaults.readyTimeout,
     retries: config.retries ?? configDefaults.retries,

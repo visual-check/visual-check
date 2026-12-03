@@ -15,6 +15,8 @@ const settings: CaptureSettings = {
   timezone: 'Europe/Warsaw',
   locale: 'pl-PL',
   colorScheme: 'dark',
+  clock: false,
+  randomSeed: false,
   maskColor: '#FF00FF',
   listHosts: true,
   brokenImageTimeLimitMs: 5_000,
