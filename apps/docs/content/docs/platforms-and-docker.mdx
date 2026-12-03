@@ -1,0 +1,100 @@
+---
+title: Platforms and Docker
+description: Where visual-check runs its browser, how to get the same pixels on every machine, and which Docker runtimes work on macOS, Windows and Linux.
+---
+
+By default, visual-check runs its browser in its own Linux container, as `linux/amd64`, on every machine. So a baseline written on your laptop matches a snapshot taken in CI.
+
+The `platform` key in the config decides where the browser runs. It's one value for the whole project, set in the committed config. It can't differ between your machine and CI, and no command-line flag changes it, because snapshots from one platform don't match baselines from another.
+
+Nothing records which platform wrote a baseline. After you change `platform`, run `update` and commit the new baselines.
+
+## Two ways to get the same pixels everywhere
+
+| `platform` | Where the browser runs | Same pixels on every machine? |
+|---|---|---|
+| `'linux/amd64'` (default) | In the container, as amd64, under Rosetta on Apple Silicon | Yes, exactly |
+| `'linux/arm64'` | In the container, as arm64 | Within the default tolerance |
+| `'host'` | On the machine itself, with no Docker | No |
+
+`'linux/amd64'` runs natively on GitHub's standard Linux runners. On an Apple Silicon Mac it runs under Rosetta, which renders the same pixels as a real amd64 runner. Keep this default unless you have a reason to change it.
+
+`'linux/arm64'` avoids emulation on Apple Silicon. CI then has to run arm64 too, on an arm64 runner such as GitHub's `ubuntu-24.04-arm`. arm64 renders a few pixels differently from amd64. Measured against amd64 runners, an arm64 Mac differed by up to 19 pixels in a story, and nobody has measured whether two arm64 machines match exactly. The [default tolerance](/docs/tolerance#the-defaults-and-the-measurements-behind-them) is set to let differences of that size pass.
+
+`'host'` runs the browser [directly on the machine](/docs/browser#run-the-browser-without-docker). Each operating system uses its own fonts, so `host` baselines only match on the same operating system. It suits a project with no CI, or one where no machine can run Docker. visual-check never falls back to it on its own.
+
+## What visual-check needs from Docker
+
+visual-check needs a `docker` command on your `PATH`, and it uses that command's current context. A remote Docker context isn't supported. Docker must run Linux containers. The first run downloads the browser image, which is about 281 MB compressed, and later runs use the copy already on the machine.
+
+Your Storybook's URL works exactly as written, whether it's `127.0.0.1`, a name from your hosts file, or a VPN or LAN address.
+
+When Docker is missing, stopped or can't download the image, the run stops with exit code 2 and says what to do:
+
+```text
+visual-check runs the browser in Docker, and there's no docker command on PATH.
+Start or install Docker, or set platform: 'host' in the config.
+```
+
+If the message starts with "Docker's daemon isn't running, or visual-check can't reach its socket" and Docker is running, your user can't reach Docker's socket. On Linux, that usually means adding your user to the `docker` group.
+
+## macOS
+
+On an Apple Silicon Mac, OrbStack and Docker Desktop both run amd64 under Rosetta by default. Both are checked by hand before any release that changes the container or the browser.
+
+Colima and Podman use QEMU by default, which can't run the amd64 browser. The run then stops with this message:
+
+```text
+The browser exited before its first capture because its graphics process can't start: this machine can't run linux/amd64, as happens when Docker emulates it with QEMU.
+Turn on Rosetta in your Docker runtime, or set platform to 'linux/arm64' in the config, which changes it for the whole project.
+```
+
+Colima and Podman with Rosetta turned on haven't been tested.
+
+On an Intel Mac, Colima runs amd64 with no emulation, and a nightly job in visual-check's CI tests it.
+
+### Memory and the number of workers
+
+Docker Desktop and OrbStack run containers in a virtual machine, which often gets less memory than the Mac has. With `workers: 'auto'`, visual-check sizes the number of workers from that virtual machine's CPUs and memory, as [Speed](/docs/config#speed) explains, and each worker needs about 1 GiB.
+
+If stories break with the reason [`crashed`](/docs/broken-stories#reasons-and-fixes), give the virtual machine more memory in the runtime's settings, or set fewer workers.
+
+## Windows
+
+Docker Desktop works when it runs Linux containers, and it renders like a Linux runner. It's checked by hand before any release that changes the container or how visual-check reaches Docker. Windows 10 and 11 desktops haven't been tested. If it runs Windows containers, the run stops and tells you to switch it to Linux containers.
+
+You can also install Node and Docker Engine inside a WSL distro, and run visual-check there. visual-check's CI tests this setup. Running visual-check from Node on Windows against Docker Engine inside WSL isn't supported, so run it from inside WSL too.
+
+Docker Desktop is free for small businesses with fewer than 250 employees and less than $10 million in annual revenue. Larger organisations need a paid subscription, as [Docker's licence page](https://docs.docker.com/subscription/desktop-license/) explains. Docker Engine keeps its open-source licence, so Docker Engine inside WSL is the free route.
+
+Windows on Arm isn't supported.
+
+## Linux
+
+visual-check's CI tests Docker Engine on Linux.
+
+## Setups that aren't tested
+
+These should work like the tested setups, but nobody has run them yet:
+
+- Docker Desktop for Linux;
+- rootless Docker;
+- Podman;
+- Docker Desktop on Windows 10 and 11 desktops.
+
+## Install dependencies where visual-check runs
+
+visual-check compares images with sharp. sharp's prebuilt build comes from optional packages such as `@img/sharp-linux-x64`, and your package manager picks them for the operating system and CPU that run the install. They must match the machine that runs visual-check. Where the browser runs doesn't matter here.
+
+Two setups break this:
+
+- a `node_modules` installed on macOS and mounted into a Linux container, such as a devcontainer;
+- an install with `npm ci --omit=optional`.
+
+Snapshots that match their baselines byte for byte never load sharp, so the problem only shows at the first snapshot that differs. The run then stops with exit code 2:
+
+```text
+visual-check couldn't load sharp, which it compares images with: <reason>. Reinstall your dependencies on this machine so sharp's build for linux-x64 is installed, then run visual-check again.
+```
+
+To fix it, install your dependencies on the machine or inside the container that runs visual-check, without leaving out optional packages.

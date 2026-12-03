@@ -11,6 +11,11 @@
     "wait-hook",
     "remote-content",
     "flaky-snapshots",
-    "broken-stories"
+    "broken-stories",
+    "baselines",
+    "browser",
+    "platforms-and-docker",
+    "ci",
+    "security"
   ]
 }

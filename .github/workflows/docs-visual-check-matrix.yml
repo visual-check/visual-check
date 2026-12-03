@@ -1,0 +1,58 @@
+# A copy of a full workflow on the CI docs page (apps/docs/content/docs/ci.mdx), run against apps/docs/examples/ci.
+# Lines that end in "# docs: not shown" and the name are the only differences, and
+# packages/repo-checks/src/docs-workflows/ checks that. Change the page and this copy together.
+name: Docs example, shards by hand
+
+on:
+  pull_request:
+    paths: [".github/workflows/docs-*.yml", "apps/docs/examples/ci/**", "apps/docs/content/docs/ci.mdx"] # docs: not shown
+  push:
+    branches: [main]
+    paths: [".github/workflows/docs-*.yml", "apps/docs/examples/ci/**", "apps/docs/content/docs/ci.mdx"] # docs: not shown
+
+permissions:
+  contents: read
+
+jobs:
+  consistency:
+    runs-on: ubuntu-24.04
+    defaults: # docs: not shown
+      run: # docs: not shown
+        working-directory: apps/docs/examples/ci # docs: not shown
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx storybook build
+      - run: npx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &
+      - run: npx wait-on tcp:127.0.0.1:6006
+      - uses: visual-check/action@v1
+        with:
+          consistency: true
+          working-directory: apps/docs/examples/ci # docs: not shown
+
+  shard:
+    needs: consistency
+    runs-on: ubuntu-24.04
+    defaults: # docs: not shown
+      run: # docs: not shown
+        working-directory: apps/docs/examples/ci # docs: not shown
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx storybook build
+      - run: npx http-server storybook-static -p 6006 -a 127.0.0.1 --silent &
+      - run: npx wait-on tcp:127.0.0.1:6006
+      - uses: visual-check/action@v1
+        with:
+          shard: ${{ matrix.shard }}/${{ strategy.job-total }}
+          working-directory: apps/docs/examples/ci # docs: not shown

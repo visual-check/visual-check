@@ -54,8 +54,8 @@ These keys set where the browser runs and what it emulates. `preview`, a stories
 
 | Key | Default | What it does |
 |---|---|---|
-| `platform` | `'linux/amd64'` | Where the browser runs. `'linux/amd64'` and `'linux/arm64'` run it in a Linux container. `'host'` runs it directly on the machine that runs visual-check{/* link: the Platforms and Docker page (#105) */}. |
-| `image` | The image that matches `@visual-check/chromium` | The Docker image the browser runs in: `ghcr.io/visual-check/chromium` at the `@visual-check/chromium` version, pinned by digest. A custom image must be built `FROM` the default one{/* link: the Browser page (#105) */}. |
+| `platform` | `'linux/amd64'` | Where the browser runs. `'linux/amd64'` and `'linux/arm64'` run it in a Linux container. `'host'` runs it directly on the [machine that runs visual-check](/docs/platforms-and-docker). |
+| `image` | The image that matches `@visual-check/chromium` | The Docker image the browser runs in: `ghcr.io/visual-check/chromium` at the `@visual-check/chromium` version, pinned by digest. A custom image must be built [`FROM` the default one](/docs/browser#a-custom-image). |
 | `viewport` | 1280 × 720, scale 1, no touch | The default capture's viewport. In code: `{ width: 1280, height: 720, deviceScaleFactor: 1, touch: false }`. |
 | `timezone` | `'UTC'` | The time zone the browser uses, an IANA name. |
 | `locale` | `'en-US'` | The locale the browser uses, a BCP 47 tag. |
@@ -169,7 +169,7 @@ export default defineConfig({
 
 You can leave one side out. `workers` and `readyTimeout` then take their default on that side. A `url` has no default, so a run on the missing side stops and says which URL to set.
 
-`workers` is `'auto'` on both sides by default, so a CI run sizes its pool from the machine it runs on, as [Speed](#speed) explains. On GitHub's standard runner for a private repository, which has 2 CPUs and 7 GB of memory, that gives 2 workers. On the runner for a public repository, with 4 CPUs and 16 GB, it gives 4.
+`workers` is `'auto'` on both sides by default, so a CI run sizes its pool from the machine it runs on, as [Speed](#speed) explains. On GitHub's standard runner for a private repository, which has 2 CPUs and 7 GB of memory, that gives 2 workers. On the runner for a public repository, with 4 CPUs and 16 GB, it gives 4. To check a large Storybook faster on these runners, [split it across shards](/docs/ci#split-the-stories-across-shards).
 
 `'auto'` is a safe starting point. On a larger CI machine, time the check with a few values of `--workers`, such as `npm run visual:check -- --workers 6`, and write the fastest on the `ci` side. More workers than the machine has CPUs makes a run slower.
 
@@ -195,7 +195,7 @@ visual-check never sends a login to Storybook. A URL that holds a user name or p
 
 A Storybook that asks for a login stops the run in the same way. That happens when its `index.json` answers with 401, or redirects to a page that isn't a Storybook index, such as a sign-in page.
 
-To check a Storybook that sits behind a login, serve it where visual-check runs, either with `storybook dev` or by serving its static build in the same CI job{/* link: /docs/ci (#105) */}. Then point the URL at that server.
+To check a Storybook that sits behind a login, serve it where visual-check runs, either with `storybook dev` or by serving its static build [in the same CI job](/docs/ci#a-storybook-behind-a-login). Then point the URL at that server.
 
 ## Imports and tsconfig `paths`
 

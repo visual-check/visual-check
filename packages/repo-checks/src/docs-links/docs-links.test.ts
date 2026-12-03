@@ -92,13 +92,6 @@ describe('findMissingDocsPages', () => {
     expect(findMissingDocsPages(files, pages('remote-content'))).toEqual([])
   })
 
-  it('passes ci while its page is not written, and asks to remove its entry once it is', () => {
-    const files = [file('packages/cli/src/a.ts', "docsUrlOf('ci')")]
-
-    expect(findMissingDocsPages(files, pages())).toEqual([])
-    expect(findMissingDocsPages(files, pages('ci'))).toEqual([expect.stringContaining('ci')])
-  })
-
   it('reports a call whose argument is not a string literal', () => {
     expect(findMissingDocsPages([file('packages/cli/src/a.ts', 'docsUrlOf(page)')], pages())).toEqual([
       expect.stringMatching(/^packages\/cli\/src\/a\.ts:1: .*literal/),

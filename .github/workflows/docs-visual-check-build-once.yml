@@ -1,0 +1,45 @@
+# A copy of a full workflow on the CI docs page (apps/docs/content/docs/ci.mdx), run against apps/docs/examples/ci.
+# Lines that end in "# docs: not shown" and the name are the only differences, and
+# packages/repo-checks/src/docs-workflows/ checks that. Change the page and this copy together.
+name: Docs example, build once
+
+on:
+  pull_request:
+    paths: [".github/workflows/docs-*.yml", "apps/docs/examples/ci/**", "apps/docs/content/docs/ci.mdx"] # docs: not shown
+  push:
+    branches: [main]
+    paths: [".github/workflows/docs-*.yml", "apps/docs/examples/ci/**", "apps/docs/content/docs/ci.mdx"] # docs: not shown
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    defaults: # docs: not shown
+      run: # docs: not shown
+        working-directory: apps/docs/examples/ci # docs: not shown
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx storybook build --output-dir "$RUNNER_TEMP/storybook-static"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: storybook-static
+          path: ${{ runner.temp }}/storybook-static
+
+  visual-check:
+    needs: build
+    uses: visual-check/action/.github/workflows/test.yml@v1
+    with:
+      working-directory: apps/docs/examples/ci # docs: not shown
+      node-version-file: apps/docs/examples/ci/.nvmrc # docs: not shown
+      shards: 3
+      artifact: storybook-static
+      setup: |
+        npm ci
+        npx http-server "$RUNNER_TEMP/storybook-static" -p 6006 -a 127.0.0.1 --silent &
+        npx wait-on tcp:127.0.0.1:6006

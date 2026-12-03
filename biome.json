@@ -73,6 +73,8 @@
         "apps/docs/src/docs-source/source/source.ts",
         "apps/docs/visual-check.config.ts",
         "apps/docs/.storybook/visual-check.ts",
+        "apps/docs/examples/ci/visual-check.config.ts",
+        "apps/docs/examples/ci/.storybook/visual-check.ts",
         "packages/design-system/src/foundations/design-tokens.ts",
         "packages/design-system/visual-check.config.ts",
         "packages/design-system/.storybook/visual-check.ts"

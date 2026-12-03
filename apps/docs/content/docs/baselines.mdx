@@ -1,0 +1,59 @@
+---
+title: Baselines
+description: Where baselines live, who writes them and how to review them, what to do on a bot's pull request, and how long file names are shortened.
+---
+
+A baseline is the approved image of a story, in its default capture or in one of its modes. visual-check compares each new snapshot with it.
+
+## Where they live
+
+Each Storybook's baselines are PNG files in `.visual-check/baselines/`, inside the Storybook's `dir`. The [`baselines` key](/docs/config#storybooks) moves that folder. A baseline is named after its story ID, with the mode added when there is one:
+
+```text
+components-button--primary.png
+components-button--primary.dark.png
+```
+
+visual-check treats every `.png` in the folder as a baseline and ignores other files. A baseline that nothing in your stories and config would capture any more is an orphan.
+
+Commit the baselines with your code. You can store them in plain git or in Git LFS. With LFS, CI has to [fetch the LFS objects](/docs/ci#baselines-in-git-lfs) before it runs `test`.
+
+## Who writes them
+
+Only `update` writes baselines, and it runs only on your own machine. When the `CI` environment variable is set, it stops at once:
+
+```text
+visual-check update only runs locally, and the CI environment variable is set. Run it on your machine and commit the baselines, or unset CI.
+```
+
+`update` writes the baselines of the stories that fail, and every baseline that is missing. It deletes orphans. A baseline that is still within tolerance stays as it is, so to rewrite one, delete the file and run `update`. Before it writes a baseline, `update` checks that the story [renders the same way twice](/docs/flaky-snapshots#in-update).
+
+## Review them
+
+Before you run `update`, look at the visual diffs. Every `test` leaves its report folder at `.visual-check/report/`, next to your config file. Each snapshot that differs from its baseline has three images in the report's `images/<storybook>/` folder: the `.baseline.png`, the `.snapshot.png` and the `.diff.png`, which marks the pixels that changed. In CI, they're in the [report artifact](/docs/ci#when-a-check-fails).
+
+A failed check's step summary tells you how to update them:
+
+```text
+If the changes are intended, update the baselines on your machine: with Storybook running and Docker up, run the `visual:update` script, then commit the baselines it writes and deletes.
+```
+
+In the pull request, reviewers see the changed PNG files. GitHub can show an image change [side by side, as a swipe or as an onion skin](https://docs.github.com/en/repositories/working-with-files/using-files/working-with-non-code-files#rendering-and-diffing-images).
+
+## Pull requests from bots and forks
+
+Nobody runs `update` on a pull request from a bot or a fork, so one that needs new baselines stays red until a developer checks it out, runs `update` and pushes the baselines. The most common case is a [browser bump](/docs/browser#take-a-browser-bump).
+
+Once you push to a bot's pull request, the bot leaves the branch alone. [Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/managing-pull-requests-for-dependency-updates) stops rebasing it, and [Renovate](https://docs.renovatebot.com/updating-rebasing/#no-rebasing-if-you-have-made-edits) stops updating it. To hand the branch back, comment [`@dependabot recreate`](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-pull-request-comment-commands) on Dependabot's pull request. On Renovate's, [tick the rebase checkbox (or add the `rebase` label)](https://docs.renovatebot.com/updating-rebasing/#manual-rebasing). Either way, the bot rebuilds the branch without your baseline commits, so run `update` again afterwards.
+
+## Long and clashing file names
+
+When a story ID and mode make a file name too long, visual-check shortens it and adds a hash, so the name stays unique.
+
+macOS and Windows treat some different names as the same file, such as names that differ only in letter case, or `straße` and `strasse`. When two snapshots' baselines would share a file this way, the run stops before it captures anything. The check is the same on every operating system, so a clash fails on Linux too. The message names both snapshots and ends:
+
+```text
+Rename one of the stories or modes, then run visual-check again.
+```
+
+On Windows, git checks out paths longer than 260 characters only with `core.longpaths` set. When `update` writes a baseline with a longer path, it warns and asks you to run `git config core.longpaths true`.

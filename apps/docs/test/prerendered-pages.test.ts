@@ -195,6 +195,61 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/baselines',
+    file: 'docs/baselines.html',
+    title: `Baselines · ${siteName}`,
+    description:
+      "Where baselines live, who writes them and how to review them, what to do on a bot's pull request, and how long file names are shortened.",
+    canonical: `${siteUrl}/docs/baselines`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/browser',
+    file: 'docs/browser.html',
+    title: `Browser · ${siteName}`,
+    description:
+      'Which Chromium build visual-check renders with, how to take a browser bump, how to build a custom image, and how to run the browser without Docker.',
+    canonical: `${siteUrl}/docs/browser`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/platforms-and-docker',
+    file: 'docs/platforms-and-docker.html',
+    title: `Platforms and Docker · ${siteName}`,
+    description:
+      'Where visual-check runs its browser, how to get the same pixels on every machine, and which Docker runtimes work on macOS, Windows and Linux.',
+    canonical: `${siteUrl}/docs/platforms-and-docker`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/ci',
+    file: 'docs/ci.html',
+    title: `CI · ${siteName}`,
+    description:
+      'How to run visual-check in GitHub Actions, serve Storybook for it, split the stories across shards and get from a failed check to its report.',
+    canonical: `${siteUrl}/docs/ci`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/security',
+    file: 'docs/security.html',
+    title: `Security · ${siteName}`,
+    description:
+      'What visual-check trusts, where its browser runs, and what keeps a page inside the browser in each case.',
+    canonical: `${siteUrl}/docs/security`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,
