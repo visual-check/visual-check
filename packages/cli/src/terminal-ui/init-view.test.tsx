@@ -630,7 +630,7 @@ describe('startInitView', () => {
         '  │ Packages: +3\n  │ +++\n  │ Progress: resolved 3, reused 3, downloaded 0\n' +
         '○ Install the browser package\n' +
         '○ Add the Storybook addon to web-app\n' +
-        '○ Check for unlisted dependencies',
+        '○ Check the imports',
     )
 
     await act(async () => {
@@ -645,7 +645,7 @@ describe('startInitView', () => {
       `✓ ${installTitle} 5.0s\n` +
       '✓ Install the browser package 0.0s\n' +
       '✓ Add the Storybook addon to web-app 0.0s\n' +
-      '✓ Check for unlisted dependencies 0.0s'
+      '✓ Check the imports 0.0s'
 
     expect(frame()).toBe(`${header}${answers}${steps}`)
 

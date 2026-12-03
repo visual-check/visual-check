@@ -201,7 +201,7 @@ describe('runCli writing the GitHub step summary', () => {
       probeDocker: hostOptions.probeDocker,
       listFiles: async () => [],
       runCommand: async () => 0,
-      findUnlistedDependencies: async () => [],
+      findUnfollowedImports: async () => [],
       interactive: false,
     })
 

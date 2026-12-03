@@ -617,7 +617,7 @@ type InitOnlyOption =
   | 'nodeVersion'
   | 'listFiles'
   | 'runCommand'
-  | 'findUnlistedDependencies'
+  | 'findUnfollowedImports'
   | 'findIgnoredPaths'
 
 /**

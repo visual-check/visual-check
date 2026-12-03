@@ -47,11 +47,7 @@ import {
 } from './setup-files.js'
 import { runStep, type SetupProgress } from './setup-progress.js'
 import { skillSetupOf } from './skill-setup.js'
-import {
-  type FindUnlistedDependencies,
-  fallowFailureWarningOf,
-  unlistedDependenciesWarningOf,
-} from './unlisted-dependencies.js'
+import { type FindUnfollowedImports, fallowFailureWarningOf, unfollowedImportsWarningOf } from './unfollowed-imports.js'
 import { packageManagerListOf } from './workspace.js'
 
 /**
@@ -112,9 +108,9 @@ export interface InitTools {
    */
   runCommand: RunCommand
   /**
-   * Asks Fallow for the packages the project imports and doesn't list.
+   * Asks Fallow for the imports the affected-stories graph can't follow.
    */
-  findUnlistedDependencies: FindUnlistedDependencies
+  findUnfollowedImports: FindUnfollowedImports
   /**
    * Asks git which of the agent skill's paths it ignores.
    */
@@ -221,17 +217,17 @@ const configFileName = 'visual-check.config.ts'
 const writeFilesTitle = 'Write the files and scripts'
 
 /**
- * The title of the step that asks Fallow for unlisted dependencies.
+ * The title of the step that asks Fallow for imports the graph can't follow.
  */
-const checkUnlistedTitle = 'Check for unlisted dependencies'
+const checkImportsTitle = 'Check the imports'
 
 /**
  * Sets up visual-check in the workspace around `cwd`. It detects the project and runs the checks that stop it, before
  * it writes or runs anything. A stop gives detection's notes, then the problems. Then it notes what detection found,
  * the Storybook versions, Docker and a config that's already there, asks its questions, writes the files that are
  * missing and the scripts, installs the agent skill when the person says yes, writing over an earlier one, and warns
- * when git ignores its folder or its link, adds the dependencies and the addon, and asks Fallow for unlisted
- * dependencies. It never edits the project's own `.gitignore`. A check that fails, a question the person gives up on,
+ * when git ignores its folder or its link, adds the dependencies and the addon, and asks Fallow for imports
+ * the graph can't follow. It never edits the project's own `.gitignore`. A check that fails, a question the person gives up on,
  * or a failed install, exits 2.
  *
  * @throws Any error besides the ones it words, such as a `package.json` it can't write.
@@ -398,7 +394,7 @@ function installPlanOf(cwd: string, project: DetectedProject, setup: Setup, tool
 
 /**
  * Writes the files and the scripts, warns when git ignores the agent skill it installed, adds the dependencies and the
- * addon, and checks for unlisted dependencies. Under Rush it adds nothing and prints the install steps instead.
+ * addon, and checks the imports. Under Rush it adds nothing and prints the install steps instead.
  * Standard output names the scripts it replaced, then gives the install steps under Rush, then the closing message. A
  * failed install exits 2 with no closing message. The result carries a summary for the terminal UI: the scripts
  * replaced, the install steps under Rush, and the next steps unless the install failed.
@@ -420,7 +416,7 @@ async function applySetup(cwd: string, project: DetectedProject, setup: Setup, t
     writeFilesTitle,
     ...installSteps.map(({ title }) => title),
     ...addonSteps.map(({ name }) => addonTitleOf(name)),
-    checkUnlistedTitle,
+    checkImportsTitle,
   ])
 
   const replacedScripts = await runStep(
@@ -449,8 +445,8 @@ async function applySetup(cwd: string, project: DetectedProject, setup: Setup, t
 
   const fallowWarnings = await runStep(
     progress,
-    { title: checkUnlistedTitle },
-    () => unlistedDependencyNotesOf(project.root, tools.findUnlistedDependencies),
+    { title: checkImportsTitle },
+    () => unfollowedImportNotesOf(project.root, tools.findUnfollowedImports),
     (warnings) => (warnings.length > 0 ? 'warned' : 'done'),
   )
 
@@ -600,12 +596,12 @@ async function ignoredSkillNotesOf(
 }
 
 /**
- * Asks Fallow for unlisted dependencies. Gives the warning when it finds any, the warning that it couldn't check when
+ * Asks Fallow for imports the graph can't follow. Gives the warning when it finds any, the warning that it couldn't check when
  * it throws, else nothing.
  */
-async function unlistedDependencyNotesOf(root: string, find: FindUnlistedDependencies): Promise<string[]> {
+async function unfollowedImportNotesOf(root: string, find: FindUnfollowedImports): Promise<string[]> {
   try {
-    const warning = unlistedDependenciesWarningOf(await find(root))
+    const warning = unfollowedImportsWarningOf(await find(root))
 
     return warning === undefined ? [] : [warning]
   } catch (error) {
