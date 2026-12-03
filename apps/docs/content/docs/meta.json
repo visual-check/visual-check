@@ -17,6 +17,7 @@
     "platforms-and-docker",
     "ci",
     "security",
-    "storybook-addon"
+    "storybook-addon",
+    "supported-storybooks"
   ]
 }

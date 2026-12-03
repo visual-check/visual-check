@@ -261,6 +261,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/supported-storybooks',
+    file: 'docs/supported-storybooks.html',
+    title: `Supported Storybooks · ${siteName}`,
+    description:
+      "Which Storybook versions visual-check supports and when one is dropped, what the test-path warning means, and why .test() entries aren't captured.",
+    canonical: `${siteUrl}/docs/supported-storybooks`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,
