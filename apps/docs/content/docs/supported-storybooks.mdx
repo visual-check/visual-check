@@ -7,9 +7,9 @@ visual-check supports Storybook %storybookVersions%. The [Storybook addon](/docs
 
 ## When a version is dropped
 
-A Storybook major version stays supported while Storybook still ships fixes for it. After that, visual-check drops it only in one of its own major releases. So Storybook 9 stays supported until Storybook 12 is stable.
+A Storybook major version stays supported while Storybook still ships fixes for it. Storybook fixes its latest major, and ships security fixes for the two majors before it. So Storybook 9 gets fixes until Storybook 12 is stable, and visual-check supports it at least that long. After that, visual-check drops it only in one of its own major releases.
 
-9.1 is the oldest version visual-check will ever support. Storybook 7, 8 and 9.0 will never be supported.
+visual-check will never support a Storybook older than 9.1.
 
 ## The version check
 
@@ -27,9 +27,7 @@ A prerelease counts as the version it leads to, so `10.1.0-beta.0` counts as 10.
 
 ## The test-path warning
 
-visual-check ends its browser's user agent in `StorybookTestRunner`. Storybook 9.1 and later then skip a fixed 100 ms wait before each story counts as rendered, so captures are faster.
-
-This relies on Storybook's internals. If a Storybook stops honouring the user agent, snapshots stay correct, and each capture takes at least 100 ms longer. At the end of a run, visual-check warns once for each Storybook where that seems to happen:
+visual-check tells Storybook it's a test runner, so Storybook 9.1 and later take a faster path that skips a 100 ms wait before each capture. If a Storybook stops doing that, snapshots stay correct but each capture takes at least 100 ms longer. visual-check then warns once for each such Storybook at the end of the run:
 
 ```text
 Warning: Storybook web (storybook 10.6.7) seems to ignore visual-check's StorybookTestRunner user agent: its "completing" render step took a median of 104 ms, so each capture takes at least 100 ms longer. Snapshots stay correct.
@@ -39,9 +37,9 @@ The warning never fails a run, and you don't need to change anything. If you see
 
 ## `.test()` entries aren't captured
 
-In CSF Next, a story's `.test()` adds a test to Storybook's index. visual-check never captures, selects or counts these tests.
+In CSF Next, a story's `.test()` adds a test to Storybook's index. visual-check ignores these tests.
 
-When a test ends on a screen you want a baseline of, write that screen as a story with a `play` function. visual-check captures a story after its `play` function has finished ([Animations](/docs/animations)). A test such as `Default.test('submits the form', …)` isn't captured. Move its steps into a story's `play` function instead:
+To get a baseline of the screen a test ends on, move the test's steps into a story's `play` function. visual-check captures a story after its `play` function has finished ([Animations](/docs/animations)). For example, instead of `Default.test('submits the form', …)`, write:
 
 ```tsx title="src/signup-form.stories.tsx"
 import preview from '../.storybook/preview'

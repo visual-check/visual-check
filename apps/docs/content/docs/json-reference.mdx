@@ -41,24 +41,24 @@ To find a visual diff, join the config file's folder, `reportDir` and `images.di
 | `shard.index` | The shard's number, counted from 1. |
 | `shard.total` | How many shards there are. |
 | `selection` | How the run picked its stories. |
-| `selection.by` | What picked them: `affected` for affected stories, `all` for every story, or `filter` for a filter. |
-| `selection.base` | The SHA of the commit the changes were measured from, the merge base of `HEAD` and the base branch. `null` when affected stories didn't pick the stories, or Git couldn't tell. |
-| `selection.changedFiles` | How many files changed since the base. `null` when affected stories didn't pick the stories, or Git couldn't tell. |
+| `selection.by` | `affected` when only the stories your changes affect were checked, `all` for every story, or `filter` when `--filter` chose them. |
+| `selection.base` | The SHA of the commit the changes were measured from, the merge base of `HEAD` and the base branch. `null` when `selection.by` isn't `affected`, or Git couldn't tell. |
+| `selection.changedFiles` | How many files changed since the base. `null` when `selection.by` isn't `affected`, or Git couldn't tell. |
 | `selection.fallback` | Why the affected stories couldn't be worked out, so every story was selected. `null` otherwise. |
 | `reportDir` | The report folder, or `null` when the report folder isn't written. |
-| `storybooks` | The Storybooks of the run. |
+| `storybooks` | The Storybooks of the run. A local run of affected stories lists only the Storybooks it needed. |
 | `storybooks[].name` | The Storybook's name. |
 | `storybooks[].url` | The Storybook's URL. |
 | `counts` | How many snapshots ended each way. |
-| `counts.passed` | In `test` only: the snapshots that passed, flaky ones included. |
-| `counts.flaky` | In `test`, the snapshots that passed on a retry. In `update`, the snapshots whose loads disagreed, as [In update](/docs/flaky-snapshots#in-update) explains. |
-| `counts.differs` | In `test` only: the snapshots that differ from their baselines. |
-| `counts.broken` | The broken stories. |
-| `counts.missing` | In `test` only: the snapshots with no baseline. |
-| `counts.orphan` | In `test` only: the baselines no story makes. |
-| `counts.written` | In `update` only: the baselines written. |
-| `counts.deleted` | In `update` only: the baselines deleted. |
-| `counts.kept` | In `update` only: the baselines kept as they were. |
+| `counts.passed` | How many snapshots passed, flaky ones included. Only `test` sets it. |
+| `counts.flaky` | In `test`, how many snapshots passed on a retry. In `update`, how many snapshots had loads that disagreed, as [In update](/docs/flaky-snapshots#in-update) explains. |
+| `counts.differs` | How many snapshots differ from their baselines. Only `test` sets it. |
+| `counts.broken` | How many snapshots ended as broken stories. |
+| `counts.missing` | How many snapshots have no baseline. Only `test` sets it. |
+| `counts.orphan` | How many baselines no story makes. Only `test` sets it. |
+| `counts.written` | How many baselines were written. Only `update` sets it. |
+| `counts.deleted` | How many baselines were deleted. Only `update` sets it. |
+| `counts.kept` | How many baselines were kept as they were. Only `update` sets it. |
 | `snapshots` | The entries, one for each snapshot the report lists. |
 | `warnings` | The warnings of an `update` run. Always empty in `test`. |
 | `error` | Why the run exited with code 2, or `null`. |
@@ -71,27 +71,27 @@ To find a visual diff, join the config file's folder, `reportDir` and `images.di
 | `snapshots[].id` | The snapshot's key, unique within its Storybook. For an orphan or a deleted baseline, it's the baseline file's name without its extension. |
 | `snapshots[].kind` | What the entry checks. It's always `story` for now. |
 | `snapshots[].story` | The story's ID, or `null` for an orphan or a deleted baseline. |
-| `snapshots[].importPath` | The story's stories file, or `null` for an orphan or a deleted baseline. |
-| `snapshots[].mode` | The mode, or `null` for the default capture. |
+| `snapshots[].importPath` | The path of the file that defines the story, or `null` for an orphan or a deleted baseline. |
+| `snapshots[].mode` | The mode the snapshot was captured in, or `null` for the default capture. |
 | `snapshots[].message` | One line that explains the result to a person. |
 | `snapshots[].flaky` | `true` when it passed on a retry or, in `update`, when its loads disagreed. |
 | `snapshots[].attempts` | How many captures it took. |
 | `snapshots[].status` | How the snapshot ended. [Values](#snapshotsstatus) lists them. |
 | `snapshots[].reason` | Why it ended that way, or `null`. [Values](#snapshotsreason) lists them. |
 | `snapshots[].baseline` | The baseline's path. |
-| `snapshots[].realRequests` | In `test` only: the hosts the snapshot's pages sent real network requests to, from every load of it in the run, each once. Hosts that [`silenceHosts`](/docs/config#page-errors-and-real-network-requests) matches are left out. Empty when its `realRequests` is `'off'`, the default. |
+| `snapshots[].realRequests` | The hosts the snapshot's pages sent real network requests to, listed once each, across every load in the run. Only `test` sets it. Hosts that [`silenceHosts`](/docs/config#page-errors-and-real-network-requests) matches are left out. Empty for an orphan, and when the snapshot's `realRequests` is `'off'`, the default. |
 | `snapshots[].realRequests[].host` | The host, such as `api.example.com`, with its port when it isn't the scheme's default. |
-| `snapshots[].realRequests[].severity` | `fail` when the request fails `test`, or `warn` when it's only listed, by the snapshot's `realRequests` option. |
-| `snapshots[].realRequestHosts` | In `update` only: the hosts the page really requested. |
-| `snapshots[].remoteContentHosts` | In `update` only: the hosts of remote content that differed between loads. |
+| `snapshots[].realRequests[].severity` | `fail` or `warn`, as the snapshot's `realRequests` option sets it. A `fail` request fails `test`, and a `warn` request is only listed. |
+| `snapshots[].realRequestHosts` | The hosts the page sent real network requests to. Only `update` sets it. |
+| `snapshots[].remoteContentHosts` | The hosts of remote content that differed between loads. Only `update` sets it. |
 
 ### Pixels and size
 
 | Field | What it holds |
 |---|---|
 | `snapshots[].pixels` | How many pixels the first capture differs by and how many are allowed. Set for a snapshot that differs, one that passed on a retry, and a baseline `update` wrote because it differed. `null` otherwise. |
-| `snapshots[].pixels.differ` | The pixels that differ. |
-| `snapshots[].pixels.allowed` | The pixels allowed to differ, in device pixels. |
+| `snapshots[].pixels.differ` | How many pixels differ. |
+| `snapshots[].pixels.allowed` | How many pixels may differ, in device pixels. |
 | `snapshots[].pixels.budget` | The [pixel budget](/docs/tolerance) as written: a count, or a percentage string such as `"0.1%"`. |
 | `snapshots[].pixels.scale` | The device scale factor of the capture. |
 | `snapshots[].size` | The two sizes when the snapshot and its baseline differ in size, or `null`. |
@@ -105,25 +105,25 @@ To find a visual diff, join the config file's folder, `reportDir` and `images.di
 | Field | What it holds |
 |---|---|
 | `snapshots[].details` | A broken story's details, or `null` for any other entry. |
-| `snapshots[].details.url` | With `navigated-away`: the URL the story went to. |
-| `snapshots[].details.play` | With `play-threw`: what the `play` function threw. |
+| `snapshots[].details.url` | For `navigated-away`, the URL the story went to. |
+| `snapshots[].details.play` | For `play-threw`, what the `play` function threw. |
 | `snapshots[].details.play.message` | The message `play` threw with. |
 | `snapshots[].details.play.stack` | The first 5 lines of its stack. |
-| `snapshots[].details.timeoutMs` | With `timeout` and `fonts-not-loaded`, and with `load-failed` when the file didn't load in time: the timeout that passed, in milliseconds. |
+| `snapshots[].details.timeoutMs` | For `timeout` and `fonts-not-loaded`, and for `load-failed` when the file didn't load in time, the timeout that ran out, in milliseconds. |
 | `snapshots[].details.timeoutSetIn` | Where that timeout was set: `config` for the config's `readyTimeout`, or `story` for the story's own. |
-| `snapshots[].details.size` | With `too-tall`: the page's size, as `[width, height]` in device pixels. |
-| `snapshots[].details.pendingFonts` | With `fonts-not-loaded`: the font faces still loading. |
-| `snapshots[].details.grid` | With `grid-too-wide`: the grid's width and the viewport's. |
+| `snapshots[].details.size` | For `too-tall`, the page's size, as `[width, height]` in device pixels. |
+| `snapshots[].details.pendingFonts` | For `fonts-not-loaded`, the font faces still loading. |
+| `snapshots[].details.grid` | For `grid-too-wide`, the grid's width and the viewport's. |
 | `snapshots[].details.grid.width` | The grid's width, in CSS pixels. |
 | `snapshots[].details.grid.viewportWidth` | The viewport's width, in CSS pixels. |
-| `snapshots[].details.overflow` | With `overflows`: what the capture would cut. |
-| `snapshots[].details.overflow.area` | What the capture takes: `full-page` for the full page, or `element` for the element's box. |
+| `snapshots[].details.overflow` | For `overflows`, what the capture would cut. |
+| `snapshots[].details.overflow.area` | `full-page` when the capture takes the full page, or `element` when it takes the element's box. |
 | `snapshots[].details.overflow.top` | How far the element reaches past the page's top edge, in CSS pixels. 0 for the full page. |
 | `snapshots[].details.overflow.right` | How far content reaches past the capture's right edge, in CSS pixels. |
 | `snapshots[].details.overflow.bottom` | How far the element's content reaches past its bottom edge, in CSS pixels. 0 for the full page. |
 | `snapshots[].details.overflow.left` | How far the element reaches past the page's left edge, in CSS pixels. 0 for the full page. |
 | `snapshots[].details.overflow.viewportWidth` | The viewport's width, in CSS pixels. |
-| `snapshots[].details.loadError` | With `load-failed`: the error the stories file failed to load with. |
+| `snapshots[].details.loadError` | For `load-failed`, the error the stories file failed to load with. |
 
 ### Hints, console messages and page errors
 
@@ -131,19 +131,19 @@ To find a visual diff, join the config file's folder, `reportDir` and `images.di
 |---|---|
 | `snapshots[].hints` | The hints on a failure. |
 | `snapshots[].hints[].kind` | What the hint is about. [Values](#snapshotshintskind) lists them. |
-| `snapshots[].hints[].hosts` | With `remote-content`: the hosts the remote content came from. |
+| `snapshots[].hints[].hosts` | For `remote-content`, the hosts the remote content came from. |
 | `snapshots[].hints[].message` | The hint, written for people. |
-| `snapshots[].hints[].files` | With `failed-loads`: the first 10 of Storybook's own files that failed to load, in order. |
+| `snapshots[].hints[].files` | For `failed-loads`, the first 10 of Storybook's own files that failed to load, in order. |
 | `snapshots[].hints[].files[].url` | The file's full URL. |
 | `snapshots[].hints[].files[].error` | The browser's network error, such as `net::ERR_EMPTY_RESPONSE`. |
 | `snapshots[].console` | The console messages of the capture whose images the entry lists. |
 | `snapshots[].console[].level` | The message's level: `debug`, `info`, `log`, `warn` or `error`. |
 | `snapshots[].console[].text` | The message's text, cut to 500 characters. |
-| `snapshots[].pageErrors` | The page errors that no expected page error matches, from every load of the snapshot in the run, each once. They never change its status. Empty for an orphan, a deleted baseline, and a snapshot whose `pageErrors` is `'off'`. |
+| `snapshots[].pageErrors` | The page errors that no expected page error matches, listed once each, across every load in the run. They never change its status, though a `fail` one still fails `test`. Empty for an orphan, a deleted baseline, and a snapshot whose `pageErrors` is `'off'`. |
 | `snapshots[].pageErrors[].kind` | What the page error is. [Values](#snapshotspageerrorskind) lists them. |
 | `snapshots[].pageErrors[].text` | The message, cut to 500 characters, or the full URL of a file that failed to load. |
-| `snapshots[].pageErrors[].loadError` | Only on a load: its network error, such as `net::ERR_EMPTY_RESPONSE`, or its HTTP status, such as `HTTP 404`. |
-| `snapshots[].pageErrors[].severity` | `fail` when it fails `test`, or `warn` when it's only listed, by the `pageErrors` option. |
+| `snapshots[].pageErrors[].loadError` | For a `load` page error, its network error, such as `net::ERR_EMPTY_RESPONSE`, or its HTTP status, such as `HTTP 404`. |
+| `snapshots[].pageErrors[].severity` | `fail` or `warn`, as the snapshot's `pageErrors` option sets it. A `fail` page error fails `test`, and a `warn` one is only listed. |
 | `snapshots[].staleExpectedPageErrors` | The story's own expected page errors that matched none of its page errors, as written, such as `"Failed to fetch"` or `/timeout/i`. They're a warning and never fail a run. Empty for a broken snapshot, an orphan and a deleted baseline. |
 
 ### Images
@@ -201,7 +201,7 @@ A passed snapshot, a missing baseline, an orphan and a deleted baseline have `re
 | `differs` | `written` | The baseline differed from the new snapshot. |
 | `load-failed` | `broken` | The stories file failed to load, or didn't load in time. |
 | `error` | `broken` | Storybook showed its error display, the story threw, or a step of the capture failed. |
-| `play-threw` | `broken` | The story's `play` function threw. |
+| `play-threw` | `broken` | The story's `play` function threw or left unhandled errors. |
 | `timeout` | `broken` | The story wasn't ready within its `readyTimeout`. |
 | `fonts-not-loaded` | `broken` | A font was still loading when the time ran out. |
 | `wait-threw` | `broken` | The story's `wait` hook threw or rejected. |
@@ -228,7 +228,7 @@ An entry is identified by its `storybook`, `id` and `kind` together.
 | Value | What it means |
 |---|---|
 | `remote-content` | The snapshot differs only inside [remote content](/docs/remote-content). |
-| `failed-loads` | The page of a broken story couldn't load some of Storybook's own files, which points at the server. Read [Serve the static build](/docs/ci#serve-the-static-build). |
+| `failed-loads` | The page of a broken story couldn't load some of Storybook's own files, which usually means the problem is the server that serves the build. Read [Serve the static build](/docs/ci#serve-the-static-build). |
 
 ### `snapshots[].pageErrors[].kind`
 
