@@ -54,7 +54,7 @@ Three checks don't run on hosted runners. Each runs before a release that change
 
 - A scheduled job, `chromium-bump.yml`, runs on the 1st of each month. When Chrome for Testing's Stable build is newer than the browser package's, major or point release, it opens a PR from `chromium-bump/<Chromium version>` with the new version and the new checksums. When it isn't, or that branch exists, it does nothing.
 - For a new Chromium major, the same PR adds that major to the CLI's browser range, so the CLI packed on that PR accepts the new package. That PR is titled `feat(cli): …`, so the next lockstep release ships the range. A point release, or a major the range lists already, is titled `build(chromium): …` and touches only `packages/chromium/`.
-- A PR a workflow opens starts no workflow, so the job starts the PR's checks itself: CI, the Browser package workflow and the checksums.
+- The job opens the PR as the bump GitHub App, so CI, the Browser package workflow and the checksums run on it as on any PR.
 - On that PR the Browser package workflow builds the image for amd64 and arm64 on native runners, pushes both by digest with gzip layers and no tag, and runs the test apps on the amd64 image as pushed, with the packages packed from the same commit.
 - A maintainer reviews the launch arguments and the pixel changes, then merges.
 - This repository's test Storybooks' baselines move with the bump, rewritten by hand in its PR.
@@ -63,7 +63,7 @@ Three checks don't run on hosted runners. Each runs before a release that change
 
 Running it:
 
-- "Allow GitHub Actions to create and approve pull requests" stays on, or the bump job can't open its PR.
+- The bump job opens its PR as a GitHub App installed on this repository only, with Contents and Pull requests read and write. Its client ID and private key are the secrets `BUMP_APP_CLIENT_ID` and `BUMP_APP_PRIVATE_KEY` of the `bump` environment, which only main can use. A PR opened with the workflow's own token would start no workflow.
 - The release records the digest on main with the workflow's own token, so main lets GitHub Actions push. A ruleset added to main needs a bypass for it.
 - When main changes `packages/chromium` while a bump PR is open, update the PR's branch before merging, so its Browser package run tests the tree main gets. Otherwise the release finds no candidate: run the Browser package workflow by hand on main, then the release again.
 - When main records the version's digest already, the release skips the candidate and only checks the tag against that digest. So a release that stopped part-way runs again by hand on main: it publishes to npm when npm doesn't have the version, and creates the GitHub release when it's missing.

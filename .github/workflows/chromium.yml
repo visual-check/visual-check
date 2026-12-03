@@ -6,7 +6,6 @@ name: Browser package
 # - candidate: otherwise. It pushes both images by digest without a tag, records them as the candidate for this
 #   package tree, and runs the test apps on the amd64 image as pushed. Merging publishes that candidate
 #   (chromium-release.yml), so nothing is built again.
-# The browser package bump workflow starts it on its branch, since a pull request a workflow opens starts no workflow.
 # A run by hand on main makes a candidate there.
 on:
   pull_request:

@@ -36,7 +36,6 @@ Nightly, and not blocking:
 A pull request that changes the release workflow, or the pack workflow it calls, runs the release workflow as a dry run ([Release process](19-release.md)).
 
 - A pull request that changes the browser package runs the Browser package workflow. A new version's images are pushed by digest, and the test apps run on the amd64 one ([Release process](19-release.md)).
-- A pull request the browser bump job opens starts no workflow, so the job starts CI, the Browser package workflow and the checksums on its branch.
 - A pull request that changes the browser package's release workflow, or the bump workflow, runs it as a dry run.
 
 ## This repo's own test Storybooks
