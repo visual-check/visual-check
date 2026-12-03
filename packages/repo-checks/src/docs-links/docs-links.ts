@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -123,12 +123,37 @@ export function findAddressMismatch(cliDocsUrlSource: string, appSiteSource: str
 }
 
 /**
- * Says whether the docs app has a page at `/docs/<page>`: `<page>.mdx` or `<page>/index.mdx` under its content folder.
+ * Turns a page's path under the docs content folder, with forward slashes, into its slug, the part after `/docs/`: drops
+ * `.mdx`, every `(group)` folder, which Fumadocs keeps out of the address, and a final `index`. `(guides)/modes.mdx` is
+ * `modes`, `(guides)/index.mdx` is `` (the docs index) and `b/index.mdx` is `b`.
+ *
+ * @public
+ */
+export function docsPageSlug(path: string): string {
+  const segments = path
+    .replace(/\.mdx$/, '')
+    .split('/')
+    .filter((segment) => !/^\(.*\)$/.test(segment))
+
+  if (segments.at(-1) === 'index') {
+    segments.pop()
+  }
+
+  return segments.join('/')
+}
+
+/**
+ * Says whether the docs app has a page at `/docs/<page>`: an MDX file anywhere under its content folder whose slug is
+ * `page`, such as `<page>.mdx`, `<page>/index.mdx` or either inside a `(group)` folder.
  *
  * @public
  */
 export function docsPageExists(root: URL, page: string): boolean {
-  return [`${page}.mdx`, `${page}/index.mdx`].some((path) => existsSync(new URL(`${docsPagesFolder}/${path}`, root)))
+  const folderPath = fileURLToPath(new URL(`${docsPagesFolder}/`, root))
+
+  return readdirSync(folderPath, { recursive: true, encoding: 'utf8' })
+    .map((path) => path.split(sep).join('/'))
+    .some((path) => path.endsWith('.mdx') && docsPageSlug(path) === page)
 }
 
 /**

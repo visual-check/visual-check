@@ -34,7 +34,7 @@ interface Line {
   number: number
 }
 
-const ciPage = 'apps/docs/content/docs/ci.mdx'
+const ciPage = 'apps/docs/content/docs/(guides)/ci.mdx'
 const workflowsFolder = '.github/workflows/'
 // A full workflow on the CI page: a yaml block titled with its path.
 const blockStart = /^```ya?ml\b.*\btitle="\.github\/workflows\/([^"]+)"/

@@ -56,9 +56,11 @@ Its brand book, the design system's README (https://claude.ai/artifact/9DqMk3oeC
 
 - Hovers spring: plates spring out on `ease-spring` over `duration-spring`. Presses spring back. Buttons never move.
 - Colours fade on `ease-out` over `duration-fade`: `transition-fade`. `transition-colors` would fade the focus ring too.
-- An underline that moves between links, as the header nav's does, slides on `ease-out` over `duration-slide`, with no overshoot: `transition-slide`.
+- An underline or a pill that moves between links, as the header nav's underline and the docs sidebar's tab pill do, slides on `ease-out` over `duration-slide`, with no overshoot: `transition-slide`.
+- The misprint (`ease-misprint`, `duration-misprint-*`) is the docs table of contents' motion and nobody else's.
 - Style hover and press with `hover-state:` and `active-state:`, not `hover:` and `active:`. They also match `.is-hover` and `.is-active`, the forced states.
 - Reduced motion drops it all. `design-system.css` turns transitions and animations off for every element. Put a hover's movement (a nudge, a pop) behind `motion-safe:` so it doesn't jump.
+- A transition or an animation in a CSS module or in `fumadocs.css` sits inside `@media (prefers-reduced-motion: no-preference)`: `design-system.css`'s reduced-motion rule matches every element with no specificity, so any class or id beats it.
 
 ## Accessibility
 

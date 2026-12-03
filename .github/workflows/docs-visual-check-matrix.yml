@@ -1,14 +1,14 @@
-# A copy of a full workflow on the CI docs page (apps/docs/content/docs/ci.mdx), run against apps/docs/examples/ci.
+# A copy of a full workflow on the CI docs page (apps/docs/content/docs/(guides)/ci.mdx), run against apps/docs/examples/ci.
 # Lines that end in "# docs: not shown" and the name are the only differences, and
 # packages/repo-checks/src/docs-workflows/ checks that. Change the page and this copy together.
 name: Docs example, shards by hand
 
 on:
   pull_request:
-    paths: [".github/workflows/docs-*.yml", "apps/docs/examples/ci/**", "apps/docs/content/docs/ci.mdx"] # docs: not shown
+    paths: [".github/workflows/docs-*.yml", "apps/docs/examples/ci/**", "apps/docs/content/docs/(guides)/ci.mdx"] # docs: not shown
   push:
     branches: [main]
-    paths: [".github/workflows/docs-*.yml", "apps/docs/examples/ci/**", "apps/docs/content/docs/ci.mdx"] # docs: not shown
+    paths: [".github/workflows/docs-*.yml", "apps/docs/examples/ci/**", "apps/docs/content/docs/(guides)/ci.mdx"] # docs: not shown
 
 permissions:
   contents: read

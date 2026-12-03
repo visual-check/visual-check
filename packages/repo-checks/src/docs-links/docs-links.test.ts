@@ -7,6 +7,7 @@ import { repoRoot } from '../workspace/manifests.ts'
 import {
   type CliSideFile,
   docsPageExists,
+  docsPageSlug,
   findAddressMismatch,
   findMissingDocsPages,
   findStrayDocsLinks,
@@ -105,6 +106,26 @@ describe('findMissingDocsPages', () => {
   })
 })
 
+describe('docsPageSlug', () => {
+  it('turns a flat page into its slug', () => {
+    expect(docsPageSlug('modes.mdx')).toBe('modes')
+  })
+
+  it('leaves a group folder out of the slug', () => {
+    expect(docsPageSlug('(guides)/modes.mdx')).toBe('modes')
+    expect(docsPageSlug('(a)/(b)/c.mdx')).toBe('c')
+  })
+
+  it('turns the index in a group into the docs index', () => {
+    expect(docsPageSlug('(guides)/index.mdx')).toBe('')
+  })
+
+  it('turns <page>/index.mdx into the page', () => {
+    expect(docsPageSlug('b/index.mdx')).toBe('b')
+    expect(docsPageSlug('(guides)/b/index.mdx')).toBe('b')
+  })
+})
+
 describe('docsPageExists', () => {
   const folders: string[] = []
 
@@ -114,12 +135,18 @@ describe('docsPageExists', () => {
     }
   })
 
-  it('finds a page as <page>.mdx or <page>/index.mdx', () => {
+  it('finds a page as <page>.mdx or <page>/index.mdx, in a group folder or not', () => {
     const folder = mkdtempSync(join(tmpdir(), 'docs-pages-'))
 
     folders.push(folder)
 
-    for (const path of ['apps/docs/content/docs/a.mdx', 'apps/docs/content/docs/b/index.mdx']) {
+    for (const path of [
+      'apps/docs/content/docs/a.mdx',
+      'apps/docs/content/docs/b/index.mdx',
+      'apps/docs/content/docs/(guides)/d.mdx',
+      'apps/docs/content/docs/(guides)/index.mdx',
+      'apps/docs/content/docs/(reference)/e/index.mdx',
+    ]) {
       mkdirSync(dirname(join(folder, path)), { recursive: true })
       writeFileSync(join(folder, path), 'x')
     }
@@ -128,7 +155,11 @@ describe('docsPageExists', () => {
 
     expect(docsPageExists(root, 'a')).toBe(true)
     expect(docsPageExists(root, 'b')).toBe(true)
+    expect(docsPageExists(root, 'd')).toBe(true)
+    expect(docsPageExists(root, '')).toBe(true)
+    expect(docsPageExists(root, 'e')).toBe(true)
     expect(docsPageExists(root, 'c')).toBe(false)
+    expect(docsPageExists(root, 'guides')).toBe(false)
   })
 })
 

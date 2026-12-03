@@ -305,6 +305,78 @@ const pages: PageExpectation[] = [
   },
 ]
 
+interface SidebarGroup {
+  /**
+   * The group's heading, a separator in its tab's `meta.json`, or `null` for the pages before the tab's first heading.
+   */
+  heading: string | null
+  /**
+   * The paths of the group's pages, in sidebar order.
+   */
+  pages: string[]
+}
+
+interface SidebarTab {
+  /**
+   * The tab's title, its root folder's `title`.
+   */
+  title: string
+  /**
+   * The tab's groups, in sidebar order.
+   */
+  groups: SidebarGroup[]
+}
+
+// The docs sidebar, as content/docs/(guides)/meta.json and content/docs/(reference)/meta.json list it. A new docs page
+// takes its place here as well as its row in `pages` (DESIGN.md › Docs pages).
+const sidebar: SidebarTab[] = [
+  {
+    title: 'Guides',
+    groups: [
+      { heading: null, pages: ['/docs', '/docs/getting-started'] },
+      {
+        heading: 'Write stories',
+        pages: [
+          '/docs/modes',
+          '/docs/full-page-and-element',
+          '/docs/grid-stories',
+          '/docs/animations',
+          '/docs/wait-hook',
+        ],
+      },
+      {
+        heading: 'Keep snapshots stable',
+        pages: ['/docs/remote-content', '/docs/flaky-snapshots', '/docs/broken-stories'],
+      },
+      { heading: 'Review changes', pages: ['/docs/tolerance', '/docs/baselines'] },
+      { heading: 'Run in CI', pages: ['/docs/ci', '/docs/platforms-and-docker'] },
+      { heading: 'Tools', pages: ['/docs/storybook-addon', '/docs/agent-skill'] },
+    ],
+  },
+  {
+    title: 'Reference',
+    groups: [
+      {
+        heading: null,
+        pages: [
+          '/docs/config',
+          '/docs/json-reference',
+          '/docs/supported-storybooks',
+          '/docs/browser',
+          '/docs/security',
+        ],
+      },
+    ],
+  },
+]
+
+/**
+ * A tab's pages, in sidebar order.
+ */
+function pagesOfTab(tab: SidebarTab): string[] {
+  return tab.groups.flatMap((group) => group.pages)
+}
+
 // HTML files Next writes for itself, not pages of the site.
 const nextInternals = ['_global-error.html']
 
@@ -689,6 +761,149 @@ describe('the prerendered docs pages', () => {
 
     expect(fumadocsStylesheets).toHaveLength(1)
     expect(linkHrefs(home, 'stylesheet').filter((href) => fumadocsStylesheets.includes(href))).toEqual([])
+  })
+})
+
+describe('the docs sidebar', () => {
+  const docsPages = pages.filter((page) => page.path.startsWith('/docs')).map((page) => page.path)
+
+  it('puts every docs page in exactly one tab', () => {
+    const listed = sidebar.flatMap(pagesOfTab)
+
+    expect(new Set(listed).size).toBe(listed.length)
+    expect([...listed].sort()).toEqual([...docsPages].sort())
+  })
+
+  /**
+   * The inner HTML of the page's desktop sidebar, `#nd-sidebar`.
+   */
+  function sidebarOf(html: string): string {
+    return /<aside\b[^>]*\sid="nd-sidebar"[^>]*>([\s\S]*?)<\/aside>/.exec(html)?.[1] ?? ''
+  }
+
+  /**
+   * The sidebar's group headings and page links, in document order: each separator's text, and each page-tree link's
+   * `href`. The tabs and the site links have no `data-active`, so they aren't in it.
+   */
+  function sidebarEntriesOf(html: string): string[] {
+    return [...sidebarOf(html).matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>|<a\b([^>]*)>/g)].flatMap(
+      ([, heading, linkAttributes]) => {
+        if (heading !== undefined) {
+          return [textOf(heading)]
+        }
+
+        const attributes = attributesOf(linkAttributes ?? '')
+
+        return 'data-active' in attributes ? [attributes.href ?? ''] : []
+      },
+    )
+  }
+
+  it.each([
+    { path: '/docs/modes', file: 'docs/modes.html', tab: 'Guides' },
+    { path: '/docs/config', file: 'docs/config.html', tab: 'Reference' },
+  ])("shows only its tab's groups and pages, in order, on $path", ({ file, tab: title }) => {
+    const tab = sidebar.find((entry) => entry.title === title)
+    const others = sidebar.filter((entry) => entry !== tab).flatMap(pagesOfTab)
+    const expected = (tab?.groups ?? []).flatMap((group) =>
+      group.heading === null ? group.pages : [group.heading, ...group.pages],
+    )
+    const entries = sidebarEntriesOf(readBuilt(`server/app/${file}`))
+
+    expect(entries).toEqual(expected)
+    expect(entries.filter((entry) => others.includes(entry))).toEqual([])
+  })
+
+  it.each([
+    { path: '/docs/modes', file: 'docs/modes.html', tab: 'Guides' },
+    { path: '/docs/config', file: 'docs/config.html', tab: 'Reference' },
+  ])('tops the sidebar with the tabs, $tab current, on $path', ({ file, tab: current }) => {
+    const aside = sidebarOf(readBuilt(`server/app/${file}`))
+    const bars = elements(aside, 'nav').filter((nav) => nav.attributes['aria-label'] === 'Docs sections')
+
+    expect(bars).toHaveLength(1)
+    expect(
+      elements(bars[0]?.inner ?? '', 'a').map((link) => ({
+        title: textOf(link.inner),
+        href: link.attributes.href,
+        current: link.attributes['aria-current'] ?? null,
+      })),
+    ).toEqual(
+      [
+        { title: 'Guides', href: '/docs' },
+        { title: 'Reference', href: '/docs/config' },
+      ].map((tab) => ({ ...tab, current: tab.title === current ? 'true' : null })),
+    )
+    // Fumadocs' own tab menu, a dropdown whose trigger opens a menu, is gone (`tabs={false}`). Search and the cookie
+    // settings open dialogs.
+    expect(tags(aside, 'button').filter((button) => button['aria-haspopup'] === 'menu')).toEqual([])
+  })
+
+  /**
+   * The `href` of the docs page footer's link whose label is the given one, or `null` when it has none.
+   */
+  function footerLink(html: string, label: 'Previous page' | 'Next page'): string | null {
+    const link = elements(html, 'a').find((anchor) => textOf(anchor.inner).startsWith(label))
+
+    return link?.attributes.href ?? null
+  }
+
+  describe.each(sidebar.flatMap((tab) => pagesOfTab(tab).map((path, index, tabPages) => ({ path, index, tabPages }))))(
+    'the previous and next links on $path',
+    ({ path, index, tabPages }) => {
+      it('lead to its neighbours in its tab', () => {
+        const file = pages.find((page) => page.path === path)?.file ?? ''
+        const html = readBuilt(`server/app/${file}`)
+
+        expect(footerLink(html, 'Previous page')).toBe(tabPages[index - 1] ?? null)
+        expect(footerLink(html, 'Next page')).toBe(tabPages[index + 1] ?? null)
+      })
+    },
+  )
+})
+
+describe('the table of contents', () => {
+  /**
+   * The ids of the article's headings below its h1, in order: the headings a table of contents lists.
+   */
+  function headingIdsOf(html: string): string[] {
+    const article = /<article\b[^>]*\sid="main"[^>]*>([\s\S]*?)<\/article>/.exec(html)?.[1] ?? ''
+
+    return [...article.matchAll(/<h[2-6]\b[^>]*\sid="([^"]*)"/g)].map(([, id = '']) => decodeEntities(id))
+  }
+
+  /**
+   * The first `<nav>` in the desktop table of contents' box, `#nd-toc`, or `undefined` when the page has no box.
+   */
+  function tocNavOf(html: string) {
+    const start = html.indexOf('id="nd-toc"')
+
+    return start === -1 ? undefined : elements(html.slice(start), 'nav')[0]
+  }
+
+  describe.each(pages.filter((page) => page.path.startsWith('/docs')))('on $path', ({ file }) => {
+    const html = readBuilt(`server/app/${file}`)
+    const headingIds = headingIdsOf(html)
+
+    it('lists the headings under "On this page", in order, with the two plates after the list', () => {
+      const nav = tocNavOf(html)
+
+      if (headingIds.length === 0) {
+        expect(nav).toBeUndefined()
+
+        return
+      }
+
+      const inner = nav?.inner ?? ''
+      const links = tags(inner, 'a')
+        .map((link) => link.href ?? '')
+        .filter((href) => href.startsWith('#'))
+      const afterList = inner.slice(inner.lastIndexOf('</ol>'))
+
+      expect(elements(inner, 'h2').map((heading) => textOf(heading.inner))).toEqual(['On this page'])
+      expect(links).toEqual(headingIds.map((id) => `#${id}`))
+      expect(tags(afterList, 'span').filter((span) => span['aria-hidden'] === 'true')).toHaveLength(2)
+    })
   })
 })
 

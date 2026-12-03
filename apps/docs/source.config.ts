@@ -3,7 +3,7 @@ import { defineConfig, defineDocs } from 'fumadocs-mdx/config'
 import { packageManagerTabs } from './src/docs-source/package-manager-command/package-manager-command'
 import { remarkPackageVersions } from './src/docs-source/package-versions/package-versions'
 
-// The docs pages: an MDX file per page in content/docs, ordered by content/docs/meta.json. Every page has a
+// The docs pages: an MDX file per page in content/docs, ordered by the meta.json files there. Every page has a
 // description, short enough for search results to show it whole.
 export const docs = defineDocs({
   dir: 'content/docs',

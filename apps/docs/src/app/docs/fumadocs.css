@@ -61,8 +61,8 @@
   --color-fd-primary: var(--text-cyan);
   --color-fd-primary-foreground: var(--bg-page);
   --color-fd-ring: var(--focus);
-  /* The search dialog's scrim: the ink, as in the docs prototype. */
-  --color-fd-overlay: color-mix(in srgb, var(--brand-ink) 48%, transparent);
+  /* The search dialog's scrim: the system's scrim, as the cookie dialog uses. */
+  --color-fd-overlay: var(--scrim);
   /* Callouts. */
   --color-fd-info: var(--info-fg);
   --color-fd-warning: var(--caution-fg);
@@ -96,6 +96,62 @@
 /* The current page in the sidebar sits on the selected-item tint, where its cyan text keeps its contrast. */
 :is(#nd-sidebar, #nd-sidebar-mobile) a[aria-current="page"] {
   background-color: var(--bg-raised);
+}
+
+/*
+ * The sidebar's groups (content/docs/(guides)/meta.json). Fumadocs renders a separator such as "---Write stories---" as a
+ * <p> among the page tree's links, and nothing else in either sidebar is a <p> (the site links are a list), so a <p> is
+ * a group's heading: in ink and in the UI type, so it never reads as a link. Its top margin and inline padding stay
+ * Fumadocs', so its text lines up with the links' text.
+ */
+:is(#nd-sidebar, #nd-sidebar-mobile) {
+  & p {
+    margin-bottom: var(--space-1);
+    color: var(--text-primary);
+    font: var(--text-ui-sm);
+  }
+
+  & a[data-active] {
+    font: var(--text-small);
+  }
+
+  /*
+   * The pages after a heading hang from it on a hairline. Each link indents and keeps a transparent strong border on
+   * its start side, square at that side; ::before draws the hairline over the border's outer half. The current page
+   * draws its piece of the line in its own cyan, across the whole border, and hides the hairline.
+   */
+  & p ~ a[data-active] {
+    position: relative;
+    margin-inline-start: var(--space-3);
+    padding-inline-start: var(--space-3);
+    border-inline-start: var(--size-underline-strong) solid transparent;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(-1 * var(--size-underline-strong));
+      @apply border-fd-border border-s;
+    }
+
+    &[aria-current="page"] {
+      border-inline-start-color: var(--text-cyan);
+
+      &::before {
+        display: none;
+      }
+    }
+  }
+}
+
+/*
+ * The sidebar's tabs (src/docs-source/sidebar-tabs/) sit in their own wrapper above the page tree. Fumadocs spaces only
+ * the last of its layout links from the tree, and that is the site links, which move after it.
+ */
+div:has(> [data-sidebar-tabs]) {
+  margin-bottom: var(--space-6);
 }
 
 /*
@@ -147,7 +203,28 @@ figure.shiki > [tabindex]:focus-visible {
   stroke-width: 1.5;
 }
 
-/* The links of the table of contents. Fumadocs gives each the `prose` class. */
+/*
+ * The table of contents beside the page is ours (src/docs-source/table-of-contents/, `slots.toc.main`), so this is
+ * Fumadocs' box for it, a copy of its TOC's classes (layouts/spacious/page/slots/toc.js), without the width transition
+ * that only its AI chat panel uses: sticky, its own width, hidden below the `5xl` page width, where the page header's
+ * dropdown takes over. Check it against that file on every Fumadocs upgrade.
+ */
+#nd-toc {
+  /* Before the utilities, so the narrow widths' `w-0` comes after it and wins. */
+  width: var(--fd-toc-width);
+  @apply sticky top-0 flex h-full shrink-0 flex-col overflow-clip ps-16 pt-8 pb-4 max-md:hidden;
+  @apply @max-5xl:invisible @max-5xl:w-0 @max-5xl:ps-0 @max-5xl:opacity-0;
+
+  @variant layout {
+    --fd-toc-width: calc(var(--spacing) * 76);
+  }
+
+  & > * {
+    min-width: calc(var(--fd-toc-width) - var(--spacing) * 16);
+  }
+}
+
+/* The links of the phone popover's and the page header dropdown's table of contents. Fumadocs gives each `prose`. */
 a.prose {
   font: var(--text-small);
 }

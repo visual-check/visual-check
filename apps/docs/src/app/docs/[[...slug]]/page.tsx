@@ -1,11 +1,18 @@
 import { Step, Steps } from '@fumadocs/base-ui/components/steps'
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from '@fumadocs/base-ui/layouts/spacious/page'
+import { TOCDropdown, TOCPopover, TOCProvider } from '@fumadocs/base-ui/layouts/spacious/page/slots/toc'
 import defaultMdxComponents from '@fumadocs/base-ui/mdx'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ContentLink } from '@/docs-source/content-link/content-link'
 import { PageFeedback } from '@/docs-source/page-feedback/page-feedback'
 import { source } from '@/docs-source/source/source'
+import { TocColumn } from '@/docs-source/table-of-contents/table-of-contents'
+
+// The table of contents beside the page is ours (`TocColumn`), with one heading current at a time (`single`), which its
+// plates mark. Tablets' header dropdown and phones' popover stay Fumadocs', in its `clerk` style: a cyan line beside
+// the current heading on a faint rail. Fumadocs takes all four parts or none, so its provider comes along.
+const tableOfContentsSlots = { provider: TOCProvider, main: TocColumn, popover: TOCPopover, dropdown: TOCDropdown }
 
 interface DocsRouteProps {
   /**
@@ -52,7 +59,13 @@ export default async function Page(props: DocsRouteProps) {
   const Body = page.data.body
 
   return (
-    <DocsPage id="main" toc={page.data.toc}>
+    <DocsPage
+      id="main"
+      toc={page.data.toc}
+      slots={{ toc: tableOfContentsSlots }}
+      tableOfContent={{ single: true }}
+      tableOfContentPopover={{ style: 'clerk' }}
+    >
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
