@@ -150,7 +150,7 @@
  * The sidebar's tabs (src/docs-source/sidebar-tabs/) sit in their own wrapper above the page tree. Fumadocs spaces only
  * the last of its layout links from the tree, and that is the site links, which move after it.
  */
-div:has(> nav[aria-label="Docs sections"]) {
+div:has(> [data-sidebar-tabs]) {
   margin-bottom: var(--space-6);
 }
 

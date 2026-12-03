@@ -51,9 +51,23 @@ export function TableOfContents() {
 }
 
 /**
+ * The props of {@link HeadingLink}.
+ */
+interface HeadingLinkProps {
+  /**
+   * The heading the link leads to.
+   */
+  item: TOCItemType
+  /**
+   * Whether the heading is the one being read.
+   */
+  current: boolean
+}
+
+/**
  * The link to one heading: indented under the rail by its depth, a section's subsections further in.
  */
-function HeadingLink({ item, current }: { item: TOCItemType; current: boolean }) {
+function HeadingLink({ item, current }: HeadingLinkProps) {
   const indent = item.depth <= 2 ? 'ps-4' : 'ps-8'
 
   return (

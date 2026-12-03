@@ -18,9 +18,27 @@ function motionToken(name: string): DesignToken {
   return token
 }
 
+/**
+ * One motion: an easing over a duration, sometimes after a delay.
+ */
+interface Motion {
+  /**
+   * The easing token.
+   */
+  easing: DesignToken
+  /**
+   * The duration token.
+   */
+  duration: DesignToken
+  /**
+   * The delay token, for a motion that waits before it starts.
+   */
+  delay?: DesignToken
+}
+
 // Each duration goes with one easing, as DESIGN.md › Motion pairs them: hovers spring, presses snap, colours fade and
 // underlines slide. The misprint's four motions move the docs' table of contents' two plates, some after a delay.
-const motions: { easing: DesignToken; duration: DesignToken; delay?: DesignToken }[] = [
+const motions: Motion[] = [
   { easing: motionToken('--ease-spring'), duration: motionToken('--duration-spring') },
   { easing: motionToken('--ease-snap'), duration: motionToken('--duration-snap') },
   { easing: motionToken('--ease-out'), duration: motionToken('--duration-fade') },
