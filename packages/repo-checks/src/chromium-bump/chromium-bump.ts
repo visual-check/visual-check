@@ -459,7 +459,7 @@ export function describeBump(files: BrowserPackageFiles, plan: PlannedBump): Bum
     `- The browser package \`${browserPackageName}\` goes from ${files.chromiumManifest.version} to ${plan.version}, with the new checksums. Its \`image.digest\` stays zeros until merging publishes the image.`,
     ...rangeLine,
     '',
-    'The Browser package bump workflow opened this pull request. A pull request a workflow opens starts no workflow, so it started CI, Browser package and Browser checksums on this branch. Pushing here starts them as usual.',
+    'The Browser package bump workflow opened this pull request.',
     '',
     '## Before merging',
     '',
