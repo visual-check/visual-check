@@ -147,6 +147,14 @@
 }
 
 /*
+ * The sidebar's tabs (src/docs-source/sidebar-tabs/) sit in their own wrapper above the page tree. Fumadocs spaces only
+ * the last of its layout links from the tree, and that is the site links, which move after it.
+ */
+div:has(> nav[aria-label="Docs sections"]) {
+  margin-bottom: var(--space-6);
+}
+
+/*
  * The site's links in the sidebar (src/docs-source/sidebar-site-links/): Fumadocs puts layout links above the page
  * tree, in a wrapper of their own; `order` moves them after it, under a rule. Each takes the look of Fumadocs' sidebar
  * items. The "Cookie settings" button stays hidden without PostHog: its own class does that, so this sets no display

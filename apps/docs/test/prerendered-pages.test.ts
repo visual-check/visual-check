@@ -775,21 +775,28 @@ describe('the docs sidebar', () => {
   })
 
   /**
+   * The inner HTML of the page's desktop sidebar, `#nd-sidebar`.
+   */
+  function sidebarOf(html: string): string {
+    return /<aside\b[^>]*\sid="nd-sidebar"[^>]*>([\s\S]*?)<\/aside>/.exec(html)?.[1] ?? ''
+  }
+
+  /**
    * The sidebar's group headings and page links, in document order: each separator's text, and each page-tree link's
-   * `href`. The site links after the tree have no `data-active`, so they aren't in it.
+   * `href`. The tabs and the site links have no `data-active`, so they aren't in it.
    */
   function sidebarEntriesOf(html: string): string[] {
-    const aside = /<aside\b[^>]*\sid="nd-sidebar"[^>]*>([\s\S]*?)<\/aside>/.exec(html)?.[1] ?? ''
+    return [...sidebarOf(html).matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>|<a\b([^>]*)>/g)].flatMap(
+      ([, heading, linkAttributes]) => {
+        if (heading !== undefined) {
+          return [textOf(heading)]
+        }
 
-    return [...aside.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>|<a\b([^>]*)>/g)].flatMap(([, heading, linkAttributes]) => {
-      if (heading !== undefined) {
-        return [textOf(heading)]
-      }
+        const attributes = attributesOf(linkAttributes ?? '')
 
-      const attributes = attributesOf(linkAttributes ?? '')
-
-      return 'data-active' in attributes ? [attributes.href ?? ''] : []
-    })
+        return 'data-active' in attributes ? [attributes.href ?? ''] : []
+      },
+    )
   }
 
   it.each([
@@ -805,6 +812,31 @@ describe('the docs sidebar', () => {
 
     expect(entries).toEqual(expected)
     expect(entries.filter((entry) => others.includes(entry))).toEqual([])
+  })
+
+  it.each([
+    { path: '/docs/modes', file: 'docs/modes.html', tab: 'Guides' },
+    { path: '/docs/config', file: 'docs/config.html', tab: 'Reference' },
+  ])('tops the sidebar with the tabs, $tab current, on $path', ({ file, tab: current }) => {
+    const aside = sidebarOf(readBuilt(`server/app/${file}`))
+    const bars = elements(aside, 'nav').filter((nav) => nav.attributes['aria-label'] === 'Docs sections')
+
+    expect(bars).toHaveLength(1)
+    expect(
+      elements(bars[0]?.inner ?? '', 'a').map((link) => ({
+        title: textOf(link.inner),
+        href: link.attributes.href,
+        current: link.attributes['aria-current'] ?? null,
+      })),
+    ).toEqual(
+      [
+        { title: 'Guides', href: '/docs' },
+        { title: 'Reference', href: '/docs/config' },
+      ].map((tab) => ({ ...tab, current: tab.title === current ? 'true' : null })),
+    )
+    // Fumadocs' own tab menu, a dropdown whose trigger opens a menu, is gone (`tabs={false}`). Search and the cookie
+    // settings open dialogs.
+    expect(tags(aside, 'button').filter((button) => button['aria-haspopup'] === 'menu')).toEqual([])
   })
 
   /**
