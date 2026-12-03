@@ -33,6 +33,8 @@ describe('defineVisualCheck', () => {
       expectedPageErrors: ['Failed to fetch', /\/api\/orders/],
       realRequests: 'fail',
       readyTimeout: 25_000,
+      clock: '2026-01-15T10:00:00Z',
+      randomSeed: false,
       wait,
     })
 
@@ -54,6 +56,8 @@ describe('defineVisualCheck', () => {
         expectedPageErrors: ['Failed to fetch', /\/api\/orders/],
         realRequests: 'fail',
         readyTimeout: 25_000,
+        clock: '2026-01-15T10:00:00Z',
+        randomSeed: false,
         wait,
       },
     })
