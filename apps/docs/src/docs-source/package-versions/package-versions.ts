@@ -23,7 +23,7 @@ export interface PackageVersions {
    */
   browserImageDigest: string
   /**
-   * The CLI's range for the browser package, as in `^157.0.0`.
+   * The CLI's range for the browser package, as in `^157.0.0` or `^157.0.0 || ^158.0.0`.
    */
   cliBrowserRange: string
   /**
@@ -111,6 +111,23 @@ export function formatUbuntuVersion(dockerfile: string): string {
   return version
 }
 
+/**
+ * The first browser package version past the CLI's range, as in `159.0.0` for `^157.0.0 || ^158.0.0`. The range is one
+ * or more `^N.0.0` joined by ` || `, as the CLI's `parseMajors` reads it and the browser bump writes it.
+ * @public
+ */
+export function formatNextBrowserMajor(range: string): string {
+  const majors = Array.from(range.matchAll(/\^(\d+)\.0\.0/g), ([, major]) => Number(major))
+
+  if (majors.length === 0 || majors.map((major) => `^${major}.0.0`).join(' || ') !== range) {
+    throw new Error(
+      `The CLI's range for @visual-check/chromium, "${range}", isn't one or more ^<major>.0.0 joined by ||.`,
+    )
+  }
+
+  return `${Math.max(...majors) + 1}.0.0`
+}
+
 // A placeholder's name starts lowercase, so a Windows variable such as `%LOCALAPPDATA%` stays as it is.
 const placeholder = /%([a-z][A-Za-z]*)%/g
 
@@ -128,11 +145,6 @@ export function readPackageVersions(root = join(process.cwd(), '../..')): Packag
     read('storybook/package.json')
   const peers = addon.peerDependencies
   const cliBrowserRange = cli.peerDependencies['@visual-check/chromium'] ?? ''
-  const major = /^\^(\d+)\.0\.0$/.exec(cliBrowserRange)?.[1]
-
-  if (major === undefined) {
-    throw new Error(`The CLI's range for @visual-check/chromium, "${cliBrowserRange}", isn't ^<major>.0.0.`)
-  }
 
   return {
     browserVersion: browserPackage.version,
@@ -140,7 +152,7 @@ export function readPackageVersions(root = join(process.cwd(), '../..')): Packag
     browserImage: build.image.tag,
     browserImageDigest: build.image.digest,
     cliBrowserRange,
-    nextBrowserMajor: `${Number(major) + 1}.0.0`,
+    nextBrowserMajor: formatNextBrowserMajor(cliBrowserRange),
     nodeVersion: formatNodeVersion(cli.engines.node),
     storybookVersions: formatPeerVersions('Storybook', peers.storybook),
     reactVersions: formatPeerVersions('React', peers.react, 'and'),
