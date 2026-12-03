@@ -50,7 +50,7 @@
     "yauzl": "^3.4.0"
   },
   "peerDependencies": {
-    "@visual-check/chromium": "^157.0.0"
+    "@visual-check/chromium": "^157.0.0 || ^158.0.0"
   },
   "devDependencies": {
     "@types/node": "22.20.5",

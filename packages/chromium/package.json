@@ -1,6 +1,6 @@
 {
   "name": "@visual-check/chromium",
-  "version": "157.0.0",
+  "version": "158.0.0",
   "description": "Names the exact Chromium build visual-check renders with",
   "type": "module",
   "license": "MIT",
