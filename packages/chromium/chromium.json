@@ -2,7 +2,7 @@
   "chromium": "158.0.8127.107",
   "image": {
     "tag": "ghcr.io/visual-check/chromium:158.0.0",
-    "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "digest": "sha256:e2a93b5d29dc0af4a4575739638d529b4d6716d279a0cfa7746fdba9cb525a8a"
   },
   "headlessShell": "/opt/chrome-headless-shell/chrome-headless-shell",
   "sha256": {
