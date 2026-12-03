@@ -249,10 +249,17 @@
   --ease-spring: var(--ease-spring);
   --ease-snap: var(--ease-snap);
   --ease-out: var(--ease-out);
+  --ease-misprint: var(--ease-misprint);
   --transition-duration-spring: var(--duration-spring);
   --transition-duration-snap: var(--duration-snap);
   --transition-duration-fade: var(--duration-fade);
   --transition-duration-slide: var(--duration-slide);
+  --transition-duration-misprint-cyan: var(--duration-misprint-cyan);
+  --transition-duration-misprint-magenta: var(--duration-misprint-magenta);
+  --transition-duration-misprint-cyan-jitter: var(--duration-misprint-cyan-jitter);
+  --transition-duration-misprint-magenta-jitter: var(--duration-misprint-magenta-jitter);
+  /* The misprint's three -delay durations stay unmapped: Tailwind has no delay namespace, and the docs' table of
+     contents reads them with var() in its CSS module. */
   /* A bare `transition-*` fades like the system's colour changes. */
   --default-transition-duration: var(--duration-fade);
   --default-transition-timing-function: var(--ease-out);

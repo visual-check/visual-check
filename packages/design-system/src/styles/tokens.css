@@ -28,7 +28,7 @@
   font-display: swap;
 }
 :root, [data-theme="light"] {
-  --brand-cyan: #00b4d8; /* First plate of the logo: the baseline. Fills and marks only, never text on light grounds (2.4:1). On dark grounds it reads at 6.5:1 or more. */
+  --brand-cyan: #00b4d8; /* First plate of the logo: the baseline. Fills and marks only, never text on light grounds (2.4:1). On dark grounds it reads at 6.9:1 or more. */
   --brand-magenta: #ff2d87; /* Second plate of the logo: the snapshot. Fills and marks; as text only on dark grounds. Not a button fill: white on it is 3.5:1, so the accent button uses the deeper `action-accent`. */
   --brand-ink: #15133c; /* Logo overlap and text colour on light. Fixed in both themes; use `text-primary` for themed text. */
   --brand-paper: #f4f2ff; /* Logo overlap and text colour on dark. Fixed in both themes; use `bg-surface` for themed panels. */
@@ -36,7 +36,7 @@
   --bg-surface: #f4f2ff; /* Sidebar, inline code, table header, hover fill of secondary and ghost buttons. */
   --bg-raised: #ffffff; /* Cards, menus and anything that sits above `bg-page`. */
   --bg-inverse: #15133c; /* Solid ink blocks: the overprint overlap, inverse bands on the landing page. */
-  --text-primary: #15133c; /* Headings and body copy on `bg-page`, `bg-surface` and `bg-raised` (16:1 or more in both themes). */
+  --text-primary: #15133c; /* Headings and body copy on `bg-page`, `bg-surface` and `bg-raised` (16:1 or more in light, 14.7:1 or more in dark). */
   --text-muted: #55527a; /* Secondary copy, captions, nav links at rest, on `bg-page`, `bg-surface` and `bg-raised` (6.6:1 or more). */
   --text-inverse: #f4f2ff; /* Text on `bg-inverse`. */
   --text-cyan: #00728a; /* Links and baseline-related accents on `bg-page`, `bg-surface` and `bg-raised` (5.0:1 or more). Text-safe stand-in for `brand-cyan`. */
@@ -51,14 +51,14 @@
   --action-accent-hover: #c7005f; /* Accent button fill on hover: it deepens while the cyan plate springs out. `on-action-accent` reads 5.8:1 on it. */
   --on-action-accent: #ffffff; /* Label on `action-accent` (5.0:1) and `action-accent-hover` (5.8:1). White, like paper showing through the ink. */
   --code-bg: #15133c; /* Terminal and code block background in both themes. */
-  --code-fg: #f4f2ff; /* Code text on `code-bg`. */
-  --code-muted: #a8a5cf; /* Comments and output lines on `code-bg` (7.1:1 or more). */
+  --code-fg: #f4f2ff; /* Code text on `code-bg` (15.6:1 or more). */
+  --code-muted: #a8a5cf; /* Comments and output lines on `code-bg` (7.3:1 or more). */
   --code-cyan: #5fd6ee; /* Shell prompt and strings on `code-bg`. */
   --code-magenta: #ff7ab3; /* Keywords and the changed-count in CLI output on `code-bg`. */
   --code-border: rgba(244, 242, 255, 0.12); /* Divider under a code block's title bar (`vc-code__bar`): `brand-paper` at 12% on `code-bg`. Fixed in both themes. */
-  --code-added: #6fdc8c; /* Added lines and their `+` sign in a diff on `code-bg` (9.8:1 or more; 7.3:1 on `code-added-bg`). Fixed in both themes. Always with its `+` sign: added and removed differ by hue. */
+  --code-added: #6fdc8c; /* Added lines and their `+` sign in a diff on `code-bg` (10.3:1 or more; 7.8:1 on `code-added-bg`). Fixed in both themes. Always with its `+` sign: added and removed differ by hue. */
   --code-added-bg: rgba(111, 220, 140, 0.14); /* Tint behind an added line on `code-bg`; `code-fg` reads 11:1 or more on it. Fixed in both themes. */
-  --code-removed: #ff8f85; /* Removed lines and their `−` sign in a diff on `code-bg` (7.6:1 or more; 5.9:1 on `code-removed-bg`). Fixed in both themes. Always with its `−` sign. */
+  --code-removed: #ff8f85; /* Removed lines and their `−` sign in a diff on `code-bg` (7.9:1 or more; 6.3:1 on `code-removed-bg`). Fixed in both themes. Always with its `−` sign. */
   --code-removed-bg: rgba(255, 143, 133, 0.14); /* Tint behind a removed line on `code-bg`; `code-fg` reads 11:1 or more on it. Fixed in both themes. */
   --info-fg: #00657b; /* Passed (matches its baseline), and Note callouts. Text on `info-bg` and `bg-page` (6:1 or more). */
   --info-bg: #e3f6fa; /* Background of passed badges and Note callouts. */
@@ -79,22 +79,24 @@
   --shadow-raised: 0 1px 2px 0 rgba(21, 19, 60, 0.08), 0 8px 24px -8px rgba(21, 19, 60, 0.12); /* Menus and popovers. Cards use a `border-subtle` outline instead. */
 }
 [data-theme="dark"] {
-  --bg-page: #0d0b26;
-  --bg-surface: #15133c;
-  --bg-raised: #1e1b4d;
-  --bg-inverse: #f4f2ff;
-  --text-primary: #f4f2ff;
-  --text-muted: #a8a5cf;
-  --text-inverse: #15133c;
-  --text-cyan: #2ec5e6;
-  --text-magenta: #ff5fa2;
-  --border-subtle: #2a2760;
-  --border-strong: #6a65a3;
-  --focus: #2ec5e6;
-  --action-primary: #f4f2ff;
-  --action-primary-hover: #dcd8f5;
-  --on-action-primary: #15133c;
-  --code-bg: #1a1745;
+  --bg-page: #070b15;
+  --bg-surface: #0c1222;
+  --bg-raised: #131b30;
+  --bg-inverse: #e8eefa;
+  --text-primary: #e8eefa;
+  --text-muted: #97a5c2;
+  --text-inverse: #070b15;
+  --text-cyan: #38c6e8;
+  --text-magenta: #ff66a6;
+  --border-subtle: #1e2840;
+  --border-strong: #58678c;
+  --focus: #38c6e8;
+  --action-primary: #e8eefa;
+  --action-primary-hover: #cfd8ea;
+  --on-action-primary: #070b15;
+  --code-bg: #0e1527;
+  --code-fg: #e8eefa;
+  --code-muted: #97a5c2;
   --info-fg: #5fd6ee;
   --info-bg: #0b2f3d;
   --change-fg: #ff7ab3;
@@ -103,13 +105,13 @@
   --danger-bg: #3a1e10;
   --caution-fg: #f2c14e;
   --caution-bg: #33280a;
-  --neutral-fg: #c9c6e8;
-  --neutral-bg: #25224f;
+  --neutral-fg: #c2cbe0;
+  --neutral-bg: #18213a;
   --diff-added-fg: #5fd38a;
   --diff-added-bg: #0e3322;
   --diff-removed-fg: #ff8f85;
   --diff-removed-bg: #3f1518;
-  --scrim: #0d0b26b3;
+  --scrim: #070b15b3;
   --shadow-raised: 0 1px 2px 0 rgba(0, 0, 0, 0.5), 0 8px 24px -8px rgba(0, 0, 0, 0.6);
 }
 :root {
@@ -130,10 +132,18 @@
   --ease-spring: linear(0, 0.3 7%, 0.75 16%, 1.05 25%, 1.22 33%, 1.25 38%, 1.18 47%, 1.04 58%, 0.96 68%, 0.98 80%, 1); /* Hover in: overshoots about 25%, dips back once and settles, so plates and lifts land with a small bounce. */
   --ease-snap: cubic-bezier(0.2, 0, 0, 1); /* Icon-button press: fast in, no overshoot. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* Colour and border fades, and hover out. */
+  --ease-misprint: cubic-bezier(0.5, 1.8, 0.4, 0.8); /* The magenta plate's slide in the docs' table of contents: it overshoots past the heading and settles back, like a sheet fed crooked. */
   --duration-spring: 320ms; /* With `ease-spring`: hover in on buttons and icon buttons. */
   --duration-snap: 90ms; /* With `ease-snap`: icon-button press. */
   --duration-fade: 160ms; /* With `ease-out`: background and border colour changes. */
-  --duration-slide: 260ms; /* With `ease-out`: the header nav's one underline sliding from link to link, with no overshoot. */
+  --duration-slide: 260ms; /* With `ease-out`: the header nav's one underline sliding from link to link, and the docs sidebar's tab pill sliding between its tabs, with no overshoot. */
+  --duration-misprint-cyan: 220ms; /* With `ease-out`, after `duration-misprint-cyan-delay`: the cyan plate of the docs' table of contents sliding to the current heading. */
+  --duration-misprint-cyan-delay: 30ms; /* How long the cyan plate waits before it slides. */
+  --duration-misprint-magenta: 420ms; /* With `ease-misprint`, after `duration-misprint-magenta-delay`: the magenta plate sliding to the current heading, past it and back. */
+  --duration-misprint-magenta-delay: 90ms; /* How long the magenta plate waits before it slides. */
+  --duration-misprint-cyan-jitter: 540ms; /* With `ease-out`: the cyan plate jittering sideways out of register and back, each time the current heading changes. */
+  --duration-misprint-magenta-jitter: 700ms; /* With `ease-out`, after `duration-misprint-magenta-jitter-delay`: the magenta plate's sideways jitter. */
+  --duration-misprint-magenta-jitter-delay: 70ms; /* How long the magenta plate waits before it jitters. */
   --size-control: 40px; /* Default button height (`vc-btn` min-height). */
   --size-control-sm: 32px; /* Small button height (`vc-btn--sm` min-height): code blocks, tables and the header. */
   --size-control-lg: 48px; /* Large button height (`vc-btn--lg` min-height): the landing hero and section ends. */
@@ -152,7 +162,7 @@
   --size-closing-width: 820px; /* Width of the centred column of the landing page's last call. */
   --size-closing-command-min: 320px; /* Narrowest the last call's install command gets beside its copy button. */
   --size-closing-command-max: 520px; /* Widest the last call's install command gets. */
-  --size-register: 3px; /* The plate offset: the accent button's cyan plate and the secondary button's ink plate on hover, and the arrow's hover nudge (`vc-btn__arrow`). `shadow-register` repeats it as a literal, because shadows can't read tokens: change both. */
+  --size-register: 3px; /* The plate offset: the accent button's cyan plate and the secondary button's ink plate on hover, and the arrow's hover nudge (`vc-btn__arrow`). `shadow-register` repeats it as a literal, because shadows can't read tokens: change both. The docs' table of contents draws each of its two plates this wide, and its misprint moves them sideways in thirds of it. */
   --size-crop-mark: 18px; /* Length of each arm of a crop mark (`vc-crop`); `size-crop-mark-sm` on phones. */
   --size-crop-mark-sm: 10px; /* Crop mark arm length on phones. */
   --size-crop-gap: 8px; /* Gap between a crop mark and the corner of the trim it marks (`vc-crop`); `size-crop-gap-sm` on phones. */
@@ -165,8 +175,8 @@
   --size-button-pad-y: 10px; /* Vertical padding of the default button (`vc-btn`); horizontal is `space-4`. */
   --size-button-sm-pad-y: 6px; /* Vertical padding of the small button (`vc-btn--sm`); horizontal is `space-3`. */
   --size-button-lg-pad-x: 22px; /* Horizontal padding of the large button (`vc-btn--lg`); vertical is `space-3`. */
-  --size-underline: 1px; /* Link underline thickness at rest (`vc-link`). */
-  --size-underline-strong: 2px; /* The thick underline: `vc-link` on hover, and the header nav's one underline (its height; its corner radius is half of it). */
+  --size-underline: 1px; /* Link underline thickness at rest (`vc-link`). It is also the hairline of a 1px border: the docs' table of contents centres its plates on its 1px rail with it. */
+  --size-underline-strong: 2px; /* The thick underline: `vc-link` on hover, and the header nav's one underline (its height; its corner radius is half of it). It is also the width of the current page's piece of the line in the docs sidebar's groups. */
   --size-underline-offset: 3px; /* Gap between a link's text and its underline: `vc-link` and links in callouts. A typographic gap, not the register offset. */
   --size-badge-pad-y: 3px; /* Vertical padding of a status badge (`vc-badge`). */
   --size-badge-pad-right: 10px; /* Right padding of a status badge; the left is `space-2`, tighter on the glyph side. */

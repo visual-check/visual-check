@@ -61,8 +61,8 @@
   --color-fd-primary: var(--text-cyan);
   --color-fd-primary-foreground: var(--bg-page);
   --color-fd-ring: var(--focus);
-  /* The search dialog's scrim: the ink, as in the docs prototype. */
-  --color-fd-overlay: color-mix(in srgb, var(--brand-ink) 48%, transparent);
+  /* The search dialog's scrim: the system's scrim, as the cookie dialog uses. */
+  --color-fd-overlay: var(--scrim);
   /* Callouts. */
   --color-fd-info: var(--info-fg);
   --color-fd-warning: var(--caution-fg);
