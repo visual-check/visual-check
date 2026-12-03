@@ -16,6 +16,10 @@
     "browser",
     "platforms-and-docker",
     "ci",
-    "security"
+    "security",
+    "storybook-addon",
+    "agent-skill",
+    "supported-storybooks",
+    "json-reference"
   ]
 }

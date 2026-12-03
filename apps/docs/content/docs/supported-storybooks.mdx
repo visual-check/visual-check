@@ -1,0 +1,58 @@
+---
+title: Supported Storybooks
+description: Which Storybook versions visual-check supports and when one is dropped, what the test-path warning means, and why .test() entries aren't captured.
+---
+
+visual-check supports Storybook %storybookVersions%. The [Storybook addon](/docs/storybook-addon) needs Storybook %addonStorybookVersions%.
+
+## When a version is dropped
+
+A Storybook major version stays supported while Storybook still ships fixes for it. Storybook fixes its latest major, and ships security fixes for the two majors before it. So Storybook 9 gets fixes until Storybook 12 is stable, and visual-check supports it at least that long. After that, visual-check drops it only in one of its own major releases.
+
+visual-check will never support a Storybook older than 9.1.
+
+## The version check
+
+Every run reads the version of the `storybook` package installed for each Storybook. It looks for the nearest `node_modules/storybook`, in the Storybook's folder or a parent folder.
+
+When that version is older than 9.1, the run stops with exit code 2 and tells you what to upgrade:
+
+```text
+Storybook web runs storybook 8.6.14, and visual-check needs 9.1 or later. Upgrade storybook in apps/web.
+```
+
+When it's newer than the versions visual-check supports, the run prints a warning and carries on. `init` makes the same check.
+
+A prerelease counts as the version it leads to, so `10.1.0-beta.0` counts as 10.1. When the run can't read or recognise a version, it skips the check. That's always the case under Yarn Plug'n'Play, which has no `node_modules`.
+
+## The test-path warning
+
+visual-check tells Storybook it's a test runner, so Storybook 9.1 and later take a faster path that skips a 100 ms wait before each capture. If a Storybook stops doing that, snapshots stay correct but each capture takes at least 100 ms longer. visual-check then warns once for each such Storybook at the end of the run:
+
+```text
+Warning: Storybook web (storybook 10.6.7) seems to ignore visual-check's StorybookTestRunner user agent: its "completing" render step took a median of 104 ms, so each capture takes at least 100 ms longer. Snapshots stay correct.
+```
+
+The warning never fails a run, and you don't need to change anything. If you see it on a supported version, please report it on [visual-check's issue tracker](https://github.com/visual-check/visual-check/issues).
+
+## `.test()` entries aren't captured
+
+In CSF Next, a story's `.test()` adds a test to Storybook's index. visual-check ignores these tests.
+
+To get a baseline of the screen a test ends on, move the test's steps into a story's `play` function. visual-check captures a story after its `play` function has finished ([Animations](/docs/animations)). For example, instead of `Default.test('submits the form', …)`, write:
+
+```tsx title="src/signup-form.stories.tsx"
+import preview from '../.storybook/preview'
+import { SignupForm } from './signup-form'
+
+const meta = preview.meta({ component: SignupForm })
+
+export const Submitted = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText('Email'), 'ada@example.com')
+    await userEvent.click(canvas.getByRole('button', { name: 'Sign up' }))
+  },
+})
+```
+
+visual-check captures `Submitted` as it looks after the form is submitted.

@@ -1,0 +1,84 @@
+---
+title: Agent skill
+description: What init writes for the agent skill, how it refreshes after you upgrade visual-check, and how to let your coding agent run it without asking.
+---
+
+The agent skill teaches a coding agent, such as Claude Code, Codex or Cursor, when to run visual-check, how to read its report and which fixes to offer. It follows the [Agent Skills](https://agentskills.io) format.
+
+The agent proposes each fix and applies it only once you agree. It runs `update` only when you ask, and it never raises tolerance or loosens a story's options to make a failure pass without asking you. It never opens a snapshot, a baseline or a visual diff. It gives you their paths, and you judge whether a visual diff is intended.
+
+## What init writes
+
+`init` asks "Install the agent skill?", with yes as the default, so `init --yes` installs it too. It writes these files, and you commit all of them:
+
+- `.agents/skills/visual-check/SKILL.md` is the skill itself, the same in every project.
+- `.agents/skills/visual-check/scripts/run.mjs` is the runner script, plain Node with no dependencies.
+- `.agents/skills/visual-check/setup.json` holds the commands for your project.
+- `.claude/skills/visual-check` is a link to `.agents/skills/visual-check`, because Claude Code reads skills only from `.claude/skills`. On Windows it's a copy.
+
+The agent runs the script from the root of your workspace:
+
+```sh
+node .agents/skills/visual-check/scripts/run.mjs test
+```
+
+The script starts the Storybooks the run needs when they aren't running, and stops the ones it started when the run ends. It prints the run's [JSON report](/docs/json-reference), which the agent reads.
+
+`setup.json` holds the command that runs your installed visual-check without downloading anything, and the command that starts each Storybook. In an npm project with one Storybook, it looks like this:
+
+```json title=".agents/skills/visual-check/setup.json"
+{
+  "cli": { "command": ["npx", "--no-install", "visual-check"], "cwd": "../../.." },
+  "storybooks": {
+    "web": { "command": ["npm", "run", "storybook"], "cwd": "../../.." }
+  }
+}
+```
+
+When you add a Storybook to the config, run `init` again so that `setup.json` gets its start command. Until you do, a run that has to start that Storybook stops with this message:
+
+```text
+setup.json has no start command for Storybook docs. Run visual-check init again to refresh it.
+```
+
+If git ignores the skill's folder or the link, `init` warns you and names the rule. It doesn't edit your `.gitignore`, so change the rule yourself.
+
+```text
+Warning: git ignores .agents/skills/visual-check (.gitignore line 4: .agents), so the agent skill won't reach other clones. Change that rule so git keeps it.
+```
+
+visual-check rewrites `SKILL.md` and `scripts/run.mjs` when you upgrade it, so keep the skill's folder out of your linters and formatters. [Getting started](/docs/getting-started#keep-visual-checks-files-out-of-your-linters) shows how for Biome and Fallow.
+
+## After you upgrade visual-check
+
+The first `test` or `update` you run on your machine after an upgrade rewrites `SKILL.md` and `scripts/run.mjs` for the new version. It keeps `setup.json`. On Windows, it rewrites the copy in `.claude/skills/visual-check` too. It lists the files it rewrote, so you can commit them:
+
+```text
+visual-check 0.3.0 rewrote the agent skill, which another version wrote:
+  .agents/skills/visual-check/SKILL.md
+  .agents/skills/visual-check/scripts/run.mjs
+```
+
+In CI, visual-check doesn't read or rewrite the skill.
+
+If `setup.json` is missing or out of date, or a file can't be written, the run warns you to run `init` again. The warning doesn't change the run's result.
+
+When you run `init` again and keep the agent skill, it rewrites every file of the skill and writes `setup.json` from your current config.
+
+## Let the agent run it
+
+Your agent may ask you before each run. To stop that, allow the runner's command, with any arguments, in your agent's settings.
+
+In Claude Code, add a rule to `permissions.allow` in your project's settings. The [permissions docs](https://code.claude.com/docs/en/permissions#wildcard-patterns) explain the rule syntax.
+
+```json title=".claude/settings.json"
+{
+  "permissions": {
+    "allow": ["Bash(node .agents/skills/visual-check/scripts/run.mjs *)"]
+  }
+}
+```
+
+The rule matches only this command, run from the workspace root.
+
+Other agents keep their own list of commands they may run without asking. Add the same command there.

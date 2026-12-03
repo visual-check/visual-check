@@ -5,7 +5,7 @@ description: Set up visual-check in one command, write the first baselines, then
 
 visual-check captures a story when it's ready. That means Storybook has finished rendering it, including its `play` function, and its fonts and images have loaded, lazy ones too. It doesn't wait for network requests, so data that arrives late needs a [`wait` hook](/docs/wait-hook), as [When the first check fails](#when-the-first-check-fails) explains.
 
-You need Node.js %nodeVersion% or later and Storybook %storybookVersions%{/* link: the Supported Storybooks page (#106) */}. You also need Docker. By default visual-check runs its browser in a container, so every machine renders a story with the [same fonts and libraries](/docs/platforms-and-docker).
+You need Node.js %nodeVersion% or later and [Storybook %storybookVersions%](/docs/supported-storybooks). You also need Docker. By default visual-check runs its browser in a container, so every machine renders a story with the [same fonts and libraries](/docs/platforms-and-docker).
 
 <Steps>
 <Step>
@@ -117,7 +117,7 @@ A first check can also fail on a page error, such as a `console.error` or an unc
 
 ## Keep visual-check's files out of your linters
 
-When you choose the agent skill, `init` installs it in `.agents/skills/visual-check/` and links `.claude/skills/visual-check` to it, or copies it there on Windows{/* link: the Agent skill page (#106) */}. Biome lints the skill's runner script, `scripts/run.mjs`. Fallow reports `visual-check.config.ts` as unused, and sometimes the runner script too. `init` rewrites the skill's files on every upgrade, so don't reformat them. Leave them out of your linters instead.
+When you choose [the agent skill](/docs/agent-skill), `init` installs it in `.agents/skills/visual-check/` and links `.claude/skills/visual-check` to it, or copies it there on Windows. Biome lints the skill's runner script, `scripts/run.mjs`. Fallow reports `visual-check.config.ts` as unused, and sometimes the runner script too. visual-check rewrites the skill's files after every upgrade, so don't reformat them. Leave them out of your linters instead.
 
 For Biome, add the two `!` entries to `files.includes`:
 

@@ -250,6 +250,50 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/storybook-addon',
+    file: 'docs/storybook-addon.html',
+    title: `Storybook addon · ${siteName}`,
+    description:
+      "Check the story you're looking at against its baselines, or rewrite them, from a panel in Storybook, and what that panel shows in a static build.",
+    canonical: `${siteUrl}/docs/storybook-addon`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/agent-skill',
+    file: 'docs/agent-skill.html',
+    title: `Agent skill · ${siteName}`,
+    description:
+      'What init writes for the agent skill, how it refreshes after you upgrade visual-check, and how to let your coding agent run it without asking.',
+    canonical: `${siteUrl}/docs/agent-skill`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/supported-storybooks',
+    file: 'docs/supported-storybooks.html',
+    title: `Supported Storybooks · ${siteName}`,
+    description:
+      "Which Storybook versions visual-check supports and when one is dropped, what the test-path warning means, and why .test() entries aren't captured.",
+    canonical: `${siteUrl}/docs/supported-storybooks`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/json-reference',
+    file: 'docs/json-reference.html',
+    title: `JSON reference · ${siteName}`,
+    description:
+      "Every field of the JSON report that test and update write, the values of status, reason and kind, what each path is relative to, and how it's versioned.",
+    canonical: `${siteUrl}/docs/json-reference`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,

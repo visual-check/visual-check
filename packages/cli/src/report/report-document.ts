@@ -431,9 +431,9 @@ export interface ReportEntryFields {
    */
   attempts: number
   /**
-   * How many pixels the first capture of a snapshot that differs or passed on a retry differs by and how many are
-   * allowed, otherwise `null`. On a size difference `differ` counts the padding too and can be at most `allowed`,
-   * since the size alone makes it differ.
+   * How many pixels the first capture differs by and how many are allowed: for a snapshot that differs, one that
+   * passed on a retry, and a baseline `update` wrote because it differed. Otherwise `null`. On a size difference
+   * `differ` counts the padding too and can be at most `allowed`, since the size alone makes it differ.
    */
   pixels: ReportPixels | null
   /**

@@ -1,0 +1,80 @@
+---
+title: Storybook addon
+description: Check the story you're looking at against its baselines, or rewrite them, from a panel in Storybook, and what that panel shows in a static build.
+---
+
+`@visual-check/storybook-addon` adds a "Visual check" panel to `storybook dev`. From that panel you check the story you're looking at against its baselines, or rewrite that story's baselines. It uses the same config, engine and browser container as the CLI.
+
+The addon needs Storybook %addonStorybookVersions%, and it works in `storybook dev` only. It works on the current story alone, so to check every story, use the CLI.
+
+## Install it
+
+`init` asks whether to add the addon. It offers the addon for each Storybook on version %addonStorybookVersions% that doesn't have it yet. In a project that's already set up, run `init` again and choose the addon:
+
+```npm
+npx @visual-check/cli init
+```
+
+`init` installs `@visual-check/storybook-addon` in the Storybook's package, at the same exact version as the CLI. It then runs `storybook add`, which adds the addon to the `addons` in your Storybook's `main` file. Restart Storybook to see the panel. For a Storybook on any other version, `init` skips the addon and prints a note saying why.
+
+The addon and the CLI must be at the same version. When they aren't, Check or Update stops, and the panel names the package to upgrade, or says to install one version of both. So when you upgrade visual-check, upgrade both packages together.
+
+## Check a story
+
+Press **Check** in the panel, or choose "Check with visual-check" from the story's menu in the sidebar.
+
+Check captures the story's default capture and every mode the story lists, whatever the toolbar is set to. A story that sets `defaultCapture: false` skips the default capture. It captures snapshots that have no baseline too, so you see what Update would write. Check never writes a baseline.
+
+The panel shows one row per snapshot. A row is a pass, a visual diff, a missing baseline with its snapshot, or a [broken story](/docs/broken-stories#reasons-and-fixes) with its reason. For a visual diff, the panel shows the baseline and the snapshot in one image, with a slider that wipes from one to the other, and an option to show the visual diff alone. A row also marks a [flaky snapshot](/docs/flaky-snapshots), and shows the [remote content](/docs/remote-content) hint when there is one.
+
+The story also gets a status icon in the sidebar: success, a warning for a missing baseline, or an error for a visual diff or a broken story.
+
+One Check or Update runs at a time in a Storybook, and **Cancel** stops it.
+
+A hot reload, a change to the story index or a reload of the page makes every result stale. A stale result stays in the panel, marked stale, and the story's status icon goes away. Nothing runs again by itself, so press Check again when you want a fresh result.
+
+The first Check or Update pulls the browser image if it's missing, and the panel shows the progress. After that, the browser's container keeps running until Storybook stops, so later clicks start faster. Without Docker, the panel shows the same message as the CLI, with the same ways to fix it.
+
+The addon keeps its snapshots and visual diffs in `.visual-check/snapshots/` and `.visual-check/diffs/`, beside the Storybook. The `.gitignore` that `init` writes in `.visual-check/` already keeps them out of git.
+
+Storybook's own "Run tests" button, beside the addon, doesn't run visual-check.
+
+## Update a story's baselines
+
+Press **Update**, or choose "Update baselines with visual-check" from the story's menu in the sidebar.
+
+Update rewrites every baseline of the story from a fresh capture, including the ones still within tolerance. That's the same as deleting the story's baseline files and running `update`. It follows the same rules as `update`:
+
+- It loads the story again to check that it renders the same way. A snapshot whose loads don't agree is a broken story and writes nothing, and the panel gives the reason. See [Flaky snapshots](/docs/flaky-snapshots#in-update).
+- A capture that's identical to the baseline file, byte for byte, leaves the file untouched.
+- When the `CI` environment variable is set, Update is refused ([Local runs and CI](/docs/config#local-runs-and-ci)).
+
+The panel shows one row per snapshot. Each says Written, Untouched or Broken story, and gives the baseline's path. Any warnings about the hosts a story loaded from come below the rows, as they do in `update`.
+
+Update never deletes orphans, which only the CLI's `update` does. Commit the baselines it writes, as you would after `update` ([Baselines](/docs/baselines)).
+
+## Baselines from the dev server
+
+Check and Update capture the Storybook you're running, at its own address, whatever `url` your config gives that Storybook. When the two addresses differ, the panel tells you which one CLI runs use:
+
+```text
+This Storybook runs at http://127.0.0.1:6006. CLI runs check http://127.0.0.1:6007, the config's url.
+```
+
+So a baseline that Update writes comes from `storybook dev`, while CI usually checks a [static build](/docs/ci#serve-the-static-build). The [default tolerance](/docs/tolerance#the-defaults-and-the-measurements-behind-them) absorbs the small drift between the two, but a few stories can differ by more.
+
+If a story renders differently in a static build, the baseline Update wrote for it fails in CI. Rewrite that baseline from a build instead: build Storybook, serve the build, and run the `update` command the panel shows there.
+
+## In a static build
+
+A static build has no server behind it, so its panel can't run visual-check. When you serve the build on `127.0.0.1`, `localhost` or `::1`, the panel shows the `test` and `update` commands for the current story, each with a copy button:
+
+```sh
+visual-check update --storybook web --filter '^components-button--primary$' --url http://127.0.0.1:6006
+```
+
+Run them in your project through your package manager, such as `npx visual-check update …`. That `update` also writes the Storybook's other missing baselines and deletes its orphans, as every `update` does.
+
+When the build is served from any other address, the addon shows nothing.
+
+If the build couldn't find the Storybook in visual-check's config, it logs a warning, and the panel asks you to run `visual-check init` and then build again.
