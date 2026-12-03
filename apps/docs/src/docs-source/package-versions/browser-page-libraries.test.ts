@@ -9,7 +9,7 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8')
 
 it("installs on the browser page only packages the browser image's Dockerfile installs", () => {
   const command = /^sudo apt-get install --no-install-recommends (.+)$/m.exec(
-    read('apps/docs/content/docs/browser.mdx'),
+    read('apps/docs/content/docs/(reference)/browser.mdx'),
   )
   const dockerfile = read('packages/chromium/image/Dockerfile').split(/\s+/)
   const packages = command?.[1]?.split(' ') ?? []

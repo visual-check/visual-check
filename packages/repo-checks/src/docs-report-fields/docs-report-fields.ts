@@ -68,7 +68,7 @@ interface CodeCells {
  *
  * @public
  */
-export const jsonReferencePage = 'apps/docs/content/docs/json-reference.mdx'
+export const jsonReferencePage = 'apps/docs/content/docs/(reference)/json-reference.mdx'
 
 const reportEntry = 'packages/cli/src/index.ts'
 // The fields whose values the page lists in a `Value` table.

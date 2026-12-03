@@ -99,6 +99,54 @@
 }
 
 /*
+ * The sidebar's groups (content/docs/(guides)/meta.json). Fumadocs renders a separator such as "---Write stories---" as a
+ * <p> among the page tree's links, and nothing else in either sidebar is a <p> (the site links are a list), so a <p> is
+ * a group's heading: in ink and in the UI type, so it never reads as a link. Its top margin and inline padding stay
+ * Fumadocs', so its text lines up with the links' text.
+ */
+:is(#nd-sidebar, #nd-sidebar-mobile) {
+  & p {
+    margin-bottom: var(--space-1);
+    color: var(--text-primary);
+    font: var(--text-ui-sm);
+  }
+
+  & a[data-active] {
+    font: var(--text-small);
+  }
+
+  /*
+   * The pages after a heading hang from it on a hairline. Each link indents and keeps a transparent strong border on
+   * its start side, square at that side; ::before draws the hairline over the border's outer half. The current page
+   * draws its piece of the line in its own cyan, across the whole border, and hides the hairline.
+   */
+  & p ~ a[data-active] {
+    position: relative;
+    margin-inline-start: var(--space-3);
+    padding-inline-start: var(--space-3);
+    border-inline-start: var(--size-underline-strong) solid transparent;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(-1 * var(--size-underline-strong));
+      @apply border-fd-border border-s;
+    }
+
+    &[aria-current="page"] {
+      border-inline-start-color: var(--text-cyan);
+
+      &::before {
+        display: none;
+      }
+    }
+  }
+}
+
+/*
  * The site's links in the sidebar (src/docs-source/sidebar-site-links/): Fumadocs puts layout links above the page
  * tree, in a wrapper of their own; `order` moves them after it, under a rule. Each takes the look of Fumadocs' sidebar
  * items. The "Cookie settings" button stays hidden without PostHog: its own class does that, so this sets no display

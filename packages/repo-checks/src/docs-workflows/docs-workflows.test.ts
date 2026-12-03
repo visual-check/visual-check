@@ -95,7 +95,7 @@ describe('findWorkflowCopyProblems', () => {
 
   it('reports a copy with no workflow on the page', () => {
     expect(check({ 'docs-check.yml': `name: Visual check\n\n${copy}`, 'docs-other.yml': copy })).toEqual([
-      '.github/workflows/docs-other.yml copies no full workflow on the CI page (apps/docs/content/docs/ci.mdx)',
+      '.github/workflows/docs-other.yml copies no full workflow on the CI page (apps/docs/content/docs/(guides)/ci.mdx)',
     ])
   })
 })

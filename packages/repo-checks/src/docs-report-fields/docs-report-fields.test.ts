@@ -51,40 +51,40 @@ describe('findReportPageProblems', () => {
 
   it('reports a path with no row', () => {
     expect(problemsOf(page.replace('| `snapshots[].images.diff` | The visual diff. |\n', ''))).toEqual([
-      "apps/docs/content/docs/json-reference.mdx has no row for `snapshots[].images.diff`, a field of the report's types. Add one.",
+      "apps/docs/content/docs/(reference)/json-reference.mdx has no row for `snapshots[].images.diff`, a field of the report's types. Add one.",
     ])
   })
 
   it('reports a row with no path', () => {
     expect(problemsOf(page.replace('| `snapshots` |', '| `snapshots[].nope` | Extra. |\n| `snapshots` |'))).toEqual([
-      "apps/docs/content/docs/json-reference.mdx has a row for `snapshots[].nope`, which isn't a field of the report's types. Remove it or fix its path.",
+      "apps/docs/content/docs/(reference)/json-reference.mdx has a row for `snapshots[].nope`, which isn't a field of the report's types. Remove it or fix its path.",
     ])
   })
 
   it("reports a Field row whose first cell isn't code", () => {
     expect(problemsOf(page.replace('| `snapshots` |', '| snapshots |'))).toEqual([
-      'apps/docs/content/docs/json-reference.mdx has a row in a Field table whose first cell, "snapshots", isn\'t one field path in backticks. Write it as one.',
-      "apps/docs/content/docs/json-reference.mdx has no row for `snapshots`, a field of the report's types. Add one.",
+      'apps/docs/content/docs/(reference)/json-reference.mdx has a row in a Field table whose first cell, "snapshots", isn\'t one field path in backticks. Write it as one.',
+      "apps/docs/content/docs/(reference)/json-reference.mdx has no row for `snapshots`, a field of the report's types. Add one.",
     ])
   })
 
   it('reports a missing value and an extra value', () => {
     expect(problemsOf(page.replace('| `differs` | It differs. |', '| `orphan` | Extra. |'))).toEqual([
-      "apps/docs/content/docs/json-reference.mdx doesn't list the value `differs` of `snapshots[].status`. Add a row for it.",
-      "apps/docs/content/docs/json-reference.mdx lists the value `orphan` of `snapshots[].status`, which the report's types don't allow. Remove it.",
+      "apps/docs/content/docs/(reference)/json-reference.mdx doesn't list the value `differs` of `snapshots[].status`. Add a row for it.",
+      "apps/docs/content/docs/(reference)/json-reference.mdx lists the value `orphan` of `snapshots[].status`, which the report's types don't allow. Remove it.",
     ])
   })
 
   it('reports a value field with no heading', () => {
     expect(problemsOf(page.replace('### `snapshots[].status`', '### Statuses'))).toEqual([
-      'apps/docs/content/docs/json-reference.mdx has no heading `snapshots[].status`, in backticks, for that field\'s values. Add one, followed by a table whose header starts with "Value".',
-      'apps/docs/content/docs/json-reference.mdx has a Value table under the heading "Statuses", which isn\'t a status, reason or kind field of the report\'s types. Remove it or fix its heading.',
+      'apps/docs/content/docs/(reference)/json-reference.mdx has no heading `snapshots[].status`, in backticks, for that field\'s values. Add one, followed by a table whose header starts with "Value".',
+      'apps/docs/content/docs/(reference)/json-reference.mdx has a Value table under the heading "Statuses", which isn\'t a status, reason or kind field of the report\'s types. Remove it or fix its heading.',
     ])
   })
 
   it('reports a value field with no Value table under its heading', () => {
     expect(problemsOf(page.replace('| Value | What it means |', '| Status | What it means |'))).toEqual([
-      'apps/docs/content/docs/json-reference.mdx has no table whose header starts with "Value" under the heading `snapshots[].status`. Add one listing that field\'s values.',
+      'apps/docs/content/docs/(reference)/json-reference.mdx has no table whose header starts with "Value" under the heading `snapshots[].status`. Add one listing that field\'s values.',
     ])
   })
 
@@ -106,20 +106,20 @@ describe('findReportPageProblems', () => {
 
   it('reports a field path listed in more than one row', () => {
     expect(problemsOf(page.replace('| `snapshots` |', '| `command` | Again. |\n| `snapshots` |'))).toEqual([
-      'apps/docs/content/docs/json-reference.mdx lists `command` in more than one row. Keep one.',
+      'apps/docs/content/docs/(reference)/json-reference.mdx lists `command` in more than one row. Keep one.',
     ])
   })
 
   it("reports a Value row whose first cell isn't code", () => {
     expect(problemsOf(page.replace('| `differs` |', '| differs |'))).toEqual([
-      'apps/docs/content/docs/json-reference.mdx has a row in the Value table under `snapshots[].status` whose first cell, "differs", isn\'t one value in backticks. Write it as one.',
-      "apps/docs/content/docs/json-reference.mdx doesn't list the value `differs` of `snapshots[].status`. Add a row for it.",
+      'apps/docs/content/docs/(reference)/json-reference.mdx has a row in the Value table under `snapshots[].status` whose first cell, "differs", isn\'t one value in backticks. Write it as one.',
+      "apps/docs/content/docs/(reference)/json-reference.mdx doesn't list the value `differs` of `snapshots[].status`. Add a row for it.",
     ])
   })
 
   it("reports a Value table under a heading that isn't a checked value field", () => {
     expect(problemsOf(page.replace('| Reason | What it means |', '| Value | What it means |'))).toEqual([
-      'apps/docs/content/docs/json-reference.mdx has a Value table under the heading "Other reasons", which isn\'t a status, reason or kind field of the report\'s types. Remove it or fix its heading.',
+      'apps/docs/content/docs/(reference)/json-reference.mdx has a Value table under the heading "Other reasons", which isn\'t a status, reason or kind field of the report\'s types. Remove it or fix its heading.',
     ])
   })
 })
