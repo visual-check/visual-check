@@ -41,7 +41,7 @@ In CI, the GitHub step summary lists the first 100 under **Flaky snapshots**, an
 A flaky snapshot has the same causes as a [first check that fails](/docs/getting-started#when-the-first-check-fails):
 
 - content that arrives after the story is ready needs a [`wait` hook](/docs/wait-hook);
-- content that changes on every load, such as a clock or random data, needs a mask;
+- content that changes on every load, such as today's date or random data, needs a fixed [`clock` or `randomSeed`](/docs/config#dates-and-random-data), and a clock that ticks on the screen needs a mask;
 - an image from a CDN needs one of the [remote content](/docs/remote-content) fixes;
 - motion visual-check can't bring to an end needs a [mask or a `wait` hook](/docs/animations).
 

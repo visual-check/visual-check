@@ -91,7 +91,7 @@ To run visual-check in CI, follow [CI](/docs/ci), which uses the [GitHub Action]
 Nothing changes between `update` and the first check, so a failure there usually means a story doesn't render the same way twice and needs tuning. The fix depends on what changes between two renders of the story.
 
 - Content that arrives after the story is ready, such as data from a mocked request that answers late, needs a [`wait` hook](/docs/wait-hook) that waits for it.
-- Content that is different on every load, such as a clock or random data, needs a mask.
+- Content that is different on every load, such as today's date or random data, needs a fixed [`clock` or `randomSeed`](/docs/config#dates-and-random-data). A clock that ticks on the screen needs a mask.
 - [Remote content](/docs/remote-content), such as an image from a CDN, can differ from one machine to another. Serve it from Storybook or mock it. That fixes it better than a mask.
 - visual-check shows most animations as if they had already finished, but some movement is out of its reach, such as a canvas, a Lottie animation or a GIF used as a CSS background. That needs a [mask or a `wait` hook](/docs/animations).
 
