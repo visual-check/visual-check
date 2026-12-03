@@ -14,6 +14,7 @@ import {
   recordedProcessesIn,
   runScript,
   serveIndex,
+  unreachableUrl,
   unusedPort,
   urlOf,
   waitUntilGone,
@@ -401,8 +402,8 @@ describe('the runner script with fake Storybooks', () => {
   })
 
   it('exits 2 at once, naming both ports, when a Storybook starts on another port than its URL', async () => {
-    // A port nothing listens on, so the CLI finds the Storybook unreachable. The fake starts on a port the system picks.
-    const url = urlOf(await unusedPort())
+    // A URL nothing answers at, so the CLI finds the Storybook unreachable. The fake starts on a port the system picks.
+    const url = unreachableUrl
     const storybooks = [{ name: 'docs', url }]
     const install = installSkill({
       cli: { command: fakeCliCommand(), cwd: '.' },
@@ -429,7 +430,7 @@ describe('the runner script with fake Storybooks', () => {
   })
 
   it('exits 2 with the end of its output when a Storybook exits before it answers', async () => {
-    const url = urlOf(await unusedPort())
+    const url = unreachableUrl
     const install = installSkill({
       cli: { command: fakeCliCommand(), cwd: '.' },
       storybooks: { docs: { command: fakeStorybookCommand('docs', 0, ['--fail']), cwd: '.' } },
@@ -452,7 +453,7 @@ describe('the runner script with fake Storybooks', () => {
   })
 
   it('exits 2 without waiting for a process a failed Storybook left behind holding its output', async () => {
-    const url = urlOf(await unusedPort())
+    const url = unreachableUrl
     const install = installSkill({
       cli: { command: fakeCliCommand(), cwd: '.' },
       storybooks: { docs: { command: fakeStorybookCommand('docs', 0, ['--fail', '--orphan']), cwd: '.' } },
@@ -475,7 +476,7 @@ describe('the runner script with fake Storybooks', () => {
     const webPort = await unusedPort()
     const storybooks = [
       { name: 'web', url: urlOf(webPort) },
-      { name: 'docs', url: urlOf(await unusedPort()) },
+      { name: 'docs', url: unreachableUrl },
     ]
     const install = installSkill({
       cli: { command: fakeCliCommand(), cwd: '.' },
@@ -526,7 +527,7 @@ describe('the runner script with fake Storybooks', () => {
   })
 
   it('exits 2 when setup.json has no start command for a Storybook the run needs', async () => {
-    const storybooks = [{ name: 'docs', url: urlOf(await unusedPort()) }]
+    const storybooks = [{ name: 'docs', url: unreachableUrl }]
     const install = installSkill({ cli: { command: fakeCliCommand(), cwd: '.' } })
 
     const result = await runScript(
