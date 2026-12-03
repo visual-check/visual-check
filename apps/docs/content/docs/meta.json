@@ -16,6 +16,7 @@
     "browser",
     "platforms-and-docker",
     "ci",
-    "security"
+    "security",
+    "storybook-addon"
   ]
 }

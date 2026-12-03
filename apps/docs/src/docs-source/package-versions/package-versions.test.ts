@@ -20,6 +20,7 @@ const versions: PackageVersions = {
   nextBrowserMajor: '158.0.0',
   nodeVersion: '22.17',
   storybookVersions: '9.1, 10 or 11',
+  addonStorybookVersions: '10',
   reactVersions: '18 and 19',
   vueVersions: '3',
   angularVersions: '18 and later',
@@ -42,27 +43,31 @@ describe('formatNodeVersion', () => {
 
 describe('formatPeerVersions', () => {
   it('strips carets, prereleases and trailing .0s, and joins the last with "or"', () => {
-    expect(formatPeerVersions('Storybook', '^9.1.0 || ^10.0.0 || ^11.0.0-0')).toBe('9.1, 10 or 11')
+    expect(formatPeerVersions('@visual-check/storybook', 'Storybook', '^9.1.0 || ^10.0.0 || ^11.0.0-0')).toBe(
+      '9.1, 10 or 11',
+    )
   })
 
   it('joins with "and" when asked', () => {
-    expect(formatPeerVersions('React', '^18.0.0 || ^19.0.0', 'and')).toBe('18 and 19')
+    expect(formatPeerVersions('@visual-check/storybook', 'React', '^18.0.0 || ^19.0.0', 'and')).toBe('18 and 19')
   })
 
   it('writes a single version as it is', () => {
-    expect(formatPeerVersions('Vue', '^3.0.0', 'and')).toBe('3')
-    expect(formatPeerVersions('Storybook', '^10.2.0')).toBe('10.2')
+    expect(formatPeerVersions('@visual-check/storybook', 'Vue', '^3.0.0', 'and')).toBe('3')
+    expect(formatPeerVersions('@visual-check/storybook', 'Storybook', '^10.2.0')).toBe('10.2')
   })
 
   it('writes a >= range as "and later"', () => {
-    expect(formatPeerVersions('Angular', '>=18.0.0', 'and')).toBe('18 and later')
-    expect(formatPeerVersions('Angular', '>=18.1.0', 'and')).toBe('18.1 and later')
+    expect(formatPeerVersions('@visual-check/storybook', 'Angular', '>=18.0.0', 'and')).toBe('18 and later')
+    expect(formatPeerVersions('@visual-check/storybook', 'Angular', '>=18.1.0', 'and')).toBe('18.1 and later')
   })
 
   it.each(['>=9.1', '>=18.0.0 <20', '^9.1 || ^10.0.0', '^9.1.0 | ^10.0.0', '~3.0.0', ''])(
     'throws on %j, naming the package',
     (range) => {
-      expect(() => formatPeerVersions('Vue', range)).toThrow(/Vue range, .* isn't \^X.Y.Z/)
+      expect(() => formatPeerVersions('@visual-check/storybook', 'Vue', range)).toThrow(
+        /@visual-check\/storybook's Vue range, .* isn't \^X.Y.Z/,
+      )
     },
   )
 })
@@ -159,6 +164,7 @@ describe('readPackageVersions', () => {
     expect(read.nextBrowserMajor).toBe(formatNextBrowserMajor(read.cliBrowserRange))
     expect(read.nodeVersion).toMatch(/^\d+\.\d+(\.\d+)?$/)
     expect(read.storybookVersions).toMatch(/^[\d.]+(, [\d.]+)* or [\d.]+$/)
+    expect(read.addonStorybookVersions).toMatch(/^[\d.]+((, [\d.]+)* or [\d.]+)?$/)
     expect(read.ubuntuVersion).toMatch(/^\d+\.\d+$/)
   })
 })

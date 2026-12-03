@@ -250,6 +250,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/storybook-addon',
+    file: 'docs/storybook-addon.html',
+    title: `Storybook addon · ${siteName}`,
+    description:
+      "Check the story you're looking at against its baselines, or rewrite them, from a panel in Storybook, and what that panel shows in a static build.",
+    canonical: `${siteUrl}/docs/storybook-addon`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/404',
     file: '_not-found.html',
     title: `Page not found · ${siteName}`,
