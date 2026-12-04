@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.3](https://github.com/visual-check/visual-check/compare/cli-v0.2.2...cli-v0.2.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* **cli:** init sets dir to the workspace root for a storybook an nx executor target starts ([#260](https://github.com/visual-check/visual-check/issues/260)) ([9333912](https://github.com/visual-check/visual-check/commit/9333912bc15a1978ff7ebc63b0a61c349c2a9377)), closes [#246](https://github.com/visual-check/visual-check/issues/246)
+* **cli:** run storybook add where the addon's package.json is ([#257](https://github.com/visual-check/visual-check/issues/257)) ([61e5255](https://github.com/visual-check/visual-check/commit/61e5255d658b9d078d2146be5e27c6c845f52ca9)), closes [#244](https://github.com/visual-check/visual-check/issues/244)
+* **cli:** select every story of an angular storybook whose builder styles change ([#259](https://github.com/visual-check/visual-check/issues/259)) ([687deb3](https://github.com/visual-check/visual-check/commit/687deb3b419e434329e659c96278fd3780c52959))
+
 ## [0.2.2](https://github.com/visual-check/visual-check/compare/cli-v0.2.1...cli-v0.2.2) (2026-12-04)
 
 

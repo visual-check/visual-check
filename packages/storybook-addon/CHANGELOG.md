@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/visual-check/visual-check/compare/storybook-addon-v0.2.2...storybook-addon-v0.2.3) (2026-12-04)
+
+
+### Miscellaneous Chores
+
+* **storybook-addon:** Synchronize visual-check versions
+
 ## [0.2.2](https://github.com/visual-check/visual-check/compare/storybook-addon-v0.2.1...storybook-addon-v0.2.2) (2026-12-04)
 
 
