@@ -1354,8 +1354,55 @@ export default defineConfig({
     const result = await runInit(root, tools)
 
     expect(result.exitCode).toBe(0)
-    expect(readText(root, 'libs/ui/.visual-check/.gitignore')).toBe(gitignore)
     expect(record.commands).toEqual(commandsIn(root, pnpmAddWithoutAddon, pnpmAddBrowser))
+    expect(result.summary?.nextSteps?.steps[0]).toEqual([
+      { command: 'pnpm exec nx run ui:storybook', text: ['Start Storybook, and keep it running'] },
+    ])
+  })
+
+  it('sets dir to the root for a project.json target, whose executor runs Storybook there, and keeps the baselines in the project', async () => {
+    const root = makeProject({
+      manifest: { name: 'acme', private: true, packageManager: 'pnpm@9.12.3' },
+      files: {
+        'nx.json': '{}',
+        'libs/ui/project.json': JSON.stringify({
+          name: 'ui',
+          targets: {
+            storybook: {
+              executor: '@storybook/angular:start-storybook',
+              options: { configDir: 'libs/ui/.storybook', port: 4400 },
+            },
+          },
+        }),
+        'libs/ui/.storybook/main.ts': '',
+      },
+    })
+    const result = await runInit(root, toolsOf().tools)
+
+    expect(result.exitCode).toBe(0)
+    expect(readText(root, 'visual-check.config.ts')).toContain(
+      "    ui: { configDir: 'libs/ui/.storybook', baselines: 'libs/ui/.visual-check/baselines', " +
+        "url: 'http://127.0.0.1:4400' },\n",
+    )
+    expect(readText(root, '.visual-check/.gitignore')).toBe(gitignore)
+  })
+
+  it("sets dir to the project folder for @nx/storybook/plugin's inferred target, which runs Storybook there", async () => {
+    const root = makeProject({
+      manifest: { name: 'acme', private: true, packageManager: 'pnpm@9.12.3' },
+      files: {
+        'nx.json': JSON.stringify({ plugins: ['@nx/storybook/plugin'] }),
+        'libs/ui/project.json': JSON.stringify({ name: 'ui' }),
+        'libs/ui/.storybook/main.ts': '',
+      },
+    })
+    const result = await runInit(root, toolsOf().tools)
+
+    expect(result.exitCode).toBe(0)
+    expect(readText(root, 'visual-check.config.ts')).toContain(
+      "    ui: { dir: 'libs/ui', url: 'http://127.0.0.1:6006' },\n",
+    )
+    expect(readText(root, 'libs/ui/.visual-check/.gitignore')).toBe(gitignore)
     expect(result.summary?.nextSteps?.steps[0]).toEqual([
       { command: 'pnpm exec nx run ui:storybook', text: ['Start Storybook, and keep it running'] },
     ])

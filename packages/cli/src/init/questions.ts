@@ -6,7 +6,7 @@ import { listOf, nonEmptyOf } from './list-of.js'
 import { commandLineOf, type Manifest, type PackageManager, scriptsOf, storybookCommandOf } from './package-manager.js'
 import { type Choice, countingPrompter, type Prompter } from './prompter.js'
 import { defaultConfigDir, storybookCallsOf } from './storybook-scripts.js'
-import { portOfStart, type StartWorkspace, startCommandOf, startWorkspaceOf } from './storybook-start.js'
+import { portOfStart, runDirOf, type StartWorkspace, startCommandOf, startWorkspaceOf } from './storybook-start.js'
 
 /**
  * What the person chose for one Storybook.
@@ -29,9 +29,13 @@ export interface StorybookAnswers {
    */
   startCommand: string
   /**
-   * The absolute folder of the Storybook's package, where it runs: its `dir` in the config.
+   * The absolute folder of the Storybook's package, which holds its baselines.
    */
   packageDir: string
+  /**
+   * The absolute folder Storybook runs in: its `dir` in the config. Mostly `packageDir`.
+   */
+  runDir: string
   /**
    * The absolute folder of the `package.json` the Storybook's dependencies go in.
    */
@@ -379,7 +383,7 @@ async function askStorybook(
     )
   }
 
-  return { configDir, name, url, startCommand, packageDir, manifestDir, manifest }
+  return { configDir, name, url, startCommand, packageDir, runDir: runDirOf(storybook, root), manifestDir, manifest }
 }
 
 /**

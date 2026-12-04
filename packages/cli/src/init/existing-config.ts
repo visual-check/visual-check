@@ -11,7 +11,7 @@ import { defaultStorybookPort } from './questions.js'
 import type { Message } from './segment.js'
 import { configEntryOf, configStorybookOf } from './setup-files.js'
 import { defaultConfigDir } from './storybook-scripts.js'
-import { portOfStart, startCommandOf, startWorkspaceOf } from './storybook-start.js'
+import { portOfStart, runDirOf, startCommandOf, startWorkspaceOf } from './storybook-start.js'
 
 /**
  * A Storybook of a config that was already there, which `init` sets up: its name, its absolute folders and its URL.
@@ -184,6 +184,7 @@ function missingStorybookHintOf(
       url: `http://127.0.0.1:${portOfStart(storybook.start) ?? defaultStorybookPort}`,
       configFolder: dirname(configPath),
       packageDir: storybook.packageDir,
+      runDir: runDirOf(storybook, root),
       configDir: join(root, storybook.configDir),
     }),
   )
@@ -203,11 +204,11 @@ function unloadableConfigOf(cwd: string, project: DetectedProject, path: string,
   return {
     path,
     names: Object.fromEntries(project.storybooks.map(({ configDir, defaultName }) => [configDir, defaultName])),
-    storybooks: project.storybooks.map(({ defaultName, packageDir, configDir }) => ({
-      name: defaultName,
-      dir: packageDir,
-      configDir: join(project.root, configDir),
-      baselines: defaultBaselinesIn(packageDir),
+    storybooks: project.storybooks.map((storybook) => ({
+      name: storybook.defaultName,
+      dir: runDirOf(storybook, project.root),
+      configDir: join(project.root, storybook.configDir),
+      baselines: defaultBaselinesIn(storybook.packageDir),
       url: undefined,
     })),
     notes: [`Warning: visual-check init left ${relativePathOf(cwd, path)} alone: ${error.message}`],

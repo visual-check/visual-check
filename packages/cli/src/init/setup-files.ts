@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
+import { defaultBaselinesIn } from '../config/resolve-config.js'
 import { relativePathOf } from './find-storybooks.js'
 import { dependencyFields, isJsonObject } from './package-manager.js'
 
@@ -38,18 +39,29 @@ export interface ConfigStorybook {
    */
   url: string
   /**
-   * The Storybook's package folder, relative to the config's folder. Left out when it is `'.'`.
+   * The folder Storybook runs in, relative to the config's folder. Left out when it is `'.'`.
    */
   dir?: string
   /**
    * Storybook's config folder, relative to `dir`. Left out when it is `'.storybook'`.
    */
   configDir?: string
+  /**
+   * The baselines folder, relative to `dir`. Left out when it is `'.visual-check/baselines'`.
+   */
+  baselines?: string
 }
 
 /**
- * Builds the config entry of a Storybook from where it is: its package folder becomes `dir`, relative to the config's
- * folder, and its config folder becomes `configDir`, relative to that package folder.
+ * The baselines folder the config uses when it sets none, relative to `dir`.
+ */
+const defaultBaselines = '.visual-check/baselines'
+
+/**
+ * Builds the config entry of a Storybook from where it is: the folder it runs in becomes `dir`, relative to the
+ * config's folder, and its config folder becomes `configDir`, relative to `dir`. Its baselines stay in its package
+ * folder: when that isn't `dir`, as for an Nx executor that runs Storybook in the workspace root, `baselines` points
+ * there, relative to `dir`.
  */
 export function configStorybookOf(place: {
   /**
@@ -69,17 +81,22 @@ export function configStorybookOf(place: {
    */
   packageDir: string
   /**
+   * The absolute folder Storybook runs in.
+   */
+  runDir: string
+  /**
    * The absolute path of Storybook's config folder.
    */
   configDir: string
 }): ConfigStorybook {
-  const { name, url, configFolder, packageDir, configDir } = place
+  const { name, url, configFolder, packageDir, runDir, configDir } = place
 
   return {
     name,
     url,
-    dir: relativePathOf(configFolder, packageDir),
-    configDir: relativePathOf(packageDir, configDir),
+    dir: relativePathOf(configFolder, runDir),
+    configDir: relativePathOf(runDir, configDir),
+    baselines: relativePathOf(runDir, defaultBaselinesIn(packageDir)),
   }
 }
 
@@ -112,7 +129,8 @@ function keyOf(name: string): string {
 
 /**
  * Returns the one-line object literal of a Storybook. The properties come in a fixed order: `dir`, `configDir`,
- * `url`. `dir` is left out when it is `'.'` and `configDir` when it is `'.storybook'`, the defaults.
+ * `baselines`, `url`. Each is left out when it is the default: `dir` when it is `'.'`, `configDir` when it is
+ * `'.storybook'` and `baselines` when it is `'.visual-check/baselines'`.
  */
 function storybookLiteralOf(storybook: ConfigStorybook): string {
   const properties: string[] = []
@@ -123,6 +141,10 @@ function storybookLiteralOf(storybook: ConfigStorybook): string {
 
   if (storybook.configDir !== undefined && storybook.configDir !== '.storybook') {
     properties.push(`configDir: ${quoted(storybook.configDir)}`)
+  }
+
+  if (storybook.baselines !== undefined && storybook.baselines !== defaultBaselines) {
+    properties.push(`baselines: ${quoted(storybook.baselines)}`)
   }
 
   properties.push(`url: ${quoted(storybook.url)}`)
@@ -140,7 +162,7 @@ export function configEntryOf(storybook: ConfigStorybook): string {
 
 /**
  * Returns the source of `visual-check.config.ts`. It holds only what differs from the defaults: each Storybook's
- * `url`, plus its `dir` and `configDir` when they aren't the defaults. Never `platform`, `image` or any other key.
+ * `url`, plus its `dir`, `configDir` and `baselines` when they aren't the defaults. Never `platform`, `image` or any other key.
  */
 export function configSourceOf(storybooks: readonly ConfigStorybook[]): string {
   const lines = storybooks.map((storybook) => `    ${configEntryOf(storybook)}`)

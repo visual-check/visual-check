@@ -53,6 +53,11 @@ export type StorybookStart =
        * inferred.
        */
       port: number | undefined
+      /**
+       * Whether `@nx/storybook/plugin` infers the target, which runs `storybook dev` in the project folder. A target in
+       * `project.json` runs its executor in the workspace root.
+       */
+      inferred: boolean
     }
 
 /**
@@ -152,15 +157,35 @@ export function nxStartOf(input: NxStartInput): StorybookStart | undefined {
     const served = typeof options.configDir === 'string' ? tidyFolder(options.configDir) : ownConfigDir
 
     if (served === configDir) {
-      return { kind: 'nx', project, target: 'storybook', port: portOf(options.port) }
+      return { kind: 'nx', project, target: 'storybook', port: portOf(options.port), inferred: false }
     }
   }
 
   const isProject = isJsonObject(projectJson) || hasManifest
 
   return inferredTarget !== undefined && isProject && configDir === ownConfigDir
-    ? { kind: 'nx', project, target: inferredTarget, port: undefined }
+    ? { kind: 'nx', project, target: inferredTarget, port: undefined, inferred: true }
     : undefined
+}
+
+/**
+ * Returns the absolute folder a Storybook runs in, which `index.json`'s `importPath`s are relative to: the workspace
+ * root for a `project.json` target, whose executor runs Storybook there, else its package folder.
+ */
+export function runDirOf(
+  storybook: {
+    /**
+     * The absolute folder of the Storybook's package.
+     */
+    packageDir: string
+    /**
+     * How the Storybook starts, or `undefined` when nothing found does.
+     */
+    start: StorybookStart | undefined
+  },
+  root: string,
+): string {
+  return storybook.start?.kind === 'nx' && !storybook.start.inferred ? root : storybook.packageDir
 }
 
 /**

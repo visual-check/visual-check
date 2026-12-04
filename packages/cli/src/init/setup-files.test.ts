@@ -174,11 +174,33 @@ describe('configStorybookOf', () => {
       url: 'http://127.0.0.1:6006',
       configFolder: '/r',
       packageDir,
+      runDir: packageDir,
       configDir,
     })
 
-    expect(storybook).toEqual({ name: 'web', url: 'http://127.0.0.1:6006', ...place })
+    expect(storybook).toEqual({
+      name: 'web',
+      url: 'http://127.0.0.1:6006',
+      baselines: '.visual-check/baselines',
+      ...place,
+    })
     expect(configEntryOf(storybook)).toBe(entry)
+  })
+
+  it('places a Storybook that runs in the root with its config folder and baselines in its package', () => {
+    const storybook = configStorybookOf({
+      name: 'ui-storybook',
+      url: 'http://127.0.0.1:4400',
+      configFolder: '/r',
+      packageDir: '/r/apps/ui-storybook',
+      runDir: '/r',
+      configDir: '/r/apps/ui-storybook/.storybook',
+    })
+
+    expect(configEntryOf(storybook)).toBe(
+      "'ui-storybook': { configDir: 'apps/ui-storybook/.storybook', " +
+        "baselines: 'apps/ui-storybook/.visual-check/baselines', url: 'http://127.0.0.1:4400' },",
+    )
   })
 })
 

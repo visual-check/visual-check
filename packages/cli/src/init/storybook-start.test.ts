@@ -6,6 +6,7 @@ import {
   nxStartOf,
   nxStorybookPluginTargetOf,
   portOfStart,
+  runDirOf,
   type StartWorkspace,
   type StorybookStart,
   startCommandOf,
@@ -44,6 +45,7 @@ describe('nxStartOf', () => {
       project: 'ui-lib',
       target: 'storybook',
       port: 4400,
+      inferred: false,
     })
   })
 
@@ -92,11 +94,12 @@ describe('nxStartOf', () => {
       project: 'ui',
       target: 'storybook',
       port: undefined,
+      inferred: false,
     })
   })
 
   it("infers the plugin's target for a project's .storybook", () => {
-    const inferred = { kind: 'nx', project: 'ui', target: 'sb', port: undefined }
+    const inferred = { kind: 'nx', project: 'ui', target: 'sb', port: undefined, inferred: true }
 
     expect(nxStartOf(inputOf({ projectJson: { name: 'ui' }, inferredTarget: 'sb' }))).toEqual(inferred)
     expect(nxStartOf(inputOf({ hasManifest: true, packageName: 'ui', inferredTarget: 'sb' }))).toEqual(inferred)
@@ -113,6 +116,7 @@ describe('nxStartOf', () => {
     expect(nxStartOf(inputOf({ projectJson: projectJson({ port: 4400 }), inferredTarget: 'sb' }))).toMatchObject({
       target: 'storybook',
       port: 4400,
+      inferred: false,
     })
   })
 })
@@ -143,12 +147,38 @@ describe('nxStorybookPluginTargetOf', () => {
   })
 })
 
+describe('runDirOf', () => {
+  const packageDir = '/r/apps/ui'
+
+  it('runs a Storybook a project.json target starts in the workspace root, where its executor runs', () => {
+    const start = { kind: 'nx', project: 'ui', target: 'storybook', port: 4400, inferred: false } as const
+
+    expect(runDirOf({ packageDir, start }, '/r')).toBe('/r')
+  })
+
+  it.each<[string, StorybookStart | undefined]>([
+    ['an inferred Nx target', { kind: 'nx', project: 'ui', target: 'storybook', port: undefined, inferred: true }],
+    [
+      'a script',
+      {
+        kind: 'script',
+        call: { script: 'storybook', subcommand: 'dev', port: 6006, configDir: undefined },
+        packageDir,
+        packageName: 'ui',
+      },
+    ],
+    ['no start', undefined],
+  ])('runs a Storybook with %s in its package folder', (_, start) => {
+    expect(runDirOf({ packageDir, start }, '/r')).toBe(packageDir)
+  })
+})
+
 describe('portOfStart', () => {
   it('gives the port of a script call or an Nx target', () => {
     const call = { script: 'sb', subcommand: 'dev' as const, configDir: undefined, port: 6007 }
 
     expect(portOfStart({ kind: 'script', call, packageDir: '/project', packageName: undefined })).toBe(6007)
-    expect(portOfStart({ kind: 'nx', project: 'ui', target: 'storybook', port: 4400 })).toBe(4400)
+    expect(portOfStart({ kind: 'nx', project: 'ui', target: 'storybook', port: 4400, inferred: false })).toBe(4400)
     expect(portOfStart(undefined)).toBeUndefined()
   })
 })
@@ -193,8 +223,8 @@ describe('startCommandOf', () => {
 
   it.each<[StorybookStart, string]>([
     [startIn('/p', 'app'), 'npm run sb'],
-    [{ kind: 'nx', project: 'ui', target: 'storybook', port: undefined }, 'npx nx run ui:storybook'],
-    [{ kind: 'nx', project: 'ui', target: 'sb', port: undefined }, 'npx nx run ui:sb'],
+    [{ kind: 'nx', project: 'ui', target: 'storybook', port: undefined, inferred: false }, 'npx nx run ui:storybook'],
+    [{ kind: 'nx', project: 'ui', target: 'sb', port: undefined, inferred: true }, 'npx nx run ui:sb'],
   ])('words %j under npm', (start, command) => {
     expect(startCommandOf(start, 'npm', workspaceOf(true))).toBe(command)
   })
@@ -203,7 +233,7 @@ describe('startCommandOf', () => {
     [false, 'npx --no-install nx run ui:storybook'],
     [true, 'yarn exec nx run ui:storybook'],
   ])('runs an Nx target through the nx binary under Yarn, Yarn 2 or later: %s', (yarnBerry, command) => {
-    const start: StorybookStart = { kind: 'nx', project: 'ui', target: 'storybook', port: undefined }
+    const start: StorybookStart = { kind: 'nx', project: 'ui', target: 'storybook', port: undefined, inferred: false }
 
     expect(startCommandOf(start, 'yarn', { ...workspaceOf(true), yarnBerry })).toBe(command)
   })

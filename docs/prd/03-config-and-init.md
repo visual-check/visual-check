@@ -166,6 +166,7 @@ Yarn 4 refuses a package version published less than a day ago by default (`npmM
 ## `init`: what it writes
 
 - **The config** at the workspace root, holding only what differs from the defaults.
+- **Each Storybook's `dir`** is the folder it runs in, which `index.json`'s `importPath`s are relative to: its package folder, except for a `storybook` target in `project.json`, whose executor runs Storybook in the workspace root. That one gets `dir` at the root, with `configDir` and `baselines` pointing into its project, so its baselines stay there.
 - **For each Storybook:**
   - `<configDir>/visual-check.ts`, which exports `visualCheck = defineVisualCheck({ modes: {} })` and carries a commented example of a `mobile` mode at 375×667, scale 2, with touch, and a comment that shows how to spread `visualCheck` into the parameters in `preview`, which sets options for every story;
   - `<dir>/.visual-check/.gitignore`.
