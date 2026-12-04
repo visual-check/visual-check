@@ -492,12 +492,13 @@ const endStateRuns = 10
 const storybook10Baselines = resolvePath(packageDir, '..', 'storybook-10-react', '.visual-check', 'baselines')
 
 /**
- * The hazard stories, by the pattern their IDs match, and what the hazards case checks beyond their outcomes: where
- * the one that navigates away goes and how many times its page loads, once and then on each of its 2 retries, what the
- * one that crashes says, the stories whose next story must pass, because they leave their page held or crashed, and
- * what the report's entries of the two broken ones hold. The one that crashes has no image, and neither has the one
- * that navigates away, whose entry gives where it went and keeps the warning its `play` logs before it follows the
- * link, which shows console messages survive the navigation.
+ * The hazard stories, by the pattern their IDs match, and what the hazards case checks beyond their outcomes: where the
+ * one that navigates away goes and how many times its page loads, once and then on each of its 2 retries, what the one
+ * that crashes says, the stories whose next story must pass, because they leave their page held or crashed, the story
+ * that must run right after the crash, as the first story on a fresh page, and what the report's entries of the two
+ * broken ones hold. The one that crashes has no image, and neither has the one that navigates away, whose entry gives
+ * where it went and keeps the warning its `play` logs before it follows the link, which shows console messages survive
+ * the navigation.
  *
  * The case runs with a `readyTimeout` of 60 s, in ms. The story that crashes fills V8's heap, about 3.8 GB, before its
  * renderer crashes: 1 to 4 s on a Mac, but 14 to 19 s on CI's runners, past the default 10 s.
@@ -508,6 +509,7 @@ const hazards = {
   navigatesAway: { storyId: 'hazards--navigates-away', says: 'navigated away to /categories/burgers', loads: 3 },
   crashes: { storyId: 'hazards--crashes', says: 'The page crashed' },
   followedByPass: ['hazards--before-unload', 'hazards--crashes'],
+  firstOnFreshPage: { after: 'hazards--crashes', storyId: 'hazards--corner-hover' },
   entries: [
     { storyId: 'hazards--crashes', reason: 'crashed', pageImage: false },
     {
@@ -2673,6 +2675,29 @@ function followedByPassProblems(run: CliRun, storyId: string): string[] {
 }
 
 /**
+ * Gives the problem with the snapshot line after `storyId`'s when it isn't `nextId`'s, or none when it is or `storyId`
+ * has no line.
+ */
+function followedByProblems(run: CliRun, storyId: string, nextId: string): string[] {
+  const index = run.snapshots.findIndex((snapshot) => snapshot.key === storyId)
+  const next = run.snapshots[index + 1]?.key
+
+  return index === -1 || next === nextId ? [] : [`test: the snapshot after ${storyId} is ${next}, expected ${nextId}`]
+}
+
+/**
+ * Gives the problem with a snapshot's line when it's flaky, so its first load differed from its baseline and only a
+ * retry, which reuses the page, matched it. None when it isn't, or has no line.
+ */
+function flakySnapshotProblems(run: CliRun, key: string): string[] {
+  const line = run.snapshots.find((snapshot) => snapshot.key === key)
+
+  return line?.detail.includes(flakyMark) === true
+    ? [`test: ${key} is flaky, expected it to pass in its first load`]
+    : []
+}
+
+/**
  * Gives the problem with the snapshot line after a story's when there is none or it didn't pass, or none when it
  * passed.
  */
@@ -2690,9 +2715,10 @@ function passedAfterProblems(storyId: string, next: SnapshotLine | undefined): s
  * On one worker, the hazard stories run one after the other in index order, and `test` against the committed baselines
  * gives exactly their expected outcomes. The story that navigates away is broken saying where it went, after its page
  * loaded 3 times. The story that crashes is broken saying its page crashed. The stories after `BeforeUnload` and
- * `Crashes` pass, so a page that a `beforeunload` dialog holds, or a crashed page that isn't replaced, shows. The
- * report beside the config counts and lists the expected outcomes, and the two broken stories' entries hold what
- * `hazards.entries` gives.
+ * `Crashes` pass, so a page that a `beforeunload` dialog holds, or a crashed page that isn't replaced, shows. The story
+ * after `Crashes` is `CornerHover`, the first story on its fresh page, and it passes in that first load, not flaky, so
+ * no pointer entered the page's top-left corner on a page's first load. The report beside the config counts and lists
+ * the expected outcomes, and the two broken stories' entries hold what `hazards.entries` gives.
  */
 async function checkHazards(expected: Outcomes): Promise<string[]> {
   return await withStorybookServer({}, (server) =>
@@ -2705,6 +2731,8 @@ async function checkHazards(expected: Outcomes): Promise<string[]> {
         ...navigatedAwayProblems(run, server),
         ...lineSaysProblems(run, hazards.crashes.storyId, hazards.crashes.says),
         ...hazards.followedByPass.flatMap((storyId) => followedByPassProblems(run, storyId)),
+        ...followedByProblems(run, hazards.firstOnFreshPage.after, hazards.firstOnFreshPage.storyId),
+        ...flakySnapshotProblems(run, hazards.firstOnFreshPage.storyId),
         ...reportProblems(folder, (report) => [
           ...reportOutcomeProblems(report, outcomesMatching(expected, hazards.filter), folder),
           ...brokenEntryProblems(report, hazards.entries),
@@ -5457,7 +5485,7 @@ if (setupProblems.length > 0) {
       run: () => checkStorageClearing(expected),
     },
     {
-      name: 'hazards: with 1 worker, test gives the expected outcomes, a story navigates away after 3 loads, a crash is reported, the stories after BeforeUnload and Crashes pass',
+      name: 'hazards: with 1 worker, test gives the expected outcomes, a story navigates away after 3 loads, a crash is reported, the stories after BeforeUnload and Crashes pass, CornerHover passes first on a fresh page, not flaky',
       run: () => checkHazards(expected),
     },
     {

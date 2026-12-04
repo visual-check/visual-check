@@ -259,6 +259,37 @@ function showsSrcdoc(frame: HTMLIFrameElement | null): boolean {
 }
 
 /**
+ * The stylesheet of the corner box: a `:hover` rule that turns it red, so a hovered snapshot shows it.
+ */
+const cornerBoxStyle = '.hazards-corner-box:hover { background: #fca5a5; }'
+
+/**
+ * A box in the page's top-left corner that says whether a pointer ever entered it, and turns red while one is over it.
+ * The pointer's entry is kept, so a pointer that leaves before the capture still shows.
+ */
+function CornerBox() {
+  const [entered, setEntered] = useState(false)
+
+  return (
+    <div
+      className="hazards-corner-box"
+      onPointerEnter={() => setEntered(true)}
+      style={{
+        width: 400,
+        padding: 16,
+        background: '#f4f4f5',
+        fontFamily: 'sans-serif',
+        fontSize: 16,
+        lineHeight: 1.5,
+      }}
+    >
+      <style>{cornerBoxStyle}</style>
+      {entered ? 'a pointer entered' : 'no pointer entered'}
+    </div>
+  )
+}
+
+/**
  * A link to a page outside Storybook, which the story's `play` follows.
  */
 function BurgersLink() {
@@ -326,6 +357,17 @@ export const Popup: Story = {
 export const Crashes: Story = {
   render: () => <MemoryHog />,
   play: allocateForever,
+}
+
+/**
+ * A box in the page's top-left corner that says whether a pointer entered it, and turns red under one. Nothing moves
+ * the pointer, so it shows no pointer, whichever story ran on its page before. With 1 worker it runs right after
+ * `Crashes`, on a fresh page, as the first story there: on Linux, Chromium gives a page's first document of a site a
+ * pointer at (0,0) of its own, which visual-check's warm-up takes in before the story loads.
+ */
+export const CornerHover: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <CornerBox />,
 }
 
 /**

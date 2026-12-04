@@ -46,6 +46,7 @@
   "hazards--alert": "passed",
   "hazards--before-unload": "passed",
   "hazards--confirm": "passed",
+  "hazards--corner-hover": "passed",
   "hazards--crashes": "broken",
   "hazards--download": "passed",
   "hazards--navigates-away": "broken",

@@ -42,6 +42,17 @@ const disposeTimeLimitMs = 5_000
 const maxTouchPoints = 5
 
 /**
+ * The path of the blank document a page loads from an origin before its first `goto` there, which the driver serves
+ * itself.
+ */
+const warmUpPath = '/__visual-check-warm-up'
+
+/**
+ * The blank document the warm-up serves, as base64 for `Fetch.fulfillRequest`.
+ */
+const warmUpBody = Buffer.from('<!doctype html>').toString('base64')
+
+/**
  * How many failed loads a page keeps per `goto`: the first ones.
  */
 const keptFailedLoads = 10
@@ -57,6 +68,38 @@ function readString(reply: Record<string, unknown>, field: string, method: strin
   }
 
   return value
+}
+
+/**
+ * The time limit of one `goto`, which its warm-up and its own load share.
+ */
+interface GotoLimit {
+  /**
+   * The `goto`'s whole time limit, in ms, as a timeout names it.
+   */
+  timeoutMs: number
+  /**
+   * What a timeout says.
+   */
+  timeoutMessage: string
+  /**
+   * Gives how much of the time limit is left, in ms, 0 once it has passed.
+   */
+  timeLeftMs: () => number
+}
+
+/**
+ * Gives the origin a `goto` to `url` warms the page up on: the URL's origin when it is http or https, such as
+ * `http://127.0.0.1:6006`. Undefined for any other URL, which has no server to warm up on.
+ */
+export function warmUpOriginOf(url: string): string | undefined {
+  const parsed = URL.parse(url)
+
+  if (parsed === null || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
+    return undefined
+  }
+
+  return parsed.origin
 }
 
 /**
@@ -395,6 +438,13 @@ class CdpPage implements Page {
   private viewport: PageViewport | undefined
 
   /**
+   * The origin the page last loaded a document from, its warm-up's or a `goto`'s, such as `http://127.0.0.1:6006`, so a
+   * later `goto` there needs no warm-up. Undefined before any load, and after a `goto` or a warm-up failed, since the
+   * page may have moved to another document.
+   */
+  private warmOrigin: string | undefined
+
+  /**
    * The last 50 messages the page script sent since the last `goto` started, oldest first.
    */
   private recentConsoleMessages: ConsoleMessage[] = []
@@ -548,40 +598,52 @@ class CdpPage implements Page {
    * stops listening once it settles. Forgets the document the last `goto` loaded at once, and follows the new one from
    * the moment its load event is taken in, so a commit right behind that event already counts. Once it has settled, it
    * stops the navigation, so a load that a late answer to `Page.navigate` reveals after the `goto` failed doesn't count.
-   * Forgets the messages the page sent, the loads that failed and the page errors before it.
+   * Forgets the messages the page sent, the loads that failed and the page errors before it, its warm-up's included.
+   *
+   * Before the page's first `goto` to an http or https origin, and before one to an origin other than the page's last,
+   * it warms the page up there: it loads a blank document from the origin that the driver serves itself, so no request
+   * reaches the server. On Linux, Chromium 158 sends a page's first document of a site a mouse move at (0,0) as it
+   * shows, and that document gets pointer events there again when a capture resizes it. Later documents of the site
+   * get none. Without the warm-up, an element in the story's top-left corner would be hovered in a page's first story
+   * and not in later ones ([#254](https://github.com/visual-check/visual-check/issues/254)). A pointer moved with
+   * `Input.dispatchMouseEvent` doesn't hold against it: the browser's own cursor stays at (0,0). The warm-up and the
+   * story share the `goto`'s time limit. It is observed Chromium behaviour the protocol doesn't promise, so check it
+   * again on a Chromium bump: the corner hover story in the e2e Hazards stories guards it.
    */
   async goto(url: string, timeoutMs: number): Promise<void> {
     this.throwIfFailed()
     this.loadedDocument = undefined
     this.gotoOrigin = undefined
+
+    const deadline = performance.now() + timeoutMs
+    const limit: GotoLimit = {
+      timeoutMs,
+      timeoutMessage: `The page didn't load ${url} within ${timeoutMs / 1000} s.`,
+      timeLeftMs: () => Math.max(0, deadline - performance.now()),
+    }
+    const origin = warmUpOriginOf(url)
+
+    if (origin !== undefined && origin !== this.warmOrigin) {
+      this.warmOrigin = undefined
+      await this.warmUp(origin, limit)
+      this.warmOrigin = origin
+    }
+
     this.requestWatch?.reset()
     this.recentConsoleMessages = []
     this.recentFailedLoads = []
     this.recentPageErrors = []
     this.messageContexts.clear()
 
-    const navigation = new MainFrameNavigation(url, this.ids.targetId, this.loaderIds, (later: readonly CdpEvent[]) =>
-      this.followLoadedDocument(url, later),
-    )
-    const stopListening = this.onSessionEvent((event: CdpEvent) => navigation.observe(event))
-
     try {
-      this.send('Page.navigate', { url }).then(
-        (result: Record<string, unknown>) => {
-          this.rememberLoader(result)
-          navigation.answer(result)
-        },
-        (error: unknown) => navigation.fail(error),
-      )
-      await this.guarded(navigation.done, timeoutMs, `The page didn't load ${url} within ${timeoutMs / 1000} s.`)
-    } finally {
-      navigation.stop()
-      stopListening()
+      await this.navigate(url, limit, (later: readonly CdpEvent[]) => this.followLoadedDocument(url, later))
+    } catch (error) {
+      this.warmOrigin = undefined
 
-      if (navigation.committed) {
-        this.loaderIds.clear()
-      }
+      throw error
     }
+
+    this.warmOrigin = origin
   }
 
   /**
@@ -915,6 +977,70 @@ class CdpPage implements Page {
   }
 
   /**
+   * Loads the warm-up's blank document from `origin`, serving it through `Fetch` for that one URL alone, and turns
+   * `Fetch` off again once the load has settled. Its document isn't followed: nothing that happens there counts.
+   */
+  private async warmUp(origin: string, limit: GotoLimit): Promise<void> {
+    const warmUpUrl = `${origin}${warmUpPath}`
+    const stopServing = this.onSessionEvent((event: CdpEvent) => {
+      if (event.method === 'Fetch.requestPaused' && typeof event.params.requestId === 'string') {
+        this.send('Fetch.fulfillRequest', {
+          requestId: event.params.requestId,
+          responseCode: 200,
+          responseHeaders: [{ name: 'Content-Type', value: 'text/html' }],
+          body: warmUpBody,
+        }).catch(() => undefined)
+      }
+    })
+
+    try {
+      await this.guarded(
+        this.send('Fetch.enable', { patterns: [{ urlPattern: warmUpUrl, requestStage: 'Request' }] }),
+        limit.timeLeftMs(),
+        limit.timeoutMessage,
+        limit.timeoutMs,
+      )
+      await this.navigate(warmUpUrl, limit, undefined)
+    } finally {
+      stopServing()
+      await this.send('Fetch.disable').catch(() => undefined)
+    }
+  }
+
+  /**
+   * Navigates the main frame to `url` and resolves on the new document's load event, within the time the `goto`'s limit
+   * leaves. For a `goto`'s own navigation, `onLoad` takes the events that came after that event while the navigation
+   * held them, and once the document has committed, the earlier navigations' loaders are forgotten. A warm-up passes no
+   * `onLoad` and keeps them, so the `goto` after it still ignores a late commit of a navigation before the warm-up.
+   */
+  private async navigate(
+    url: string,
+    limit: GotoLimit,
+    onLoad: ((later: readonly CdpEvent[]) => void) | undefined,
+  ): Promise<void> {
+    const navigation = new MainFrameNavigation(url, this.ids.targetId, this.loaderIds, onLoad ?? (() => undefined))
+    const stopListening = this.onSessionEvent((event: CdpEvent) => navigation.observe(event))
+
+    try {
+      this.send('Page.navigate', { url }).then(
+        (result: Record<string, unknown>) => {
+          this.rememberLoader(result)
+          navigation.answer(result)
+        },
+        (error: unknown) => navigation.fail(error),
+      )
+      await this.guarded(navigation.done, limit.timeLeftMs(), limit.timeoutMessage, limit.timeoutMs)
+    } finally {
+      navigation.stop()
+      stopListening()
+
+      if (navigation.committed && onLoad !== undefined) {
+        this.loaderIds.clear()
+      }
+    }
+  }
+
+  /**
    * Turns touch emulation on, with as many touch points as a phone, or off. Chromium takes no touch points below 1, so
    * they go only with `enabled`.
    */
@@ -1001,16 +1127,22 @@ class CdpPage implements Page {
 
   /**
    * Settles as `operation` does, unless the page can no longer be used first, or `timeLimitMs` passes first, which
-   * fails it with a `PageTimeoutError` carrying `timeoutMessage`. A `CdpError` that comes as the page navigates away
+   * fails it with a `PageTimeoutError` carrying `timeoutMessage` and `reportedLimitMs`, the time limit as the caller
+   * gave it, `timeLimitMs` unless a step of a longer call says otherwise. A `CdpError` that comes as the page navigates away
    * from the document its last `goto` loaded, once it has requested or started that navigation, fails it with a
    * `PageNavigatedAwayError` instead.
    */
-  private async guarded<T>(operation: Promise<T>, timeLimitMs: number, timeoutMessage: string): Promise<T> {
+  private async guarded<T>(
+    operation: Promise<T>,
+    timeLimitMs: number,
+    timeoutMessage: string,
+    reportedLimitMs: number = timeLimitMs,
+  ): Promise<T> {
     try {
       return await withinTimeLimit(
         this.unlessFailed(operation),
         timeLimitMs,
-        () => new PageTimeoutError(timeoutMessage, timeLimitMs),
+        () => new PageTimeoutError(timeoutMessage, reportedLimitMs),
       )
     } catch (error) {
       throw this.loadedDocument?.explain(error) ?? error

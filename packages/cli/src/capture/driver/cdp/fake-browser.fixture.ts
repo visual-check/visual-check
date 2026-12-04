@@ -52,6 +52,11 @@ export interface FakeBrowserOptions {
 }
 
 /**
+ * The path of the document a page warms up on, which the fake loads itself.
+ */
+const warmUpPathOfFake = '/__visual-check-warm-up'
+
+/**
  * The `Browser.getVersion` reply the fake browser gives by default.
  */
 export const defaultVersionReply = {
@@ -214,6 +219,32 @@ function navigateAndLoad(command: ReceivedCommand, browser: FakeBrowser): void {
 }
 
 /**
+ * Turns request interception on for the patterns' URLs, replacing any before.
+ */
+function enableFetch(command: ReceivedCommand, browser: FakeBrowser): void {
+  const patterns = Array.isArray(command.params.patterns) ? command.params.patterns : []
+
+  browser.interceptedUrls = patterns.map((pattern: unknown) => String((pattern as { urlPattern?: unknown }).urlPattern))
+  browser.reply(command, {})
+}
+
+/**
+ * Turns request interception off.
+ */
+function disableFetch(command: ReceivedCommand, browser: FakeBrowser): void {
+  browser.interceptedUrls = []
+  browser.reply(command, {})
+}
+
+/**
+ * Answers a request the browser paused, and loads the warm-up waiting for it, if one is.
+ */
+function fulfillRequest(command: ReceivedCommand, browser: FakeBrowser): void {
+  browser.reply(command, {})
+  browser.loadWarmUp(String(command.params.requestId))
+}
+
+/**
  * Answers an evaluation whose value is `undefined`.
  */
 function evaluateToUndefined(command: ReceivedCommand, browser: FakeBrowser): void {
@@ -267,6 +298,9 @@ const defaultHandlers: Record<string, CommandHandler> = {
   'Page.addScriptToEvaluateOnNewDocument': addInitScript,
   'Emulation.setDeviceMetricsOverride': answerEmpty,
   'Emulation.setTouchEmulationEnabled': answerEmpty,
+  'Fetch.enable': enableFetch,
+  'Fetch.disable': disableFetch,
+  'Fetch.fulfillRequest': fulfillRequest,
   'Page.navigate': navigateAndLoad,
   'Runtime.evaluate': evaluateToUndefined,
   'Page.getLayoutMetrics': answerLayoutMetrics,
@@ -291,6 +325,18 @@ export class FakeBrowser {
    * Every command the browser received, in order.
    */
   readonly received: ReceivedCommand[] = []
+
+  /**
+   * Every warm-up navigation the browser received, in order: a `Page.navigate` to a page's warm-up URL. The fake loads
+   * each itself, as Chromium does, and keeps it out of `received`, so a test's `Page.navigate` handler and its counts
+   * see only the navigations of the `goto`s themselves.
+   */
+  readonly warmUps: ReceivedCommand[] = []
+
+  /**
+   * The URLs request interception is on for, from the last `Fetch.enable`, none once `Fetch.disable` came.
+   */
+  interceptedUrls: string[] = []
 
   /**
    * The target each page session is attached to, by session id.
@@ -477,6 +523,47 @@ export class FakeBrowser {
   }
 
   /**
+   * Loads the warm-up whose request the browser paused as `requestId`, as Chromium does once the request is answered:
+   * `Page.frameNavigated` with the loader `warm-up-<n>`, the reply to its `Page.navigate`, then `Page.loadEventFired`.
+   * Does nothing for any other request.
+   */
+  loadWarmUp(requestId: string): void {
+    const index = Number(requestId.replace('warm-up-', '')) - 1
+    const command = requestId.startsWith('warm-up-') ? this.warmUps[index] : undefined
+
+    if (command === undefined) {
+      return
+    }
+
+    const targetId = this.sessionTargets.get(String(command.sessionId)) ?? ''
+    const loaderId = `warm-up-loader-${index + 1}`
+
+    this.emit(
+      'Page.frameNavigated',
+      { frame: mainFrame(targetId, String(command.params.url), loaderId) },
+      command.sessionId,
+    )
+    this.reply(command, { frameId: targetId, loaderId })
+    this.emit('Page.loadEventFired', { timestamp: 1 }, command.sessionId)
+  }
+
+  /**
+   * Starts a warm-up navigation: pauses its request for the page to answer when interception is on for its URL, as
+   * `Fetch.requestPaused` with the id `warm-up-<n>`, and otherwise fails it, as a server with no such page would.
+   */
+  private startWarmUp(command: ReceivedCommand): void {
+    this.warmUps.push(command)
+
+    const requestId = `warm-up-${this.warmUps.length}`
+
+    if (this.interceptedUrls.includes(String(command.params.url))) {
+      this.emit('Fetch.requestPaused', { requestId, request: { url: command.params.url } }, command.sessionId)
+    } else {
+      this.reply(command, { frameId: '', loaderId: requestId, errorText: 'net::ERR_HTTP_RESPONSE_CODE_FAILURE' })
+    }
+  }
+
+  /**
    * Writes one message to the CDP output, unless the process is exiting.
    */
   private send(message: Record<string, unknown>): void {
@@ -508,6 +595,12 @@ export class FakeBrowser {
       sessionId: message.sessionId,
     }
     const handler = this.handlers[command.method]
+
+    if (command.method === 'Page.navigate' && String(command.params.url).endsWith(warmUpPathOfFake)) {
+      this.startWarmUp(command)
+
+      return
+    }
 
     this.received.push(command)
 
