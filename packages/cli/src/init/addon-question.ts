@@ -16,10 +16,6 @@ export interface AddonAnswer {
    */
   name: string
   /**
-   * The absolute folder of the Storybook's package, where it runs.
-   */
-  packageDir: string
-  /**
    * The absolute folder of the `package.json` the addon goes in.
    */
   manifestDir: string
@@ -212,10 +208,9 @@ export async function askAddons(input: AddonQuestionInput): Promise<AddonAnswer[
 
   return fitting
     .filter(({ storybook }) => chosen.includes(storybook.configDir))
-    .map(({ storybook: { configDir, packageDir, manifestDir, manifest }, name }) => ({
+    .map(({ storybook: { configDir, manifestDir, manifest }, name }) => ({
       configDir,
       name,
-      packageDir,
       manifestDir,
       manifest,
     }))

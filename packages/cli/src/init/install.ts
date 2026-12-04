@@ -368,15 +368,17 @@ interface AddonStepsInput {
 }
 
 /**
- * Returns the `storybook add` command for each Storybook that gets the addon. It runs in the Storybook's package
- * folder, with `-c` and the config folder relative to it when that isn't `.storybook`. `--skip-install` keeps
- * `storybook add` from installing the addon, which the add command installs at its exact version.
+ * Returns the `storybook add` command for each Storybook that gets the addon. It runs in the folder of the
+ * `package.json` the addon goes in, with `-c` and the config folder relative to it when that isn't `.storybook`. That
+ * is the Storybook's package folder, or the root for an Nx project without a `package.json`, where `pnpm exec` finds no
+ * `storybook` binary. `--skip-install` keeps `storybook add` from installing the addon, which the add command installs
+ * at its exact version.
  */
 export function addonStepsOf(input: AddonStepsInput): AddonStep[] {
   const { addons, packageManager, yarnBerry, cliVersion, root } = input
 
-  return addons.map(({ configDir, name, packageDir, manifestDir }) => {
-    const ownConfigDir = relativePathOf(packageDir, join(root, configDir))
+  return addons.map(({ configDir, name, manifestDir }) => {
+    const ownConfigDir = relativePathOf(manifestDir, join(root, configDir))
     const configArgs = ownConfigDir === defaultConfigDir ? [] : ['-c', ownConfigDir]
     const commandLine = storybookCommandOf(
       packageManager,
@@ -384,7 +386,7 @@ export function addonStepsOf(input: AddonStepsInput): AddonStep[] {
       yarnBerry,
     )
 
-    return { name, dir: packageDir, commandLine, configDir: join(root, configDir), manifestDir, version: cliVersion }
+    return { name, dir: manifestDir, commandLine, configDir: join(root, configDir), manifestDir, version: cliVersion }
   })
 }
 
