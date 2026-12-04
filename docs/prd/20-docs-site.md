@@ -37,7 +37,7 @@ All under `/docs`.
   - Review changes: Tolerance and Baselines;
   - Run in CI: CI, and Platforms and Docker;
   - Tools: Storybook addon and Agent skill.
-- Reference lists Config, JSON reference, Supported Storybooks, Browser and Security, with no headings.
+- Reference lists Config, Story options, JSON reference, Supported Storybooks, Browser and Security, with no headings.
 - A group's heading is ink and isn't a link. Its pages hang from it on a line, and the current page draws its piece of the line in cyan.
 - Pages keep their addresses, `/docs/<slug>`.
 - On wide screens the table of contents marks the current heading with the brand's two plates on a left rail. The plates sit in register at rest and move off register on their way to a new heading. Nothing is marked until a heading is in view. On tablets and phones a cyan line marks the current heading.
@@ -59,6 +59,13 @@ All under `/docs`.
 - `init` under Rush.
 - `timezone`, `locale` and `colorScheme`.
 - `url` takes no user name or password, because visual-check sends no login.
+
+**Story options**
+
+- Every option of `visualCheck(...)`: what it does, its default, and a link to the guide that covers it.
+- Where options are set: `preview`, a stories file or a story, in a CSF object and in a story written as a function, with `Story.parameters`.
+- How levels merge: most specific value, key by key for `viewport` and `tolerance`, by name for `masks`, and lists that replace for `modes` and `expectedPageErrors`.
+- `disable`: `true` at any level leaves stories out, `false` brings one back, and `update` deletes a disabled story's baselines as orphans. Broken stories and Flaky snapshots point to it as the last resort.
 
 **Modes**
 

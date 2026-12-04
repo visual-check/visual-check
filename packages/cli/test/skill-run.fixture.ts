@@ -368,7 +368,19 @@ export function readJsonLines(path: string): Record<string, unknown>[] {
 }
 
 /**
- * A port on `127.0.0.1` that nothing listens on.
+ * The URL of a Storybook that never answers, for a test whose Storybook must stay unreachable or fail to start.
+ *
+ * It is on port 2, below every system's range of ports it hands out for port 0, so no test can listen on it. A port
+ * from `unusedPort` is free only when it's picked: another test file that runs at the same time can listen on it next,
+ * and then the script sees a Storybook answer at the URL. Port 1 won't do, since `fetch` refuses it as a bad port
+ * instead of trying to connect.
+ *
+ * @public
+ */
+export const unreachableUrl = urlOf(2)
+
+/**
+ * A port on `127.0.0.1` that nothing listens on when it's picked, for a fake Storybook to start on.
  *
  * @public
  */

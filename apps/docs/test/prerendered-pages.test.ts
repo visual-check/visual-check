@@ -272,6 +272,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/story-options',
+    file: 'docs/story-options.html',
+    title: `Story options · ${siteName}`,
+    description:
+      'Every option the visualCheck(...) helper takes, its default and how levels merge, and how disable leaves a story out of the check.',
+    canonical: `${siteUrl}/docs/story-options`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/docs/supported-storybooks',
     file: 'docs/supported-storybooks.html',
     title: `Supported Storybooks · ${siteName}`,
@@ -360,6 +371,7 @@ const sidebar: SidebarTab[] = [
         heading: null,
         pages: [
           '/docs/config',
+          '/docs/story-options',
           '/docs/json-reference',
           '/docs/supported-storybooks',
           '/docs/browser',

@@ -46,3 +46,5 @@ A flaky snapshot has the same causes as a [first check that fails](/docs/getting
 - motion visual-check can't bring to an end needs a [mask or a `wait` hook](/docs/animations).
 
 Raising `retries` lets more flaky snapshots pass, but the story still renders differently from one run to the next.
+
+When none of these fixes make a story render the same way, you can leave it out of the check with `disable: true`, as [Leave a story out](/docs/story-options#leave-a-story-out) explains. Keep it as the last resort, because a disabled story is never checked.
