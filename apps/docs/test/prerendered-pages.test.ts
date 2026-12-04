@@ -120,6 +120,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/affected-stories',
+    file: 'docs/affected-stories.html',
+    title: `Affected stories · ${siteName}`,
+    description:
+      "How a run picks the stories your changes can affect, why a preview that imports a library's barrel selects every story, and how to narrow it.",
+    canonical: `${siteUrl}/docs/affected-stories`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/docs/tolerance',
     file: 'docs/tolerance.html',
     title: `Tolerance · ${siteName}`,
@@ -360,7 +371,7 @@ const sidebar: SidebarTab[] = [
         pages: ['/docs/remote-content', '/docs/flaky-snapshots', '/docs/broken-stories'],
       },
       { heading: 'Review changes', pages: ['/docs/tolerance', '/docs/baselines'] },
-      { heading: 'Run in CI', pages: ['/docs/ci', '/docs/platforms-and-docker'] },
+      { heading: 'Run in CI', pages: ['/docs/ci', '/docs/affected-stories', '/docs/platforms-and-docker'] },
       { heading: 'Tools', pages: ['/docs/storybook-addon', '/docs/agent-skill'] },
     ],
   },

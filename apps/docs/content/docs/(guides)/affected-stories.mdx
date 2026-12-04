@@ -1,0 +1,72 @@
+---
+title: Affected stories
+description: How a run picks the stories your changes can affect, why a preview that imports a library's barrel selects every story, and how to narrow it.
+---
+
+On your machine, `test` and `update` check only the stories that your changes can affect. In CI they check every story, unless you pass `--affected`. A selected story is checked in every mode, and whenever visual-check can't work out which stories a change reaches, it checks them all.
+
+## How a run picks the stories
+
+The run first finds the changed files. It compares your working tree, untracked files included, with the merge base of `HEAD` and your main branch. To compare with another branch or commit, pass `--base`:
+
+```npm
+npm run visual:check -- --base origin/release
+```
+
+Then it walks the project's import graph backwards from each changed file, through every file that imports it, and selects each stories file the walk reaches. A stories file counts as a whole, so one affected stories file selects all its stories.
+
+Some changes select every story of a Storybook, because they can change how all of them render:
+
+- a change to Storybook's `preview` or `main` file, or a change whose walk reaches one of them;
+- a change to visual-check's config file, a lockfile or `pnpm-workspace.yaml`, which selects every story of every Storybook;
+- a change to a package's `package.json`, `tsconfig`, bundler or CSS config, or `.env` file, which selects every story of the Storybooks whose graph reaches that package.
+
+A file that no story imports and no rule names, such as a README, selects no story.
+
+## Why a change can select more stories than it reaches
+
+The import graph knows which files import which, and nothing about what a story renders. In a design-system monorepo, where most code is reached through a package's barrel file, that makes a run select far more stories than a change can alter. visual-check accepts this, because selecting a story too many costs time, while leaving out one that changed would miss a regression.
+
+### A preview that imports the library's barrel
+
+Many Storybooks wrap every story in the library's provider, and import it from the package's main entry:
+
+```tsx title=".storybook/preview.tsx"
+import { ThemeProvider } from '@acme/ui'
+```
+
+If `@acme/ui` is a barrel that re-exports every component, a change to any component reaches the barrel, the barrel reaches the preview, and the preview reaches every story. So every change in the library selects every story. In the trial on Mantine's own Storybook, a change to the `Kbd` component's CSS module selected all 3,809 snapshots, although only 6 stories render `Kbd`.
+
+### Barrels and type-only imports elsewhere
+
+The same happens wherever a barrel sits between a changed file and a stories file. A shared folder of demos or docs data often has an `index.ts` that re-exports every file in it with `export *`, so a story that imports one thing from it is reached by changes to all of them.
+
+An `import type` counts as an import too, even though it never changes what a story renders. In the Mantine trial, a comment added to the `BarChart` component selected 863 snapshots. One data file in a shared docs package imported a type from the charts package, that package's barrel re-exported the file, and 41 demos of other components, such as `Accordion` and `Select`, imported the barrel.
+
+## Narrow the selection
+
+You can make the selection smaller in two ways, or accept it as it is.
+
+Import the provider from its own file in the preview, so the preview no longer reaches the barrel:
+
+```tsx title=".storybook/preview.tsx"
+import { ThemeProvider } from '@acme/ui' // [!code --]
+import { ThemeProvider } from '@acme/ui/src/theme-provider' // [!code ++]
+```
+
+This helps only when that file doesn't import the barrel itself. Import shared helpers in stories the same way, from the file that defines them rather than from an `index.ts`.
+
+When a group of files can change without changing any picture, such as test files or docs data that no story shows, list them in [`affected.ignore`](/docs/config#affected-stories). A changed file that matches it selects no story, so list only files you're sure about:
+
+```ts title="visual-check.config.ts"
+import { defineConfig } from '@visual-check/cli'
+
+export default defineConfig({
+  storybooks: { web: { url: 'http://127.0.0.1:6006' } },
+  affected: {
+    ignore: ['**/*.test.ts', 'packages/docs-data/**'],
+  },
+})
+```
+
+If neither fits, accept the larger selection, or check every story with `--all` and let the run take longer. A story selected without need passes, because nothing it shows has changed.
