@@ -120,6 +120,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/overview',
+    file: 'docs/overview.html',
+    title: `Overview · ${siteName}`,
+    description:
+      'What happens in one visual-check run, from the stories it picks to the report it writes, with a link to the page that explains each part.',
+    canonical: `${siteUrl}/docs/overview`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/docs/affected-stories',
     file: 'docs/affected-stories.html',
     title: `Affected stories · ${siteName}`,
@@ -357,6 +368,16 @@ const sidebar: SidebarTab[] = [
     groups: [
       { heading: null, pages: ['/docs', '/docs/getting-started'] },
       {
+        heading: 'How it works',
+        pages: [
+          '/docs/overview',
+          '/docs/affected-stories',
+          '/docs/baselines',
+          '/docs/tolerance',
+          '/docs/platforms-and-docker',
+        ],
+      },
+      {
         heading: 'Write stories',
         pages: [
           '/docs/modes',
@@ -370,8 +391,7 @@ const sidebar: SidebarTab[] = [
         heading: 'Keep snapshots stable',
         pages: ['/docs/remote-content', '/docs/flaky-snapshots', '/docs/broken-stories'],
       },
-      { heading: 'Review changes', pages: ['/docs/tolerance', '/docs/baselines'] },
-      { heading: 'Run in CI', pages: ['/docs/ci', '/docs/affected-stories', '/docs/platforms-and-docker'] },
+      { heading: 'Run in CI', pages: ['/docs/ci'] },
       { heading: 'Tools', pages: ['/docs/storybook-addon', '/docs/agent-skill'] },
     ],
   },
