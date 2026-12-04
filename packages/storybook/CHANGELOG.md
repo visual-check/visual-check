@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/visual-check/visual-check/compare/storybook-v0.2.1...storybook-v0.2.2) (2026-12-04)
+
+
+### Features
+
+* **cli:** pin the page's clock and seed Math.random during capture, with clock and randomSeed ([#249](https://github.com/visual-check/visual-check/issues/249)) ([8c8a8fc](https://github.com/visual-check/visual-check/commit/8c8a8fc247dc3bef5ab48572a42419fede91d3b5))
+
 ## [0.2.1](https://github.com/visual-check/visual-check/compare/storybook-v0.2.0...storybook-v0.2.1) (2026-11-29)
 
 
