@@ -11,6 +11,7 @@ import {
   PageTimeoutError,
 } from '../driver.js'
 import { launchCdpDriver } from './cdp-driver.js'
+import { warmUpOriginOf } from './cdp-page.js'
 import {
   type CommandHandler,
   childFrame,
@@ -484,7 +485,7 @@ describe('Driver.newPage', () => {
 })
 
 describe('Page', () => {
-  it('turns on no Network, lifecycle events or request interception through a whole capture', async () => {
+  it('turns on no Network or lifecycle events through a whole capture, and request interception only for its warm-up', async () => {
     const { browser, page } = await openPage()
 
     await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1, touch: false })
@@ -515,6 +516,9 @@ describe('Page', () => {
         'Log.enable',
         'Emulation.setDeviceMetricsOverride',
         'Emulation.setTouchEmulationEnabled',
+        'Fetch.enable',
+        'Fetch.fulfillRequest',
+        'Fetch.disable',
         'Page.navigate',
         'Runtime.evaluate',
         'Page.getLayoutMetrics',
@@ -875,6 +879,169 @@ describe('Page.goto', () => {
     expect(failure).toMatchObject({ message: `The page didn't load ${storyUrl} within 0.05 s.`, timeoutMs: 50 })
   })
 })
+
+describe("Page.goto's warm-up", () => {
+  /**
+   * The URL a page warms up on before its first goto to the story's origin.
+   */
+  const warmUpUrl = `${storyOrigin}/__visual-check-warm-up`
+
+  /**
+   * The session commands that make up a warm-up and the goto's own navigation, in order, without their params.
+   */
+  const gotoMethods = (browser: FakeBrowser): string[] =>
+    browser.received
+      .filter((command) => /^(Fetch\.|Page\.navigate$)/.test(command.method))
+      .map((command) => command.method)
+
+  it("loads a blank document from the goto's origin, served by the driver, before the page's first goto there", async () => {
+    const { browser, page } = await openPage()
+
+    await page.goto(storyUrl, 1000)
+    expect(browser.warmUps.map((command) => command.params)).toEqual([{ url: warmUpUrl }])
+    expect(sentOf(browser, 'Fetch.enable')).toEqual([
+      {
+        method: 'Fetch.enable',
+        params: { patterns: [{ urlPattern: warmUpUrl, requestStage: 'Request' }] },
+        sessionId,
+      },
+    ])
+    expect(sentOf(browser, 'Fetch.fulfillRequest')).toEqual([
+      {
+        method: 'Fetch.fulfillRequest',
+        params: {
+          requestId: 'warm-up-1',
+          responseCode: 200,
+          responseHeaders: [{ name: 'Content-Type', value: 'text/html' }],
+          body: Buffer.from('<!doctype html>').toString('base64'),
+        },
+        sessionId,
+      },
+    ])
+    expect(gotoMethods(browser)).toEqual(['Fetch.enable', 'Fetch.fulfillRequest', 'Fetch.disable', 'Page.navigate'])
+    expect(sentOf(browser, 'Page.navigate')).toEqual([
+      { method: 'Page.navigate', params: { url: storyUrl }, sessionId },
+    ])
+  })
+
+  it('warms up no more for later gotos to the same origin, and again for another origin', async () => {
+    const { browser, page } = await openPage()
+
+    await page.goto(storyUrl, 1000)
+    await page.goto(burgersUrl, 1000)
+    expect(browser.warmUps).toHaveLength(1)
+    await page.goto('http://127.0.0.1:6007/iframe.html', 1000)
+    expect(browser.warmUps.map((command) => command.params.url)).toEqual([
+      warmUpUrl,
+      'http://127.0.0.1:6007/__visual-check-warm-up',
+    ])
+  })
+
+  it('warms up again after a goto that failed', async () => {
+    const { browser, page } = await openPage({
+      handlers: {
+        'Page.navigate': (command: ReceivedCommand, fake: FakeBrowser) => {
+          if (fake.timesReceived(command.method) === 1) {
+            fake.reply(command, { frameId: targetId, loaderId: 'loader-1', errorText: 'net::ERR_CONNECTION_RESET' })
+
+            return
+          }
+
+          fake.emit('Page.frameNavigated', { frame: mainFrame(targetId, storyUrl, 'loader-2') }, sessionId)
+          fake.reply(command, { frameId: targetId, loaderId: 'loader-2' })
+          fake.emit('Page.loadEventFired', { timestamp: 1 }, sessionId)
+        },
+      },
+    })
+
+    await expect(page.goto(storyUrl, 1000)).rejects.toBeInstanceOf(PageLoadError)
+    await page.goto(storyUrl, 1000)
+    expect(browser.warmUps).toHaveLength(2)
+  })
+
+  it('warms up on no origin for a URL other than http or https', async () => {
+    const { browser, page } = await openPage()
+
+    await page.goto('data:text/html,story', 1000)
+    expect(browser.warmUps).toEqual([])
+    expect(sentOf(browser, 'Fetch.enable')).toEqual([])
+  })
+
+  it("fails with the goto's own PageTimeoutError, and turns Fetch off, when the warm-up doesn't load in time", async () => {
+    const { browser, page } = await openPage({ handlers: { 'Fetch.fulfillRequest': () => undefined } })
+    const failure = await page.goto(storyUrl, 50).catch((error: unknown) => error)
+
+    expect(failure).toBeInstanceOf(PageTimeoutError)
+    expect(failure).toMatchObject({ message: `The page didn't load ${storyUrl} within 0.05 s.`, timeoutMs: 50 })
+    expect(gotoMethods(browser)).toEqual(['Fetch.enable', 'Fetch.fulfillRequest', 'Fetch.disable'])
+  })
+
+  it("leaves the goto's own load the time the warm-up didn't use", async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+
+    const { page } = await openPage({
+      handlers: {
+        'Fetch.fulfillRequest': (command: ReceivedCommand, fake: FakeBrowser) => {
+          setTimeout(() => fulfillLater(command, fake), 40)
+        },
+        'Page.navigate': () => undefined,
+      },
+    })
+    const failure = page.goto(storyUrl, 100).catch((error: unknown) => error)
+
+    await vi.advanceTimersByTimeAsync(40)
+    expect(await hasSettled(failure)).toBe(false)
+    await vi.advanceTimersByTimeAsync(59)
+    expect(await hasSettled(failure)).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await failure).toMatchObject({ message: `The page didn't load ${storyUrl} within 0.1 s.`, timeoutMs: 100 })
+  })
+
+  it("forgets what the warm-up's document sent", async () => {
+    const { page } = await openPage({
+      handlers: {
+        'Fetch.fulfillRequest': (command: ReceivedCommand, fake: FakeBrowser) => {
+          const [warmUp] = fake.warmUps
+
+          fake.reply(command, {})
+          fake.emit('Page.frameNavigated', { frame: mainFrame(targetId, warmUpUrl, 'warm-up-loader') }, sessionId)
+          fake.emit('Runtime.executionContextCreated', executionContext(50, targetId), sessionId)
+          sendMessage(fake, logged('the warm-up'), 50)
+          fake.reply(warmUp as ReceivedCommand, { frameId: targetId, loaderId: 'warm-up-loader' })
+          fake.emit('Page.loadEventFired', { timestamp: 1 }, sessionId)
+        },
+      },
+    })
+
+    await page.goto(storyUrl, 1000)
+    expect(page.consoleMessages()).toEqual([])
+  })
+})
+
+describe('warmUpOriginOf', () => {
+  it.each([
+    ['http://127.0.0.1:6006/iframe.html?id=a--b', 'http://127.0.0.1:6006'],
+    ['https://storybook.example.com/sub/iframe.html#x', 'https://storybook.example.com'],
+    ['http://storybook:80/iframe.html', 'http://storybook'],
+  ])('gives the origin of %s', (url, origin) => {
+    expect(warmUpOriginOf(url)).toBe(origin)
+  })
+
+  it.each(['data:text/html,story', 'about:blank', 'file:///tmp/storybook/iframe.html', 'not a url'])(
+    'gives no origin for %s',
+    (url) => {
+      expect(warmUpOriginOf(url)).toBeUndefined()
+    },
+  )
+})
+
+/**
+ * Answers a paused warm-up request the way the default handler does: replies, then loads the warm-up.
+ */
+function fulfillLater(command: ReceivedCommand, browser: FakeBrowser): void {
+  browser.reply(command, {})
+  browser.loadWarmUp(String(command.params.requestId))
+}
 
 describe('Page.evaluate', () => {
   it('evaluates in the main frame with a user gesture, awaiting a promise and returning the value as JSON', async () => {
