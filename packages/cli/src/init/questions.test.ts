@@ -110,9 +110,7 @@ describe('askQuestions', () => {
       ],
       scripts: { test: { name: 'visual:check', add: true }, update: { name: 'visual:update', add: true } },
       skill: true,
-      addons: [
-        { configDir: '.storybook', name: 'project', packageDir: '/project', manifestDir: '/project', manifest: {} },
-      ],
+      addons: [{ configDir: '.storybook', name: 'project', manifestDir: '/project', manifest: {} }],
     })
     expect(warnings).toEqual([])
   })
@@ -573,9 +571,7 @@ describe('askQuestions', () => {
       defaultValue: ['.storybook', 'docs/.storybook'],
       hint: hints.addon,
     })
-    expect(answers.addons).toEqual([
-      { configDir: 'docs/.storybook', name: 'b', packageDir: '/project', manifestDir: '/project', manifest: {} },
-    ])
+    expect(answers.addons).toEqual([{ configDir: 'docs/.storybook', name: 'b', manifestDir: '/project', manifest: {} }])
   })
 
   it('asks no Storybook question with an existing config, and names the addon choice after the config', async () => {
@@ -588,9 +584,7 @@ describe('askQuestions', () => {
       'Install the agent skill?',
       'Add the Storybook addon to web?',
     ])
-    expect(answers.addons).toEqual([
-      { configDir: '.storybook', name: 'web', packageDir: '/project', manifestDir: '/project', manifest: {} },
-    ])
+    expect(answers.addons).toEqual([{ configDir: '.storybook', name: 'web', manifestDir: '/project', manifest: {} }])
   })
 
   it('does not warn about an explicit default port that matches the start script', async () => {
@@ -645,9 +639,7 @@ describe('askQuestions', () => {
       ],
       scripts: { test: { name: 'visual:check', add: true }, update: { name: 'visual:update', add: true } },
       skill: true,
-      addons: [
-        { configDir: '.storybook', name: 'project', packageDir: '/project', manifestDir: '/project', manifest: {} },
-      ],
+      addons: [{ configDir: '.storybook', name: 'project', manifestDir: '/project', manifest: {} }],
     })
     expect(warnings).toEqual([])
     expect(prompter.notes).toEqual([
@@ -735,7 +727,6 @@ describe('askQuestions', () => {
         {
           configDir: 'packages/web/.storybook',
           name: 'web',
-          packageDir: '/project/packages/web',
           manifestDir: '/project/packages/web',
           manifest: {},
         },

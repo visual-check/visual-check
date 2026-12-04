@@ -467,10 +467,10 @@ describe('addonStepsOf', () => {
   const base = { packageManager: 'pnpm' as const, yarnBerry: false, cliVersion: '0.0.0', root: '/p' }
 
   /**
-   * An addon answer for the Storybook in `configDir`, relative to the root, of the package in `packageDir`.
+   * An addon answer for the Storybook in `configDir`, relative to the root, whose `package.json` is in `manifestDir`.
    */
-  function addonOf(configDir: string, name: string, packageDir: string) {
-    return { configDir, name, packageDir, manifestDir: packageDir, manifest: {} }
+  function addonOf(configDir: string, name: string, manifestDir: string) {
+    return { configDir, name, manifestDir, manifest: {} }
   }
 
   it("runs storybook add with --skip-install in the Storybook's package folder, and pins in its package.json", () => {
@@ -489,16 +489,33 @@ describe('addonStepsOf', () => {
     ])
   })
 
-  it("pins in the package.json of the Storybook's dependencies when its package has none", () => {
+  it("runs in the folder of the Storybook's package.json when its package has none, with -c relative to it", () => {
     const [step] = addonStepsOf({
       ...base,
-      addons: [{ ...addonOf('libs/ui/.storybook', 'ui', '/p/libs/ui'), manifestDir: '/p' }],
+      addons: [addonOf('libs/ui/.storybook', 'ui', '/p')],
     })
 
-    expect(step).toMatchObject({ dir: '/p/libs/ui', manifestDir: '/p' })
+    expect(step).toMatchObject({
+      dir: '/p',
+      commandLine: {
+        command: 'pnpm',
+        args: [
+          'exec',
+          'storybook',
+          'add',
+          '@visual-check/storybook-addon@0.0.0',
+          '--yes',
+          '--skip-install',
+          '-c',
+          'libs/ui/.storybook',
+        ],
+      },
+      configDir: '/p/libs/ui/.storybook',
+      manifestDir: '/p',
+    })
   })
 
-  it('passes a config folder other than .storybook with -c, relative to the package folder', () => {
+  it('passes a config folder other than .storybook with -c, relative to the package.json folder', () => {
     const steps = addonStepsOf({
       ...base,
       addons: [
@@ -791,7 +808,6 @@ describe('rushInstallOf', () => {
       {
         configDir: 'libs/ui/docs',
         name: 'ui',
-        packageDir: '/p/libs/ui',
         manifestDir: '/p/libs/ui',
         manifest: {},
       },

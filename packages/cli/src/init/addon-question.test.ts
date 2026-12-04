@@ -88,8 +88,8 @@ describe('askAddons', () => {
       },
     ])
     expect(addons).toEqual([
-      { configDir: 'a/.storybook', name: 'a', packageDir: '/project/a', manifestDir: '/project/a', manifest: {} },
-      { configDir: 'e/.storybook', name: 'e', packageDir: '/project', manifestDir: '/project', manifest: {} },
+      { configDir: 'a/.storybook', name: 'a', manifestDir: '/project/a', manifest: {} },
+      { configDir: 'e/.storybook', name: 'e', manifestDir: '/project', manifest: {} },
     ])
   })
 
@@ -99,9 +99,7 @@ describe('askAddons', () => {
     expect(records).toEqual([
       { kind: 'confirm', message: 'Add the Storybook addon to project?', defaultValue: true, hint },
     ])
-    expect(addons).toEqual([
-      { configDir: '.storybook', name: 'project', packageDir: '/project', manifestDir: '/project', manifest: {} },
-    ])
+    expect(addons).toEqual([{ configDir: '.storybook', name: 'project', manifestDir: '/project', manifest: {} }])
   })
 
   it('takes no for one Storybook', async () => {
@@ -130,9 +128,7 @@ describe('askAddons', () => {
     const some = await ask([['docs/.storybook']], storybooks)
     const none = await ask([[]], storybooks)
 
-    expect(some.addons).toEqual([
-      { configDir: 'docs/.storybook', name: 'b', packageDir: '/project', manifestDir: '/project', manifest: {} },
-    ])
+    expect(some.addons).toEqual([{ configDir: 'docs/.storybook', name: 'b', manifestDir: '/project', manifest: {} }])
     expect(none.addons).toEqual([])
   })
 
@@ -147,9 +143,7 @@ describe('askAddons', () => {
       prompter,
     })
 
-    expect(addons).toEqual([
-      { configDir: 'docs/.storybook', name: 'docs', packageDir: '/project', manifestDir: '/project', manifest: {} },
-    ])
+    expect(addons).toEqual([{ configDir: 'docs/.storybook', name: 'docs', manifestDir: '/project', manifest: {} }])
   })
 
   it('offers the addon only to the Storybooks of an existing config, named as the config names them', async () => {
@@ -162,9 +156,7 @@ describe('askAddons', () => {
     expect(records).toEqual([
       { kind: 'confirm', message: 'Add the Storybook addon to docs?', defaultValue: true, hint },
     ])
-    expect(addons).toEqual([
-      { configDir: 'docs/.storybook', name: 'docs', packageDir: '/project', manifestDir: '/project', manifest: {} },
-    ])
+    expect(addons).toEqual([{ configDir: 'docs/.storybook', name: 'docs', manifestDir: '/project', manifest: {} }])
   })
 })
 
