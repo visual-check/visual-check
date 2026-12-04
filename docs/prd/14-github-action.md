@@ -22,15 +22,16 @@ A composite Action and a reusable workflow live in the public repo `visual-check
 
 ## The Action's inputs
 
-| Input               | Does                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| `storybook`         | Runs one named Storybook                                                                    |
-| `shard`             | `k/n`, passed as `--shard`. The Action also reads the index from it for the artifact's name |
-| `affected`          | Passes `--affected`, on pull requests only. On other events it's ignored with a note        |
-| `consistency`       | Runs only the consistency check                                                             |
-| `working-directory` | Where the config search starts                                                              |
-| `args`              | Extra CLI arguments, such as `--workers`                                                    |
-| `retention-days`    | Passed to the artifact upload. Defaults to the repo's setting                               |
+| Input               | Does                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `storybook`         | Runs one named Storybook                                                                     |
+| `shard`             | `k/n`, passed as `--shard`. The Action also reads the index from it for the artifact's name  |
+| `affected`          | Passes `--affected`, on pull requests only. On other events it's ignored with a note         |
+| `consistency`       | Runs only the consistency check                                                              |
+| `working-directory` | Where the config search starts                                                               |
+| `args`              | Extra CLI arguments, such as `--workers`                                                     |
+| `artifact-suffix`   | Added to the artifact's name as `-<suffix>`, so calls in one workflow run keep their reports |
+| `retention-days`    | Passed to the artifact upload. Defaults to the repo's setting                                |
 
 - **Outputs:** `exit-code`, `report-dir` and `artifact-url`.
 - With no selection input, CI covers all stories.
@@ -40,7 +41,7 @@ A composite Action and a reusable workflow live in the public repo `visual-check
 
 For exit 1 and exit 2 alike, the Action:
 
-1. uploads `.visual-check/report/` as one artifact, named `visual-check-report[-<storybook>][-<k>-of-<n>]`, or `visual-check-consistency[-<storybook>]` for the consistency check;
+1. uploads `.visual-check/report/` as one artifact, named `visual-check-report[-<storybook>][-<k>-of-<n>][-<artifact-suffix>]`, or `visual-check-consistency[-<storybook>][-<artifact-suffix>]` for the consistency check;
 2. appends the artifact's link to the step summary the CLI wrote;
 3. prints the run summary's link and the artifact's link as the job log's last lines, which is where a failed check's Details opens;
 4. exits with the CLI's code.
@@ -63,6 +64,7 @@ For exit 1 and exit 2 alike, the Action:
 | `storybook`         | Every Storybook      |                                                                                                                     |
 | `repository`        | The run's repository | The repository every job checks out, as `owner/name`. Another repository is checked out at its default branch       |
 | `artifact`          | None                 | An artifact of the run that every job downloads into `$RUNNER_TEMP/<name>` before `setup`                           |
+| `artifact-suffix`   | None                 | Passed to the Action in every job, for a workflow run that calls this workflow more than once                       |
 
 - Secrets come through `secrets: inherit`, for private registries.
 - A plan job turns `shards` into the matrix, with `fail-fast: false`.

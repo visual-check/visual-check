@@ -105,6 +105,8 @@ The consistency check runs once, in a job of its own, and the shard jobs wait fo
 
 Each shard uploads its own report, and the artifact's name ends in `-<k>-of-<n>`. The consistency job's artifact is named `visual-check-consistency`. Both names gain `-<storybook>` when a run checks one Storybook with the `storybook` input.
 
+A workflow run that calls the Action or the reusable workflow more than once with the same Storybook and shard count, such as once per operating system or once per run of a matrix, would give two reports the same name, and the later upload replaces the earlier one. Give each call its own `artifact-suffix`, such as `artifact-suffix: run-${{ matrix.run }}`, and the names end in `-<suffix>`.
+
 ### With the reusable workflow
 
 The reusable workflow builds those jobs from a shard count. Every job runs your `setup` commands after it checks out the code and sets up Node, and `setup` stops at its first failing command. The workflow needs these from your project:
