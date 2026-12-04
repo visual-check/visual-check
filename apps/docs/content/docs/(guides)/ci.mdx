@@ -43,6 +43,8 @@ If your config has several Storybooks, serve each one on its own port.
 
 Serve the build with a server that takes many connections at once, such as `http-server`. `python3 -m http.server` drops connections under parallel workers, and stories then break at random with `Failed to fetch dynamically imported module`. `serve` redirects `iframe.html` by default (its `cleanUrls` option) and loses the part of the URL that names the story, so turn `cleanUrls` off if you use it.
 
+The workflows on this page start `http-server` and `wait-on` with `npx`. In a pnpm project, `npx` can fail with `http-server: not found` when another dependency already brings in that package: `npx` finds the copy in pnpm's store, skips installing its own and then finds no command to run. Run them with `pnpm dlx http-server` and `pnpm dlx wait-on` instead. In a Yarn project use `yarn dlx`, and in a Bun project `bunx`.
+
 ## Use Linux runners
 
 GitHub's hosted Windows runners have no Linux container runtime out of the box, and its hosted Apple Silicon runners can't run one. Use Linux runners. If you set `platform: 'linux/arm64'`, use an arm64 runner such as `ubuntu-24.04-arm`, as [Platforms and Docker](/docs/platforms-and-docker) explains.
