@@ -12,8 +12,10 @@ The public repo `visual-check/test-apps` proves that the packages about to be pu
 | [freeCodeCamp/ui](https://github.com/freeCodeCamp/ui)                         | 10.6                     | Single repo                              | pnpm            | 112       |
 | [clauderic/dnd-kit](https://github.com/clauderic/dnd-kit)                     | 9.1                      | Monorepo with 5 Storybooks               | Bun             | About 111 |
 | `sb11`                                                                        | The newest 11 prerelease | A copy of the Storybook 10 app, upgraded | pnpm            | 112       |
+| [mantinedev/mantine](https://github.com/mantinedev/mantine)                   | 10.6, Next.js on Webpack | Monorepo with its Storybook at the root  | Yarn 4          | 1,810     |
 
-- The first three are real open-source projects, each copied at a pinned commit, with every story and no filters, apart from any stories they disable. They're MIT or BSD-3, so their baselines can be committed.
+- react-inspector, freeCodeCamp/ui, dnd-kit and mantine are real open-source projects, each copied at a pinned commit, with every story and no filters, apart from any stories they disable. They're MIT or BSD-3, so their baselines can be committed.
+- mantine is the exception to every story: its copy narrows its `stories` globs to `@mantine/core` and its core demos, about 1,800 of its 3,841 stories, and says so in its `UPSTREAM.md`. The whole Storybook would make the repo about 25 times its size in baselines and add about 60 runner minutes to every PR here. It's the first Next.js app, the first Webpack build and the first Storybook at the root of a monorepo, and none of that depends on how many stories run.
 - `sb11` exists so visual-check is ready when Storybook 11 turns stable. Its prerelease is pinned and Renovate bumps it. When 11 is stable, it moves to the stable release.
 - visual-check comes set up in each app: the config, the per-Storybook files and the baselines are committed. `init` doesn't run here.
 - Baselines are written once on Linux amd64 and checked on both OSes. They're rewritten only for a browser bump ([Release process](19-release.md)).
@@ -28,7 +30,7 @@ The public repo `visual-check/test-apps` proves that the packages about to be pu
 1. Pack `@visual-check/cli`, `@visual-check/storybook` and `@visual-check/storybook-addon` once, from one commit.
 2. In each app, install those files with the app's package manager. The addon goes into the app on Storybook 10.
 3. Build and serve each Storybook.
-4. Run `test` against the committed baselines, through the Action and the reusable workflow. One run is sharded, with its consistency job. The run from inside a WSL distro is a plain step, because a composite Action can't run there.
+4. Run `test` against the committed baselines, through the Action and the reusable workflow. Two runs are sharded, freeCodeCamp/ui's and mantine's, each with its consistency job. The run from inside a WSL distro is a plain step, because a composite Action can't run there.
 
 - The browser package comes from npm at the newest version in the CLI's range. In a browser bump's run, its packed file is what's under test.
 - Images are compared on that newest browser package only.
@@ -59,6 +61,7 @@ The public repo `visual-check/test-apps` proves that the packages about to be pu
 
 - [Test apps repo][34], [Windows and macOS on GitHub Actions][33], [Container runtimes on Windows][36], [GitHub Action design][40], [Playwright peer dependency and Chromium version][45], [Combined snapshots and network paths in v1][47], [Storybook 9 floor and Storybook 11][48], [Cartesian stories helper][50].
 - Decided while writing this PRD: the `sb11` app on a prerelease, Windows through WSL only, which packages are packed, visual-check set up ahead in each app, and runs going through the Action.
+- Decided in the mantine field trial (#227) and its triage (#243): mantine joins, with `@mantine/core`'s stories only.
 - Decided while building the browser package release (#95): the reusable workflow checks out the test-apps branch named like the caller's when one exists, and passes it to the Action's reusable workflow through its `ref` input. Update baselines takes `visual-check-ref`, the visual-check branch whose packages and image it runs.
 
 [33]: https://github.com/visual-check/visual-check/issues/33
