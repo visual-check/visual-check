@@ -81,6 +81,18 @@ Without either, `test` stops with exit code 2:
 visual-check couldn't decode the baseline .visual-check/baselines/components-button--primary.png: it's a Git LFS pointer, not a PNG file. Fetch the LFS objects with git lfs pull, or only the baselines by adding --include and their folder's path from the repository root, then run visual-check again.
 ```
 
+## Check only the affected stories
+
+In CI, visual-check checks every story. On a pull request, the Action can check only the [affected stories](/docs/affected-stories), the ones the pull request's changes can alter:
+
+```yaml
+- uses: visual-check/action@v1
+  with:
+    affected: true
+```
+
+The Action then fetches the base branch's history until it finds the merge base, so `actions/checkout` can keep its default depth. On other events, such as a push to main, the input is ignored with a note, and every story is checked.
+
 ## Split the stories across shards
 
 A large Storybook can take a long time to check in one CI job, because a GitHub-hosted runner gives visual-check only a few workers, as [Local runs and CI](/docs/config#local-runs-and-ci) explains. Sharding splits the stories files across several jobs that run side by side. The Action's `shard` input passes `--shard k/n`, and job k of n checks its share of the files. Each shard is a complete run with its own browser, workers, log and report. With n shards, n shares of the stories are captured at the same time, so the check finishes sooner.
