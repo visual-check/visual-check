@@ -22,7 +22,12 @@ const noBaselines = { baselines: join(root, '.visual-check/baselines'), storyIds
 /**
  * The rules input of a change that touches no package and no baseline.
  */
-const noPackages = { changedPackages: new Set<string>(), reachedFromPackages: new Set<string>(), changedBaselines: [] }
+const noPackages = {
+  changedPackages: new Set<string>(),
+  reachedFromPackages: new Set<string>(),
+  changedBaselines: [],
+  builderFiles: new Map(),
+}
 
 /**
  * A Storybook at the project root, with its config in `.storybook/`.
@@ -347,6 +352,53 @@ describe('affectedStorybooksOf', () => {
     it("does not count another Storybook's config folder", () => {
       expect(affectedInBoth(['packages/ui/.storybook/preview.tsx'])).toEqual([some(), some()])
     })
+
+    describe('when the ui Storybook is Angular, with global styles from its builder target', () => {
+      /**
+       * What the ui Storybook gets from its builder target in `packages/ui/project.json`.
+       */
+      const builderFiles = new Map([
+        [
+          'packages/ui/storybook-config',
+          { workspaceFiles: ['packages/ui/project.json'], entries: ['packages/ui/storybook-config/tailwind.css'] },
+        ],
+      ])
+
+      /**
+       * Gives the stories files the rules select in both Storybooks, with the ui Storybook's builder files.
+       */
+      function affectedWithBuilder(reached: readonly string[], changedFiles: readonly string[]) {
+        return affectedStorybooksOf({ root, reached: new Set(reached), changedFiles, ...noPackages, builderFiles }, [
+          web,
+          ui,
+        ])
+      }
+
+      it('selects every story of only the ui Storybook when its global stylesheet changed', () => {
+        const stylesheet = 'packages/ui/storybook-config/tailwind.css'
+
+        expect(affectedWithBuilder([stylesheet], [stylesheet])).toEqual([some(), { all: true }])
+      })
+
+      it('selects every story of only the ui Storybook when a change reaches its global stylesheet', () => {
+        const reached = ['packages/theme/badge.css', 'packages/ui/storybook-config/tailwind.css']
+
+        expect(affectedWithBuilder(reached, ['packages/theme/badge.css'])).toEqual([some(), { all: true }])
+      })
+
+      it('selects every story of only the ui Storybook when its project.json changed', () => {
+        expect(affectedWithBuilder([], ['packages/ui/project.json'])).toEqual([some(), { all: true }])
+      })
+
+      it('selects what the graph says for a change that reaches no builder file', () => {
+        const reached = ['packages/ui/src/button.tsx', 'packages/ui/src/button.stories.tsx']
+
+        expect(affectedWithBuilder(reached, ['packages/ui/src/button.tsx'])).toEqual([
+          some(),
+          some('./src/button.stories.tsx'),
+        ])
+      })
+    })
   })
 })
 
@@ -416,6 +468,15 @@ describe('requiredStorybooksOf', () => {
     ['reached', { reached: new Set(['apps/web/.storybook/preview.ts']), changedFiles: ['apps/web/src/theme.ts'] }],
   ])('requires the Storybook whose preview.ts is %s', (_name, change) => {
     expect(requiredBy(change)).toEqual([false, true])
+  })
+
+  it("requires the Storybook a change to its Angular builder target's global stylesheet reaches", () => {
+    const builderFiles = new Map([
+      ['apps/web/.storybook', { workspaceFiles: ['apps/web/project.json'], entries: ['apps/web/styles.css'] }],
+    ])
+
+    expect(requiredBy({ changedFiles: ['apps/web/styles.css'], builderFiles })).toEqual([false, true])
+    expect(requiredBy({ changedFiles: ['apps/web/project.json'], builderFiles })).toEqual([false, true])
   })
 
   it('requires the Storybook a changed package reaches through a file its globs match', () => {

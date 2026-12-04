@@ -18,6 +18,7 @@ Then it walks the project's import graph backwards from each changed file, throu
 Some changes select every story of a Storybook, because they can change how all of them render:
 
 - a change to Storybook's `preview` or `main` file, or a change whose walk reaches one of them;
+- in an Angular Storybook, a change to a global stylesheet or script that its Storybook target in `angular.json` or `project.json` lists in `styles` or `scripts`, a change whose walk reaches one, such as a file it `@import`s, or a change to that `angular.json` or `project.json`;
 - a change to visual-check's config file, a lockfile or `pnpm-workspace.yaml`, which selects every story of every Storybook;
 - a change to a package's `package.json`, `tsconfig`, bundler or CSS config, or `.env` file, which selects every story of the Storybooks whose graph reaches that package.
 
