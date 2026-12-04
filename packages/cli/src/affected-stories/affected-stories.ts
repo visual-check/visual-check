@@ -1,6 +1,7 @@
 import { realpath } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
-import { changedFileRuleOf } from './changed-file-rules.js'
+import { type BuilderFiles, readBuilderFiles } from './angular-builder.js'
+import { changedFileRuleOf, rootRelative } from './changed-file-rules.js'
 import type { FindReachedFiles } from './fallow-graph.js'
 import { changedFilesOf } from './git-changes.js'
 import { changedPackagesOf, groupChanges } from './group-changes.js'
@@ -145,6 +146,24 @@ function withRealPaths<T extends { dir: string; configDir: string; baselines: st
 }
 
 /**
+ * Reads what each Angular Storybook gets from its builder target, by its config folder relative to the root, `.` for
+ * the root. Storybooks without one have no entry.
+ */
+async function builderFilesOf(
+  root: string,
+  storybooks: readonly Pick<AffectedStorybookInput, 'configDir'>[],
+): Promise<Map<string, BuilderFiles>> {
+  const configDirs = [...new Set(storybooks.map(({ configDir }) => configDir))]
+  const found = await Promise.all(
+    configDirs.map(
+      async (configDir) => [rootRelative(root, configDir) || '.', await readBuilderFiles(root, configDir)] as const,
+    ),
+  )
+
+  return new Map(found.filter((entry): entry is [string, BuilderFiles] => entry[1] !== undefined))
+}
+
+/**
  * Traces the changed files since the base: finds them, groups them by rule, and asks `findReachedFiles` what they
  * reach, then what their changed packages reach. It reads no Storybook's stories, so it can run before any Storybook
  * is reached.
@@ -155,6 +174,9 @@ function withRealPaths<T extends { dir: string; configDir: string; baselines: st
  *   `everything`.
  * - Any other file counts for what `affectedStorybooksIn` reads: a changed baseline, a package's config file or
  *   an image, a font or a data JSON file the graph doesn't hold, and the graph files with what they reach.
+ *
+ * For each Angular Storybook it also reads the global styles and scripts of its builder target, from the
+ * `angular.json` or `project.json` that defines it, which reach no `preview*` file.
  *
  * The graph isn't asked when no changed file is left once the ignored ones are dropped, when one affects every story,
  * when no file is left to walk, or when every Storybook already has every story affected by its folders alone. When
@@ -204,6 +226,7 @@ export async function traceChanges(options: TraceChangesOptions): Promise<Traced
     reached: new Set(),
     changedPackages: changedPackagesOf(packageScoped, undefined),
     reachedFromPackages: new Set(),
+    builderFiles: await builderFilesOf(root, realStorybooks),
   }
 
   // Before the graph answers, nothing reaches a stories file, so only the Storybooks' folders count.

@@ -194,6 +194,54 @@ describe('traceChanges and affectedStorybooksIn', () => {
     await expect(workOut(fake.findReachedFiles, { baseRef: 'nope' })).rejects.toThrow(InvalidBaseError)
   })
 
+  describe('for an Angular Storybook with global styles in its builder target', () => {
+    /**
+     * An `angular.json` whose Storybook target lists `src/styles.css` in `styles`.
+     */
+    const angularJson = (styles: string[]) =>
+      `${JSON.stringify({
+        projects: {
+          app: {
+            architect: {
+              storybook: {
+                builder: '@storybook/angular:start-storybook',
+                options: { configDir: '.storybook', styles },
+              },
+            },
+          },
+        },
+      })}\n`
+
+    beforeEach(() => {
+      git(repo, 'checkout', '-q', 'main')
+      base = commit(repo, {
+        'angular.json': angularJson(['src/styles.css']),
+        'src/styles.css': "@import './theme.css';\n",
+        'src/theme.css': 'body { background: white }\n',
+      })
+      git(repo, 'checkout', '-q', '-B', 'work')
+    })
+
+    it.each([
+      ['the global stylesheet', 'src/styles.css', ['src/styles.css']],
+      ['a stylesheet it imports', 'src/theme.css', ['src/theme.css', 'src/styles.css']],
+    ])('selects every story when %s changed', async (_name, file, reached) => {
+      commit(repo, { [file]: 'body { background: red }\n' })
+
+      const fake = fakeFindReachedFiles({ reached: new Set(reached), reachedFromFolders: () => new Set() })
+
+      expect((await workOut(fake.findReachedFiles)).storybooks).toEqual([{ all: true }])
+    })
+
+    it('selects every story when the angular.json that defines the target changed', async () => {
+      commit(repo, { 'angular.json': angularJson(['src/styles.css', 'src/extra.css']) })
+
+      const fake = fakeFindReachedFiles({ reached: new Set(), reachedFromFolders: () => new Set() })
+
+      expect((await workOut(fake.findReachedFiles)).storybooks).toEqual([{ all: true }])
+    })
+  })
+
   describe("traceChanges' reach", () => {
     /**
      * Traces the changes in the repository with the `affected.ignore` globs given, or none.
@@ -293,6 +341,7 @@ describe('traceChanges and affectedStorybooksIn', () => {
           reached: new Set(),
           changedPackages: new Set(),
           reachedFromPackages: new Set(),
+          builderFiles: new Map(),
         },
       })
       expect(fake.calls).toEqual([])
@@ -314,6 +363,7 @@ describe('traceChanges and affectedStorybooksIn', () => {
           reached: new Set(),
           changedPackages: new Set(),
           reachedFromPackages: new Set(),
+          builderFiles: new Map(),
         },
       })
       expect(fake.calls).toEqual([])

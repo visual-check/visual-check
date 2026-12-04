@@ -1,4 +1,5 @@
 import { isAbsolute, posix, resolve } from 'node:path'
+import type { BuilderFiles } from './angular-builder.js'
 import { baselineNamesStory, type ChangedBaseline, rootRelative } from './changed-file-rules.js'
 
 /**
@@ -86,6 +87,11 @@ export interface ChangeReach {
    * The changed baselines.
    */
   changedBaselines: readonly ChangedBaseline[]
+  /**
+   * What each Angular Storybook gets from its builder target, by its config folder relative to the root,
+   * `/`-separated, and `.` for the root. A Storybook whose config folder has no entry has no builder target.
+   */
+  builderFiles: ReadonlyMap<string, BuilderFiles>
 }
 
 /**
@@ -150,6 +156,23 @@ function storiesFilesOf(root: string, storybook: AffectedStorybookInput): Map<st
 }
 
 /**
+ * Tells whether a change reaches what a Storybook gets from its builder target: a changed `angular.json` or
+ * `project.json` that defines it, or a changed or reached global style or script it lists.
+ */
+function reachesBuilderFiles(configFolder: string, reach: ChangeReach, changedOrReached: ReadonlySet<string>): boolean {
+  const builderFiles = reach.builderFiles.get(configFolder)
+
+  if (builderFiles === undefined) {
+    return false
+  }
+
+  return (
+    builderFiles.workspaceFiles.some((file) => reach.changedFiles.includes(file)) ||
+    builderFiles.entries.some((file) => changedOrReached.has(file))
+  )
+}
+
+/**
  * Tells whether a Storybook's graph reaches a changed package: the root is one, its folder is inside one, or
  * `reachedFromPackages` holds one of its stories files, as `isStoriesFile` tells, or, by
  * `configFoldersReachedFromPackages`, a `preview*` or `main*` file directly in its config folder.
@@ -184,11 +207,12 @@ type IsWhollyAffected = (
 
 /**
  * Gives the test of whether the change affects a Storybook as a whole: its folder or config folder is outside the
- * root, a changed or reached `preview*` or `main*` file sits directly in its config folder, or its graph reaches a
- * changed package. It reads the change's config folders once, whatever the number of Storybooks it tests.
+ * root, a changed or reached `preview*` or `main*` file sits directly in its config folder, the change reaches what it
+ * gets from its Angular builder target, or its graph reaches a changed package. It reads the change's config folders once, whatever the number of Storybooks it tests.
  */
 export function whollyAffectedTestOf(reach: ChangeReach): IsWhollyAffected {
   const configFolders = foldersWithConfigFilesOf(reach.changedFiles, reach.reached)
+  const changedOrReached = new Set([...reach.changedFiles, ...reach.reached])
   const configFoldersReachedFromPackages = foldersWithConfigFilesOf(reach.reachedFromPackages)
 
   return (storybook, isStoriesFile) => {
@@ -201,6 +225,7 @@ export function whollyAffectedTestOf(reach: ChangeReach): IsWhollyAffected {
       isOutsideRoot(folders.folder) ||
       isOutsideRoot(folders.configFolder) ||
       configFolders.has(folders.configFolder) ||
+      reachesBuilderFiles(folders.configFolder, reach, changedOrReached) ||
       reachesChangedPackage(folders, reach, configFoldersReachedFromPackages, isStoriesFile)
     )
   }
@@ -227,6 +252,8 @@ function storyIdsOfBaselines(
  *   since the file system may not tell `Preview.tsx` from `preview.tsx`, and the prefixes also match files such as
  *   `previewer.ts` or `maintenance.ts`: selecting too many stories is accepted over missing one. Changed files count
  *   for the config files only, since some, such as `preview-head.html` or a deleted `preview.ts`, aren't in the graph;
+ * - for an Angular Storybook, the `angular.json` or `project.json` that defines its builder target changed, or a global
+ *   style or script the target lists in `styles` or `scripts` changed or is reached, as through a CSS `@import`;
  * - its graph reaches a changed package: the root is one, its folder is inside one, or `reachedFromPackages` holds one
  *   of its stories files or a `preview*` or `main*` file directly in its config folder.
  *
