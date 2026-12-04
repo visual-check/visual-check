@@ -1,0 +1,28 @@
+---
+title: Overview
+description: What happens in one visual-check run, from the stories it picks to the report it writes, with a link to the page that explains each part.
+---
+
+This page follows one run of `visual:check` from start to finish. Each part links to the page that explains it in full.
+
+## Stories, modes and snapshots
+
+visual-check opens each story of your Storybook in a browser and takes a screenshot of it, called a snapshot. A story that lists [modes](/docs/modes), such as a dark theme or a phone's screen, gets one more snapshot for each mode it lists. By default a snapshot shows the story's full page, and a story of one component can show only that component, as [Full page and element](/docs/full-page-and-element) explains.
+
+## Baselines and tolerance
+
+Each snapshot is compared with its [baseline](/docs/baselines), the approved image of the story, which you commit with your code. `update` writes baselines on your machine, and `test` compares against them, there and in CI.
+
+A snapshot passes when it differs from its baseline by no more than its [tolerance](/docs/tolerance) allows. The default lets through the few pixels that rendering on another machine can leave behind.
+
+## Which stories a run checks
+
+On your machine, a run checks only the [affected stories](/docs/affected-stories), the ones your changes can alter, which keeps a run short while you work. In CI it checks every story. Pass `--all` to check every story on your machine, or `--affected` to check only the affected ones in CI.
+
+## One browser on every machine
+
+A baseline written on your laptop has to match a snapshot taken in CI, pixel for pixel. So by default visual-check runs its own pinned build of Chromium in a Linux container on every machine, as [Platforms and Docker](/docs/platforms-and-docker) explains. That needs Docker on your machine and Linux runners in [CI](/docs/ci).
+
+## What a run leaves behind
+
+A run exits with 0 when every snapshot passes, 1 when a snapshot fails or a story is broken, and 2 when visual-check itself, the config or the environment fails. It writes [`report.json`](/docs/json-reference) to `.visual-check/report/`, with the baseline, the snapshot and a diff image for each snapshot that differs. In CI, the [GitHub Action](/docs/ci#when-a-check-fails) uploads that folder and links to it from the failed check.

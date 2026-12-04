@@ -68,7 +68,7 @@ This captures the stories again and compares each snapshot with its baseline. It
 - 1 also for a real network request to a host that `silenceHosts` doesn't match, when [`realRequests`](/docs/config#page-errors-and-real-network-requests) is `'fail'`;
 - 2 on a run error, which means visual-check itself, the config or the environment failed and the run stopped before it had results.
 
-On your machine, `visual:check` checks the stories your changes can affect, and in CI it checks every story. Right after `init`, the new config counts as a change, so the first run checks every story. To check every story at any time, add `--all`:
+On your machine, `visual:check` checks the [stories your changes can affect](/docs/affected-stories), and in CI it checks every story. Right after `init`, the new config counts as a change, so the first run checks every story. To check every story at any time, add `--all`:
 
 ```npm
 npm run visual:check -- --all
