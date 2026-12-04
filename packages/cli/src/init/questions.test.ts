@@ -51,9 +51,9 @@ const hints = {
 }
 
 /**
- * Where the root Storybook of `projectOf` is: its package, which its dependencies go in too.
+ * Where the root Storybook of `projectOf` is: its package, which it runs in and its dependencies go in too.
  */
-const rootPlace = { packageDir: '/project', manifestDir: '/project', manifest: {} }
+const rootPlace = { packageDir: '/project', runDir: '/project', manifestDir: '/project', manifest: {} }
 
 /**
  * Lists the messages of the records of one kind.
@@ -230,7 +230,7 @@ describe('askQuestions', () => {
   })
 
   it('hints at an Nx target that sets no port, and suggests the default port', async () => {
-    const start = { kind: 'nx' as const, project: 'ui', target: 'sb', port: undefined }
+    const start = { kind: 'nx' as const, project: 'ui', target: 'sb', port: undefined, inferred: true }
     const { answers, records } = await ask(['', '', '', '', '', false], {
       project: { storybooks: [storybookOf({ start })] },
     })
@@ -506,7 +506,9 @@ describe('askQuestions', () => {
   it("starts a Storybook with Nx's target, and suggests the URL on its port", async () => {
     const { answers } = await askQuestions({
       project: projectOf({
-        storybooks: [storybookOf({ start: { kind: 'nx', project: 'ui', target: 'storybook', port: 4400 } })],
+        storybooks: [
+          storybookOf({ start: { kind: 'nx', project: 'ui', target: 'storybook', port: 4400, inferred: false } }),
+        ],
       }),
       prompter: defaultsPrompter(),
     })
@@ -715,6 +717,7 @@ describe('askQuestions', () => {
           url: 'http://127.0.0.1:6007',
           startCommand: 'pnpm --filter ./packages/web run storybook',
           packageDir: '/project/packages/web',
+          runDir: '/project/packages/web',
           manifestDir: '/project/packages/web',
           manifest: {},
         },

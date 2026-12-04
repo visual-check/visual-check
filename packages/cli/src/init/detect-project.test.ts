@@ -412,7 +412,7 @@ describe('detectProject in a workspace', () => {
         manifest: { name: 'acme' },
         packageName: undefined,
         defaultName: 'ui-lib',
-        start: { kind: 'nx', project: 'ui-lib', target: 'storybook', port: 4400 },
+        start: { kind: 'nx', project: 'ui-lib', target: 'storybook', port: 4400, inferred: false },
       },
     ])
   })
@@ -546,8 +546,8 @@ describe('detectProject in a workspace', () => {
     const project = await detectProject(root, listProjectFiles)
 
     expect(project?.storybooks.map(({ start }) => start)).toEqual([
-      { kind: 'nx', project: 'ui-lib', target: 'sb', port: undefined },
-      { kind: 'nx', project: '@acme/web', target: 'sb', port: undefined },
+      { kind: 'nx', project: 'ui-lib', target: 'sb', port: undefined, inferred: true },
+      { kind: 'nx', project: '@acme/web', target: 'sb', port: undefined, inferred: true },
     ])
   })
 

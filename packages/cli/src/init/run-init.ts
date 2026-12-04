@@ -292,7 +292,7 @@ async function noteBeforeQuestions(
 
 /**
  * Builds what to set up from the answers: the config to write when there was none, listing each Storybook chosen with
- * its package folder as `dir`, the Storybooks, the ones answered or the config's own, and when the person chose the
+ * the folder it runs in as `dir` and its baselines in its package folder, the Storybooks, the ones answered or the config's own, and when the person chose the
  * agent skill, its `setup.json` for those Storybooks.
  */
 function setupOf(
@@ -316,11 +316,13 @@ function setupOf(
   }
 
   const { root } = project
-  // Each Storybook answered, with its package folder as `dir` and its config folder made absolute.
-  const placed = answers.storybooks.map(({ name, url, configDir, packageDir, startCommand }) => ({
+  // Each Storybook answered, with the folder it runs in as `dir`, its config folder made absolute and its baselines in
+  // its package folder.
+  const placed = answers.storybooks.map(({ name, url, configDir, packageDir, runDir, startCommand }) => ({
     name,
     url,
-    dir: packageDir,
+    dir: runDir,
+    packageDir,
     configDir: join(root, configDir),
     startCommand,
   }))
@@ -329,15 +331,15 @@ function setupOf(
     answers,
     configPath: join(root, configFileName),
     configSource: configSourceOf(
-      placed.map(({ name, url, dir, configDir }) =>
-        configStorybookOf({ name, url, configFolder: root, packageDir: dir, configDir }),
+      placed.map(({ name, url, dir, packageDir, configDir }) =>
+        configStorybookOf({ name, url, configFolder: root, packageDir, runDir: dir, configDir }),
       ),
     ),
-    storybooks: placed.map(({ name, dir, configDir, startCommand }) => ({
+    storybooks: placed.map(({ name, dir, packageDir, configDir, startCommand }) => ({
       name,
       dir,
       configDir,
-      baselines: defaultBaselinesIn(dir),
+      baselines: defaultBaselinesIn(packageDir),
       startCommand,
     })),
     withDependencies: answers.storybooks,
