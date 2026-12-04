@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.2](https://github.com/visual-check/visual-check/compare/cli-v0.2.1...cli-v0.2.2) (2026-12-04)
+
+
+### Features
+
+* **cli:** Chromium 158 in the browser range, with the browser package 158.0.0 ([#223](https://github.com/visual-check/visual-check/issues/223)) ([68113ee](https://github.com/visual-check/visual-check/commit/68113ee2a5e2a642117911d054c63fb53dc6f013))
+* **cli:** pin the page's clock and seed Math.random during capture, with clock and randomSeed ([#249](https://github.com/visual-check/visual-check/issues/249)) ([8c8a8fc](https://github.com/visual-check/visual-check/commit/8c8a8fc247dc3bef5ab48572a42419fede91d3b5))
+* **docs:** docs site, design system package and its Storybooks ([#212](https://github.com/visual-check/visual-check/issues/212)) ([f32bd49](https://github.com/visual-check/visual-check/commit/f32bd49a6c328a9dfb8e365bf5854f26d684d587))
+
+
+### Bug Fixes
+
+* **cli:** a page warms up on the story's origin first, so no story gets the browser's pointer at (0,0) ([#256](https://github.com/visual-check/visual-check/issues/256)) ([2beeed8](https://github.com/visual-check/visual-check/commit/2beeed8808e87a83194c8158e0c93882abe6e4ac))
+* **cli:** init warns only about imports visual-check can't follow ([#250](https://github.com/visual-check/visual-check/issues/250)) ([079a3fe](https://github.com/visual-check/visual-check/commit/079a3fe8a5e3c7e7dc75010b4e867cee12f6f970)), closes [#239](https://github.com/visual-check/visual-check/issues/239)
+* **cli:** update's remote content warning links its docs page, and the grid, animations, wait hook, remote content, flaky and broken stories docs pages ([#217](https://github.com/visual-check/visual-check/issues/217)) ([5ded523](https://github.com/visual-check/visual-check/commit/5ded5236d7ff861eef1fd5cca2b0333c8f729096))
+
 ## [0.2.1](https://github.com/visual-check/visual-check/compare/cli-v0.2.0...cli-v0.2.1) (2026-11-29)
 
 
