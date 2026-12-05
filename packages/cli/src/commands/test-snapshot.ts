@@ -1,9 +1,10 @@
 import { baselinePathOf, readBaseline } from '../baselines/baseline-files.js'
-import type { BrokenStory, RemoteContentBox, StoryCapture } from '../capture/capture-session.js'
+import type { BrokenStory, StoryCapture } from '../capture/capture-session.js'
 import type { ReportImages } from '../report/report-document.js'
 import type { ReportImageBytes } from '../report/report-folder.js'
-import type { ImageRegion, VisualDiff, VisualDiffResult } from '../visual-diff/visual-diff.js'
+import type { VisualDiff, VisualDiffResult } from '../visual-diff/visual-diff.js'
 import type { SnapshotToCapture } from './plan-snapshots.js'
+import { hostsHitOf, regionsAround } from './remote-content-hint.js'
 import {
   brokenResultOf,
   type CaptureStory,
@@ -119,19 +120,6 @@ type Retries =
     }
 
 /**
- * Gives the regions of a snapshot's remote content boxes, in the boxes' order, each grown by `margin` image pixels on
- * every side, so a differing pixel on an anti-aliased edge counts as inside.
- */
-function regionsAround(boxes: readonly RemoteContentBox[], margin: number): ImageRegion[] {
-  return boxes.map(({ x, y, width, height }) => ({
-    x: x - margin,
-    y: y - margin,
-    width: width + 2 * margin,
-    height: height + 2 * margin,
-  }))
-}
-
-/**
  * Captures a snapshot and compares it with its baseline. With `findRemoteContent`, the capture also brings back the
  * remote content the snapshot shows, and the comparison is told its boxes, each grown by the device scale factor
  * rounded up, in image pixels, so a failure by pixels says which boxes hold the differing pixels. The time is the
@@ -205,9 +193,7 @@ function remoteHostsOf(retry: Attempt | undefined): string[] | undefined {
     return undefined
   }
 
-  const boxes = capture.remoteContent ?? []
-
-  return [...new Set(result.regionsHit.flatMap((index) => boxes[index]?.host ?? []))]
+  return hostsHitOf(capture.remoteContent ?? [], result.regionsHit)
 }
 
 /**
