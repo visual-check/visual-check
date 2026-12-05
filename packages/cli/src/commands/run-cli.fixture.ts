@@ -217,6 +217,10 @@ export interface FakeRead {
    */
   timedOut?: string[]
   /**
+   * The globals the Storybook declares. Unknown, as `null`, when not given.
+   */
+  declaredGlobals?: string[]
+  /**
    * The page's answer to the read of each preview, by its URL, in place of one built from the files, such as one whose
    * preview never started.
    */
@@ -465,7 +469,13 @@ export function fakeDriverOf({
           throw exit()
         }
 
-        return read.answers?.[pageUrl] ?? optionsReadAnswer(files.map((file) => fileReadOf(file, read)))
+        return (
+          read.answers?.[pageUrl] ??
+          optionsReadAnswer(
+            files.map((file) => fileReadOf(file, read)),
+            read.declaredGlobals,
+          )
+        )
       }
 
       failIfGone()

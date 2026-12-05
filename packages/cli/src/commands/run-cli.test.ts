@@ -3021,6 +3021,24 @@ describe('runCli modes', () => {
     ])
   })
 
+  it("turns addon-a11y's automatic scan off in every story URL of a Storybook that declares its global, modes included", async () => {
+    const { project, url } = await createRun(['a'], {}, 'workers: 1')
+    const { options, record } = fakeBrowser(
+      {},
+      { read: { options: { a: { modes: { dark: twoModes.modes.dark } } }, declaredGlobals: ['a11y', 'theme'] } },
+    )
+
+    await runCli(['update', '--all'], {}, project, options)
+
+    expect(record.urls).toEqual([
+      previewOf(url),
+      `${url}/iframe.html?id=a&viewMode=story&globals=a11y.manual%3A!true`,
+      `${url}/iframe.html?id=a&viewMode=story&globals=a11y.manual%3A!true`,
+      `${url}/iframe.html?id=a&viewMode=story&globals=a11y.manual%3A!true%3Btheme%3Adark`,
+      `${url}/iframe.html?id=a&viewMode=story&globals=a11y.manual%3A!true%3Btheme%3Adark`,
+    ])
+  })
+
   it("writes each mode's baseline as <story-id>.<mode>.png in update, with the mode's own capture", async () => {
     const { project, folder } = await createRun(['a'], {}, oneWorker)
     const { options } = fakeBrowser({ a: darkStory }, { read: { options: { a: twoModes } } })

@@ -177,6 +177,14 @@ function indexUrlOf(url: string): URL {
 type GlobalValue = string | number | boolean
 
 /**
+ * The globals a story URL sets, by key: each a value, or an object of values, which Storybook reads from the URL's
+ * `<key>.<subkey>:<value>` pairs and merges into the global's object.
+ *
+ * @public
+ */
+export type StoryGlobals = Readonly<Record<string, GlobalValue | Readonly<Record<string, GlobalValue>>>>
+
+/**
  * What Storybook keeps of a global's key or string value in the URL. It drops any other character, with a warning. The
  * `config` module's mode rules check a mode's globals with the same pattern, and this module can't import it.
  */
@@ -197,59 +205,93 @@ function unusableGlobalErrorOf(key: string, reason: string): Error {
 }
 
 /**
- * Encodes one global as `key:value`, as Storybook reads it from the URL: a string as is, a boolean as `!true` or
- * `!false`, a number in plain digits.
+ * Throws when a global's key, or an object global's key, is one Storybook drops from the URL. `name` is how the error
+ * names it: the key, or `<global>.<key>` for an object global's key.
  *
- * @throws {Error} Naming the key when the key is empty or holds a character Storybook drops, a string value holds one,
- * or a number isn't finite or isn't written in plain decimal digits, such as `1e21` or `1e-7`.
+ * @throws {Error} Naming it when the key is empty or holds a character Storybook drops.
  */
-function encodeGlobal(key: string, value: GlobalValue): string {
+function checkGlobalKey(name: string, key: string): void {
   if (key === '' || !urlSafeGlobalPattern.test(key)) {
-    throw unusableGlobalErrorOf(key, 'its key may hold only letters, digits, spaces, _ and -, and may not be empty')
+    throw unusableGlobalErrorOf(name, 'its key may hold only letters, digits, spaces, _ and -, and may not be empty')
   }
+}
 
+/**
+ * Encodes a global's value as Storybook reads it from the URL: a string as is, a boolean as `!true` or `!false`, a
+ * number in plain digits. `name` is how an error names the global.
+ *
+ * @throws {Error} Naming the global when a string value holds a character Storybook drops, or a number isn't finite or
+ * isn't written in plain decimal digits, such as `1e21` or `1e-7`.
+ */
+function encodeGlobalValue(name: string, value: GlobalValue): string {
   if (typeof value === 'boolean') {
-    return `${key}:!${value}`
+    return `!${value}`
   }
 
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) {
-      throw unusableGlobalErrorOf(key, `its value ${value} isn't a finite number`)
+      throw unusableGlobalErrorOf(name, `its value ${value} isn't a finite number`)
     }
 
     const digits = String(value)
 
     if (!plainDecimalPattern.test(digits)) {
-      throw unusableGlobalErrorOf(key, `its value ${digits} isn't a number in plain decimal digits`)
+      throw unusableGlobalErrorOf(name, `its value ${digits} isn't a number in plain decimal digits`)
     }
 
-    return `${key}:${digits}`
+    return digits
   }
 
   if (!urlSafeGlobalPattern.test(value)) {
-    throw unusableGlobalErrorOf(key, `its value "${value}" may hold only letters, digits, spaces, _ and -`)
+    throw unusableGlobalErrorOf(name, `its value "${value}" may hold only letters, digits, spaces, _ and -`)
   }
 
-  return `${key}:${value}`
+  return value
+}
+
+/**
+ * Encodes one global as Storybook reads it from the URL: a value as `key:value`, and an object as one
+ * `key.subkey:value` pair per key, in its order, which Storybook merges into the global's object.
+ *
+ * @throws {Error} Naming the key, as `key.subkey` for an object's key, when it or its value is one Storybook drops
+ * from the URL, or naming the global when its object has no key.
+ */
+function encodeGlobal(key: string, value: StoryGlobals[string]): string[] {
+  checkGlobalKey(key, key)
+
+  if (typeof value !== 'object') {
+    return [`${key}:${encodeGlobalValue(key, value)}`]
+  }
+
+  const entries = Object.entries(value)
+
+  if (entries.length === 0) {
+    throw unusableGlobalErrorOf(key, 'its value is an object with no key')
+  }
+
+  return entries.map(([subkey, subvalue]) => {
+    const name = `${key}.${subkey}`
+
+    checkGlobalKey(name, subkey)
+
+    return `${name}:${encodeGlobalValue(name, subvalue)}`
+  })
 }
 
 /**
  * Builds the URL of a story on its own page, `iframe.html?id=<story id>&viewMode=story`, under the Storybook's URL as
  * `index.json` is.
  *
- * When `globals` has entries, the URL gains `&globals=<key:value;...>` in their order, which sets them for the story.
- * With none, or an empty record, the URL has no `globals` parameter.
+ * When `globals` has entries, the URL gains `&globals=<key:value;...>` in their order, which sets them for the story,
+ * an object global as one `key.subkey:value` pair per key. With none, or an empty record, the URL has no `globals`
+ * parameter.
  *
  * @throws {Error} Naming the global when its key or value is one Storybook would drop from the URL.
  *
  * @public
  */
-export function storyUrlOf(
-  storybookUrl: string,
-  storyId: string,
-  globals?: Readonly<Record<string, GlobalValue>>,
-): string {
-  const pairs = Object.entries(globals ?? {}).map(([key, value]) => encodeGlobal(key, value))
+export function storyUrlOf(storybookUrl: string, storyId: string, globals?: StoryGlobals): string {
+  const pairs = Object.entries(globals ?? {}).flatMap(([key, value]) => encodeGlobal(key, value))
   const globalsParameter = pairs.length > 0 ? `&globals=${encodeURIComponent(pairs.join(';'))}` : ''
 
   return new URL(
