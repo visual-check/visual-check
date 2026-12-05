@@ -5,7 +5,7 @@ import type { ImageRegion } from '../visual-diff/visual-diff.js'
 /**
  * Names the hosts in order: `a.com`, `a.com and b.com`, or `a.com, b.com and c.com`.
  */
-function hostListOf(hosts: readonly string[]): string {
+export function hostListOf(hosts: readonly string[]): string {
   const last = hosts.at(-1) ?? ''
 
   if (hosts.length <= 1) {
@@ -41,7 +41,7 @@ const remoteContentDocsUrl = docsUrlOf('remote-content')
  * Says how to mask remote content from `hosts`, with the host masks in order and the docs page: `Mask it by host:
  * { host: 'a.com' }. See …`.
  */
-function hostMasksAdviceOf(hosts: readonly string[]): string {
+export function hostMasksAdviceOf(hosts: readonly string[]): string {
   return `Mask it by host: ${hosts.map(hostMaskOf).join(', ')}. See ${remoteContentDocsUrl}`
 }
 

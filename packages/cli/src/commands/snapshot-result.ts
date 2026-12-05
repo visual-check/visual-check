@@ -347,7 +347,8 @@ async function compareImagesOf(
 
 /**
  * Compares a later capture of a snapshot with an earlier one, as `compareWithBaseline` compares it with its baseline.
- * Both are images the browser returned, so either one that can't be decoded names the snapshot.
+ * Both are images the browser returned, so either one that can't be decoded names the snapshot. With `regions`, a
+ * failure by pixels says whether every differing pixel lies inside one of them.
  *
  * @throws {SnapshotDecodeError} When the captures differ and either one can't be decoded.
  * @throws {VisualDiffError} When sharp can't be loaded, or a visual diff thread stops mid-comparison.
@@ -357,13 +358,14 @@ export async function compareCaptures(
   item: SnapshotToCapture,
   earlier: Uint8Array,
   later: Uint8Array,
+  regions?: readonly ImageRegion[],
 ): Promise<VisualDiffResult> {
   return await compareImagesOf(
     visualDiff,
     item,
     earlier,
     later,
-    undefined,
+    regions,
     (error) => new SnapshotDecodeError(item.storybook.name, item.key, error.reason),
   )
 }

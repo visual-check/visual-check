@@ -5,6 +5,7 @@ import type { ReportImages } from '../report/report-document.js'
 import type { ReportImageBytes } from '../report/report-folder.js'
 import type { VisualDiff, VisualDiffResult } from '../visual-diff/visual-diff.js'
 import type { SnapshotToCapture } from './plan-snapshots.js'
+import { hostListOf, hostMasksAdviceOf, hostsHitOf, regionsAround } from './remote-content-hint.js'
 import {
   type BrokenAttempts,
   brokenResultOf,
@@ -148,8 +149,8 @@ function storyOf(item: SnapshotToCapture, { writeImages }: UpdateTools): StoryTo
 }
 
 /**
- * Captures a snapshot's first load, asking the capture session to capture the same page again unless the snapshot is
- * within tolerance of the baseline and `rewrite` isn't set. The session asks right after the first capture and the
+ * Captures a snapshot's first load, with the remote content it shows, asking the capture session to capture the same
+ * page again unless the snapshot is within tolerance of the baseline and `rewrite` isn't set. The session asks right after the first capture and the
  * reading of its hosts. The snapshot is then compared with the baseline, when there is one. When they agree and
  * `rewrite` isn't set, nothing more is captured and the baseline is kept. Otherwise the page is captured again
  * `recaptureDelayMs` after the session asked, so at least that long after the first capture: the comparison runs
@@ -191,7 +192,7 @@ async function firstLoadOf(
 
     return true
   }
-  const capture = await captureStory({ ...storyOf(item, tools), captureAgainIf })
+  const capture = await captureStory({ ...storyOf(item, tools), findRemoteContent: true, captureAgainIf })
 
   if ('broken' in capture) {
     return capture
@@ -228,7 +229,9 @@ async function capturesAgree(
 
 /**
  * Gives the broken story of a first load whose page changed after its capture, with the visual diff of the page
- * captured again against the snapshot, when the two disagree. Gives `undefined` when they agree.
+ * captured again against the snapshot, when the two disagree. Gives `undefined` when they agree. When every differing
+ * pixel lies inside the remote content the first capture shows, the message names its hosts and their masks instead
+ * of the wait hook.
  *
  * @throws {SnapshotDecodeError} When either capture can't be decoded, which the browser's PNG files rule out.
  * @throws {VisualDiffError} When sharp can't be loaded, or a visual diff thread stops mid-comparison.
@@ -236,24 +239,27 @@ async function capturesAgree(
 async function changedAfterCaptureOf(
   visualDiff: VisualDiff,
   item: SnapshotToCapture,
-  snapshot: Uint8Array,
+  capture: CapturedStory,
   capturedAgain: Uint8Array,
 ): Promise<Disagreement | undefined> {
-  const result = await compareCaptures(visualDiff, item, snapshot, capturedAgain)
+  const boxes = capture.remoteContent ?? []
+  const regions = boxes.length === 0 ? undefined : regionsAround(boxes, Math.ceil(item.viewport.deviceScaleFactor))
+  const result = await compareCaptures(visualDiff, item, capture.snapshot, capturedAgain, regions)
 
   if (result.outcome === 'passed') {
     return undefined
   }
 
-  return {
-    broken: {
-      reason: 'changed-after-capture',
-      message:
-        `The story changed in the second after its capture: ${result.message}. ` +
-        'Use its wait hook to wait until it settles.',
-    },
-    diff: result.diff,
-  }
+  const hosts =
+    result.reason === 'pixels' && result.regionsHit !== undefined ? hostsHitOf(boxes, result.regionsHit) : []
+  const message =
+    hosts.length === 0
+      ? `The story changed in the second after its capture: ${result.message}. ` +
+        'Use its wait hook to wait until it settles.'
+      : `The story changed inside remote content from ${hostListOf(hosts)} in the second after its capture: ` +
+        `${result.message}. ${hostMasksAdviceOf(hosts)}`
+
+  return { broken: { reason: 'changed-after-capture', message }, diff: result.diff }
 }
 
 /**
@@ -421,7 +427,8 @@ function writtenReasonOf(
  *
  * - The same page, a second later: the first load's page is captured again `recaptureDelayMs` after the capture session
  *   asks, right after the first capture and the reading of its hosts. When the two captures disagree, the story is
- *   broken, `changed-after-capture`, pointing to its wait hook.
+ *   broken, `changed-after-capture`, pointing to its wait hook, or to host masks when every differing pixel lies
+ *   inside the remote content the first capture shows.
  * - A second load: when it's within tolerance of a baseline the first load differed from, the baseline stays
  *   untouched, `kept · flaky`, whether or not it agrees with the first load. When it agrees with the first load, its
  *   snapshot is written. When it doesn't, a third load decides: the snapshot written is the third's, when it agrees
@@ -478,7 +485,7 @@ export async function updateSnapshot(
   }
 
   const { capture: firstCapture, capturedAgain, comparison } = first
-  const changed = await changedAfterCaptureOf(visualDiff, item, firstCapture.snapshot, capturedAgain)
+  const changed = await changedAfterCaptureOf(visualDiff, item, firstCapture, capturedAgain)
 
   if (changed !== undefined) {
     return await brokenWithImagesOf(

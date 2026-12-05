@@ -700,6 +700,40 @@ describe('updateSnapshot', () => {
     expect(result).not.toHaveProperty('hosts')
   })
 
+  it('asks for the remote content on the first load only', async () => {
+    const { item } = snapshotOf()
+    const fake = fakeCapturesOf([{ snapshot: black }, { snapshot: white }, { snapshot: white }])
+
+    await updateSnapshot(item, fake.captureStory, tools)
+
+    expect(fake.stories.map((story) => story.findRemoteContent)).toEqual([true, undefined, undefined])
+  })
+
+  it('names the remote content a story changed inside after its first capture, with its host masks', async () => {
+    const { item } = snapshotOf()
+    const youtube: RemoteContentBox = { host: 'www.youtube.com', x: 0, y: 0, width: 10, height: 10 }
+    const fake = fakeCapturesOf([{ snapshot: black, later: white, remoteContent: [youtube] }])
+
+    const message =
+      'The story changed inside remote content from www.youtube.com in the second after its capture: 100 differ, ' +
+      "20 allowed. Mask it by host: { host: 'www.youtube.com' }. " +
+      'See https://visual-check.vercel.app/docs/remote-content'
+
+    expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual({
+      ...changedResult,
+      detail: `broken: ${message}`,
+      broken: { reason: 'changed-after-capture', message },
+    })
+  })
+
+  it('points to the wait hook when a story changed outside its remote content after its first capture', async () => {
+    const { item } = snapshotOf()
+    const corner: RemoteContentBox = { host: 'www.youtube.com', x: 6, y: 6, width: 4, height: 4 }
+    const fake = fakeCapturesOf([{ snapshot: black, later: white, remoteContent: [corner] }])
+
+    expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual(changedResult)
+  })
+
   it('goes by the latest comparison when an attempt of the first load is tried again', async () => {
     const kept = snapshotOf(black)
     const keptFake = fakeCapturesOf([{ snapshot: threeWhite, retriedFrom: [white] }])
