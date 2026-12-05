@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path'
 import { installSkill } from '../agent-skill/install-skill.js'
 import type { SkillSetup } from '../agent-skill/setup-file.js'
-import { claudeSkillFolder, skillFolder } from '../agent-skill/skill-files.js'
+import { claudeSharesSkillFolder, claudeSkillFolder, skillFolder } from '../agent-skill/skill-files.js'
 import { BaselineError } from '../baselines/baseline-error.js'
 import { listBaselines } from '../baselines/baseline-files.js'
 import { defaultBaselinesIn } from '../config/resolve-config.js'
@@ -597,7 +597,8 @@ function scriptsToSetOf(scripts: Answers['scripts']): Record<string, string> {
 
 /**
  * Asks git, when `init` installed the agent skill, whether it ignores the skill's folder or its link. Gives the warning
- * when it ignores either, else nothing.
+ * when it ignores either, else nothing. When `.claude/skills` links to `.agents/skills` there's no link of the skill's
+ * own to ask about, and git refuses a path beyond a link.
  */
 async function ignoredSkillNotesOf(
   root: string,
@@ -608,7 +609,8 @@ async function ignoredSkillNotesOf(
     return []
   }
 
-  const warning = ignoredSkillWarningOf(await find(root, [skillFolder, claudeSkillFolder]))
+  const paths = claudeSharesSkillFolder(root) ? [skillFolder] : [skillFolder, claudeSkillFolder]
+  const warning = ignoredSkillWarningOf(await find(root, paths))
 
   return warning === undefined ? [] : [warning]
 }

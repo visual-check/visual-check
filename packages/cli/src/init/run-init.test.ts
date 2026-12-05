@@ -1,4 +1,13 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { basename, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { skillSourcePaths, skillVersionOf } from '../agent-skill/skill-markdown.js'
@@ -579,6 +588,29 @@ describe('runInit', () => {
       expect(prompter.unused()).toEqual([])
       expect(existsSync(join(root, '.agents'))).toBe(false)
     })
+
+    it.skipIf(process.platform === 'win32')(
+      'asks git only about the skill folder when .claude/skills links to .agents/skills',
+      async () => {
+        const root = pnpmProject()
+        const asked: (readonly string[])[] = []
+        const findIgnoredPaths: FindIgnoredPaths = (_at, paths) => {
+          asked.push(paths)
+
+          return Promise.resolve([])
+        }
+
+        mkdirSync(join(root, '.agents', 'skills'), { recursive: true })
+        mkdirSync(join(root, '.claude'))
+        symlinkSync('../.agents/skills', join(root, '.claude', 'skills'), 'dir')
+
+        const result = await runInit(root, toolsOf({ findIgnoredPaths }).tools)
+
+        expect(result.exitCode).toBe(0)
+        expect(asked).toEqual([[skillDir]])
+        expect(lstatSync(join(root, skillDir)).isDirectory()).toBe(true)
+      },
+    )
 
     it('warns when git ignores the skill, after the notes and before Fallow', async () => {
       const root = pnpmProject({ manifest: { scripts: { storybook: 'storybook dev' } } })
