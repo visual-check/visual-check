@@ -470,7 +470,7 @@ describe('addonStepsOf', () => {
    * An addon answer for the Storybook in `configDir`, relative to the root, whose `package.json` is in `manifestDir`.
    */
   function addonOf(configDir: string, name: string, manifestDir: string) {
-    return { configDir, name, manifestDir, manifest: {} }
+    return { configDir, name, manifestDir, manifest: {}, undeclaredStorybookBin: undefined }
   }
 
   it("runs storybook add with --skip-install in the Storybook's package folder, and pins in its package.json", () => {
@@ -543,6 +543,19 @@ describe('addonStepsOf', () => {
     expect([step?.commandLine.command, ...(step?.commandLine.args ?? [])].join(' ')).toBe(
       `${runner} add @visual-check/storybook-addon@0.0.0 --yes --skip-install`,
     )
+  })
+
+  it("runs, under Yarn 2 or later, a storybook binary the package doesn't list by its path from the package", () => {
+    const addon = {
+      ...addonOf('packages/ui/.storybook', 'ui', '/p/packages/ui'),
+      undeclaredStorybookBin: '/p/node_modules/.bin/storybook',
+    }
+    const [step] = addonStepsOf({ ...base, packageManager: 'yarn', yarnBerry: true, addons: [addon] })
+
+    expect(step?.commandLine).toEqual({
+      command: '../../node_modules/.bin/storybook',
+      args: ['add', '@visual-check/storybook-addon@0.0.0', '--yes', '--skip-install'],
+    })
   })
 })
 
@@ -810,6 +823,7 @@ describe('rushInstallOf', () => {
         name: 'ui',
         manifestDir: '/p/libs/ui',
         manifest: {},
+        undeclaredStorybookBin: undefined,
       },
     ],
     packageManager: 'pnpm',

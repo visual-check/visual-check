@@ -18,6 +18,7 @@ export function storybookOf(overrides: Partial<DetectedStorybook> = {}): Detecte
     defaultName: 'project',
     start: undefined,
     version: '10.6.7',
+    undeclaredStorybookBin: undefined,
     ...overrides,
   }
 }
