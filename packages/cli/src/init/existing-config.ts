@@ -6,12 +6,11 @@ import { defaultBaselinesIn, type ResolvedConfig, type ResolvedStorybook } from 
 import type { SetUpStorybook } from './closing-message.js'
 import type { DetectedProject, DetectedStorybook } from './detect-project.js'
 import { isInsideRoot, mainFileOnDiskIn, relativePathOf, storybookFolderOf, takeUniqueName } from './find-storybooks.js'
-import { commandLineOf, type PackageManager, storybookCommandOf } from './package-manager.js'
+import type { PackageManager } from './package-manager.js'
 import { defaultStorybookPort } from './questions.js'
 import type { Message } from './segment.js'
 import { configEntryOf, configStorybookOf } from './setup-files.js'
-import { defaultConfigDir } from './storybook-scripts.js'
-import { portOfStart, runDirOf, startCommandOf, startWorkspaceOf } from './storybook-start.js'
+import { portOfStart, runDirOf, startCommandOf, startWorkspaceOf, storybookDevCommandOf } from './storybook-start.js'
 
 /**
  * A Storybook of a config that was already there, which `init` sets up: its name, its absolute folders and its URL.
@@ -252,15 +251,14 @@ function detectedStartCommandOf(
   configDir: string,
   url: string | undefined,
 ): string {
-  const start = project.storybooks.find((storybook) => storybook.configDir === configDir)?.start
+  const detected = project.storybooks.find((storybook) => storybook.configDir === configDir)
+  const workspace = startWorkspaceOf(project, packageManager)
 
-  if (start !== undefined) {
-    return startCommandOf(start, packageManager, startWorkspaceOf(project, packageManager))
+  if (detected?.start !== undefined) {
+    return startCommandOf(detected.start, packageManager, workspace)
   }
 
-  const configArgs = configDir === defaultConfigDir ? [] : ['-c', configDir]
+  const packageDir = detected?.packageDir ?? project.root
 
-  return commandLineOf(
-    storybookCommandOf(packageManager, ['dev', '-p', startPortOf(url), ...configArgs], project.yarnBerry),
-  )
+  return storybookDevCommandOf({ configDir, packageDir }, startPortOf(url), packageManager, workspace)
 }

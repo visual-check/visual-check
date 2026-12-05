@@ -11,6 +11,7 @@ import {
   type StorybookStart,
   startCommandOf,
   startWorkspaceOf,
+  storybookDevCommandOf,
 } from './storybook-start.js'
 import type { PackageManagerLists } from './workspace.js'
 
@@ -285,4 +286,34 @@ describe('startCommandOf', () => {
       )
     },
   )
+})
+
+describe('storybookDevCommandOf', () => {
+  const workspace = { root: '/p', yarnBerry: false }
+
+  it('runs storybook dev from the root for a Storybook of the root package', () => {
+    expect(storybookDevCommandOf({ configDir: '.storybook', packageDir: '/p' }, 6006, 'pnpm', workspace)).toBe(
+      'pnpm exec storybook dev -p 6006',
+    )
+    expect(storybookDevCommandOf({ configDir: 'docs/.storybook', packageDir: '/p' }, 7007, 'pnpm', workspace)).toBe(
+      'pnpm exec storybook dev -p 7007 -c docs/.storybook',
+    )
+  })
+
+  it("runs storybook dev in a workspace package's folder, where its storybook binary is", () => {
+    expect(
+      storybookDevCommandOf({ configDir: 'storybook/.storybook', packageDir: '/p/storybook' }, 6006, 'pnpm', workspace),
+    ).toBe('cd storybook && pnpm exec storybook dev -p 6006')
+  })
+
+  it("passes a config folder that isn't .storybook relative to the package's folder", () => {
+    expect(
+      storybookDevCommandOf(
+        { configDir: 'packages/ui/config', packageDir: '/p/packages/ui' },
+        '6006',
+        'npm',
+        workspace,
+      ),
+    ).toBe('cd packages/ui && npx storybook dev -p 6006 -c config')
+  })
 })

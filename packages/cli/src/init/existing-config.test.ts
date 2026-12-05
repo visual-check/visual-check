@@ -149,6 +149,25 @@ describe('existingStorybooksOf', () => {
     expect(existingStorybooksOf(projectOf(), existing, 'pnpm')[0]?.startCommand).toBe(startCommand)
   })
 
+  it("starts a workspace package's Storybook without a start script in its folder", () => {
+    const existing = configOf([
+      {
+        name: 'ui',
+        dir: '/project/packages/ui',
+        configDir: '/project/packages/ui/.storybook',
+        baselines: '/project/packages/ui/.visual-check/baselines',
+        url: 'http://127.0.0.1:6006',
+      },
+    ])
+    const project = projectOf({
+      storybooks: [storybookOf({ configDir: 'packages/ui/.storybook', packageDir: '/project/packages/ui' })],
+    })
+
+    expect(existingStorybooksOf(project, existing, 'pnpm')[0]?.startCommand).toBe(
+      'cd packages/ui && pnpm exec storybook dev -p 6006',
+    )
+  })
+
   it('passes a config folder that is not .storybook to storybook dev', () => {
     const existing = configOf([
       {
