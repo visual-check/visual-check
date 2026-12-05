@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { baselinePathOf, readBaseline, writeBaseline } from '../baselines/baseline-files.js'
-import type { BrokenStory, StoryCapture, StoryToCapture } from '../capture/capture-session.js'
+import type { BrokenStory, StoryCapture, StoryHosts, StoryToCapture } from '../capture/capture-session.js'
 import type { ReportImages } from '../report/report-document.js'
 import type { ReportImageBytes } from '../report/report-folder.js'
 import type { VisualDiff, VisualDiffResult } from '../visual-diff/visual-diff.js'
@@ -302,19 +302,31 @@ interface BrokenImages {
 }
 
 /**
- * Gives a broken snapshot's result. With `writeImages`, it carries the images written of it: a copy of the baseline,
- * when there is one, and `images`. It has none without `writeImages`, or with no image to write.
+ * What a broken snapshot's result keeps of its loads: how many it made, the console messages of the one that broke
+ * and, when the first load captured the story, the hosts it reached.
+ */
+interface BrokenLoads extends BrokenAttempts {
+  /**
+   * The hosts the story reached on its first load. `undefined` when that load broke.
+   */
+  hosts?: StoryHosts | undefined
+}
+
+/**
+ * Gives a broken snapshot's result, with the first load's hosts when given. With `writeImages`, it carries the images
+ * written of it: a copy of the baseline, when there is one, and `images`. It has none without `writeImages`, or with
+ * no image to write.
  *
  * @throws {ReportError} When an image can't be written.
  */
 async function brokenWithImagesOf(
   item: SnapshotToCapture,
   broken: BrokenStory,
-  attempts: BrokenAttempts,
+  { hosts, ...attempts }: BrokenLoads,
   images: Partial<ReportImageBytes>,
   { baseline, writeImages }: BrokenImages,
 ): Promise<UnjudgedResult> {
-  const result = brokenResultOf(broken, attempts)
+  const result = { ...brokenResultOf(broken, attempts), ...(hosts === undefined ? {} : { hosts }) }
   const all = { ...(baseline === undefined ? {} : { baseline: baseline.bytes }), ...images }
 
   if (writeImages === undefined || Object.keys(all).length === 0) {
@@ -326,7 +338,7 @@ async function brokenWithImagesOf(
 
 /**
  * Gives the result of a snapshot whose load came back broken, with the image of its page as its snapshot, when one
- * came with it.
+ * came with it, and the first load's hosts, when given.
  *
  * @throws {ReportError} When an image can't be written.
  */
@@ -335,11 +347,12 @@ async function brokenLoadResultOf(
   capture: BrokenCapture,
   attempts: number,
   written: BrokenImages,
+  hosts?: StoryHosts,
 ): Promise<UnjudgedResult> {
   return await brokenWithImagesOf(
     item,
     capture.broken,
-    { attempts, console: capture.console },
+    { attempts, console: capture.console, hosts },
     capture.image === undefined ? {} : { snapshot: capture.image },
     written,
   )
@@ -419,7 +432,7 @@ function writtenReasonOf(
  * navigates away, whatever the config's `retries` says. A broken load stops it there, with that load's broken story. A
  * broken story writes nothing. The detail says why a baseline was written, `written: missing`, or `written: differs: `
  * and what `test` would say of the first capture, and ends with ` · flaky` for a flaky snapshot. The result's
- * completing time and hosts are the first load's. It counts the loads made, and carries why a baseline was written,
+ * completing time and hosts are the first load's, and a broken story keeps the hosts when its first load captured it. It counts the loads made, and carries why a baseline was written,
  * the first load's comparison with the baseline it differed from, and the console messages of the load written or
  * broken on: the third for a story whose loads never agreed, the first for one that changed after its capture.
  *
@@ -471,7 +484,7 @@ export async function updateSnapshot(
     return await brokenWithImagesOf(
       item,
       changed.broken,
-      { attempts: 1, console: firstCapture.console },
+      { attempts: 1, console: firstCapture.console, hosts },
       { compared: firstCapture.snapshot, snapshot: capturedAgain, diff: changed.diff },
       imaged,
     )
@@ -480,7 +493,7 @@ export async function updateSnapshot(
   const secondCapture = await captureStory(storyOf(item, tools))
 
   if ('broken' in secondCapture) {
-    return await brokenLoadResultOf(item, secondCapture, 2, imaged)
+    return await brokenLoadResultOf(item, secondCapture, 2, imaged, hosts)
   }
 
   const keptByBaseline =
@@ -507,7 +520,7 @@ export async function updateSnapshot(
   const thirdCapture = await captureStory(storyOf(item, tools))
 
   if ('broken' in thirdCapture) {
-    return await brokenLoadResultOf(item, thirdCapture, 3, imaged)
+    return await brokenLoadResultOf(item, thirdCapture, 3, imaged, hosts)
   }
 
   const unstable = await unstableOf(visualDiff, item, [
@@ -538,7 +551,7 @@ export async function updateSnapshot(
   return await brokenWithImagesOf(
     item,
     unstable.broken,
-    { attempts: 3, console: thirdCapture.console },
+    { attempts: 3, console: thirdCapture.console, hosts },
     { compared: firstCapture.snapshot, snapshot: thirdCapture.snapshot, diff: unstable.diff },
     imaged,
   )

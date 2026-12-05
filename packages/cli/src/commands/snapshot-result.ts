@@ -81,8 +81,9 @@ export interface SnapshotResult {
    */
   completingMs?: number | undefined
   /**
-   * The hosts the story reaches on its first load, for an `update` snapshot that was written or kept. `undefined` for a
-   * snapshot that wasn't, and for any `test` snapshot, since `test` doesn't list hosts.
+   * The hosts the story reaches on its first load, for an `update` snapshot whose first load captured it: written,
+   * kept, or broken on a later check or load. `undefined` for a snapshot whose first load didn't, and for any `test`
+   * snapshot, since `test` doesn't list hosts.
    */
   hosts?: StoryHosts | undefined
   /**

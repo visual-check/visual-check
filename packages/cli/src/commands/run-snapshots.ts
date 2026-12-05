@@ -273,8 +273,8 @@ function countOf(statuses: readonly SnapshotStatus[], counted: SnapshotStatus): 
 
 /**
  * Gives the warnings, for `update`, about the hosts its stories send real network requests to and the hosts whose
- * remote content they show, apart from the ones the config silences. Gives none for `test`. Broken snapshots reach no
- * host.
+ * remote content they show, apart from the ones the config silences. Gives none for `test`. A broken snapshot counts
+ * the hosts of its first load, when that load captured the story.
  */
 function updateWarningsOf(run: SnapshotRun, snapshots: PlannedSnapshots): ReportWarning[] {
   if (run.command !== 'update') {
