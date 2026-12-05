@@ -1,8 +1,9 @@
 import { appendFile, stat } from 'node:fs/promises'
+import { pageErrorLineOf } from '../page-errors/page-error-line.js'
 import type { Report, ReportEntryFields } from '../report/report-document.js'
 import { countsLineOf } from '../reporter/counts-line.js'
 import { failureStatuses, testCountsLineOf } from '../reporter/end-block.js'
-import { pageErrorCountsOf, pageErrorTextOf } from '../reporter/page-errors-block.js'
+import { pageErrorCountsOf } from '../reporter/page-errors-block.js'
 import { realRequestCountsOf } from '../reporter/real-requests-block.js'
 import { systemReasonOf } from '../system-error/system-reason.js'
 
@@ -285,7 +286,7 @@ function pageErrorSnapshotsBlockOf(report: Report): string[] {
   const items = listed.slice(0, listedPageErrorSnapshotCount).map((entry) => {
     const [first] = entry.pageErrors
     const problem =
-      first === undefined ? `stale expected page error ${entry.staleExpectedPageErrors[0]}` : pageErrorTextOf(first)
+      first === undefined ? `stale expected page error ${entry.staleExpectedPageErrors[0]}` : pageErrorLineOf(first)
 
     return `- ${entryNameOf(entry)}: ${inlineTextOf(problem)}`
   })
