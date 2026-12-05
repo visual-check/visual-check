@@ -160,6 +160,30 @@ For Fallow, `supportEntry` tells Fallow that `visual-check.config.ts` is used, s
 }
 ```
 
+ESLint with typed linting, which typescript-eslint's `projectService` turns on, can parse a TypeScript file only when a `tsconfig.json` includes it. When you lint the files at the root of your repo and the root `tsconfig.json` leaves `visual-check.config.ts` out, ESLint fails with `visual-check.config.ts was not found by the project service`. Add the file to that `tsconfig.json`'s `include`, which also lets `tsc` check it:
+
+```json title="tsconfig.json"
+{
+  "include": ["src", "visual-check.config.ts"]
+}
+```
+
+To leave your `tsconfig.json` as it is, name the file in `allowDefaultProject` instead. Use only one of the two, because typescript-eslint reports an error for a file that both name.
+
+```js title="eslint.config.mjs"
+import { defineConfig } from 'eslint/config'
+import tseslint from 'typescript-eslint'
+
+export default defineConfig(tseslint.configs.recommendedTypeChecked, {
+  languageOptions: {
+    parserOptions: {
+      projectService: { allowDefaultProject: ['visual-check.config.ts'] },
+      tsconfigRootDir: import.meta.dirname,
+    },
+  },
+})
+```
+
 ## Jest in CommonJS mode
 
 `@visual-check/storybook` ships ES modules only, as Storybook 10 does. If Jest runs in CommonJS mode and your tests import the package, for example because they import your stories, Jest has to transform it. Add `@visual-check` to the `transformIgnorePatterns` exception you already have for `storybook` and `@storybook`. This pattern works with both npm and pnpm:
