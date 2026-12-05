@@ -3,7 +3,7 @@ import type { SceneSnapshot } from '@/landing/scenes/runtime/scene'
 /**
  * The scene's main button: what it does, its accessible name, its icon and its word, if it has one.
  */
-export interface MainButton {
+interface MainButton {
   /**
    * What a press does.
    */

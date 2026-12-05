@@ -36,7 +36,7 @@ export const packageEntries: PackageEntry[] = [
 /**
  * How a Node process that imported an entry ended.
  */
-export interface ImportRun {
+interface ImportRun {
   /**
    * The exit code, or null when a signal ended it.
    */

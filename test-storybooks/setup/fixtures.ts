@@ -9,7 +9,7 @@ export const fixtureNames = ['single', 'monorepo'] as const
 /**
  * A fixture the check knows.
  */
-export type FixtureName = (typeof fixtureNames)[number]
+type FixtureName = (typeof fixtureNames)[number]
 
 /**
  * A fixture, and what the check expects of it.
