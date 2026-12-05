@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/visual-check/visual-check/compare/storybook-v0.2.3...storybook-v0.2.4) (2026-12-05)
+
+
+### Miscellaneous Chores
+
+* **storybook:** Synchronize visual-check versions
+
 ## [0.2.3](https://github.com/visual-check/visual-check/compare/storybook-v0.2.2...storybook-v0.2.3) (2026-12-04)
 
 
