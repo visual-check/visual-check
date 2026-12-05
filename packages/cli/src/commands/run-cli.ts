@@ -15,6 +15,7 @@ import { probeDocker } from '../container/docker-probe.js'
 import { isInsideContainer } from '../container/inside-container.js'
 import { type ListFiles, listProjectFiles } from '../init/find-storybooks.js'
 import { type FindIgnoredPaths, findIgnoredPaths } from '../init/ignored-skill.js'
+import { type FindLatestRelease, findLatestRelease } from '../init/latest-release.js'
 import { defaultsPrompter } from '../init/prompter.js'
 import { createRunCommand, type RunCommand } from '../init/run-command.js'
 import { type InitResult, type InitTools, runInit } from '../init/run-init.js'
@@ -191,6 +192,11 @@ export interface RunCliOptions extends PlaceBrowserOptions {
    * `git check-ignore`. A test gives a fake.
    */
   findIgnoredPaths?: FindIgnoredPaths
+  /**
+   * Asks the npm registry for the CLI's latest release, which `init` warns about when it runs an older one. By default it
+   * asks registry.npmjs.org. A test gives a fake.
+   */
+  findLatestRelease?: FindLatestRelease
   /**
    * Finds the files the changed files reach, which a run that covers the affected stories asks once. By default it
    * runs Fallow. A test gives a fake.
@@ -1042,15 +1048,19 @@ function initToolsOf(yes: boolean, io: InitIo, cliOptions: RunCliOptions): InitT
 }
 
 /**
- * Gives the tools `init` reaches outside the process with: the caller's, else the ones that run Docker, git, the
- * package manager and Fallow.
+ * Gives the tools `init` reaches outside the process with: the caller's, else the ones that run Docker, ask the npm
+ * registry, and run git, the package manager and Fallow.
  */
 function initAdaptersOf(
   cliOptions: RunCliOptions,
   progress: SetupProgress,
-): Pick<InitTools, 'probeDocker' | 'listFiles' | 'runCommand' | 'findUnfollowedImports' | 'findIgnoredPaths'> {
+): Pick<
+  InitTools,
+  'probeDocker' | 'findLatestRelease' | 'listFiles' | 'runCommand' | 'findUnfollowedImports' | 'findIgnoredPaths'
+> {
   return {
     probeDocker: cliOptions.probeDocker ?? probeDocker,
+    findLatestRelease: cliOptions.findLatestRelease ?? (() => findLatestRelease()),
     listFiles: cliOptions.listFiles ?? listProjectFiles,
     runCommand: cliOptions.runCommand ?? createRunCommand((text) => progress.output(text)),
     findUnfollowedImports: cliOptions.findUnfollowedImports ?? findUnfollowedImports,

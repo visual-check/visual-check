@@ -143,17 +143,42 @@ export function docsPageSlug(path: string): string {
 }
 
 /**
+ * Gives the anchor the docs site gives a heading: its text in lower case, without backticks and other punctuation,
+ * with a `-` for each space.
+ */
+function headingAnchorOf(heading: string): string {
+  return heading
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9 -]/g, '')
+    .replace(/ /g, '-')
+}
+
+/**
  * Says whether the docs app has a page at `/docs/<page>`: an MDX file anywhere under its content folder whose slug is
- * `page`, such as `<page>.mdx`, `<page>/index.mdx` or either inside a `(group)` folder.
+ * `page`, such as `<page>.mdx`, `<page>/index.mdx` or either inside a `(group)` folder. A `page#anchor` also needs a
+ * heading on that page whose anchor is `anchor`.
  *
  * @public
  */
 export function docsPageExists(root: URL, page: string): boolean {
+  const [slug, anchor] = page.split('#')
   const folderPath = fileURLToPath(new URL(`${docsPagesFolder}/`, root))
+  const path = readdirSync(folderPath, { recursive: true, encoding: 'utf8' })
+    .map((found) => found.split(sep).join('/'))
+    .find((found) => found.endsWith('.mdx') && docsPageSlug(found) === slug)
 
-  return readdirSync(folderPath, { recursive: true, encoding: 'utf8' })
-    .map((path) => path.split(sep).join('/'))
-    .some((path) => path.endsWith('.mdx') && docsPageSlug(path) === page)
+  if (path === undefined || anchor === undefined) {
+    return path !== undefined
+  }
+
+  return readFileSync(join(folderPath, path), 'utf8')
+    .split('\n')
+    .some((line) => {
+      const heading = /^#{2,6} (.+)$/.exec(line)?.[1]
+
+      return heading !== undefined && headingAnchorOf(heading) === anchor
+    })
 }
 
 /**

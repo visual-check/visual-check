@@ -174,7 +174,8 @@ function createInitProject(): string {
 }
 
 /**
- * The fakes `init` reaches outside the process with: Node 22 on Linux, a running Docker, no git files, commands that
+ * The fakes `init` reaches outside the process with: Node 22 on Linux, a running Docker, a registry that gives no
+ * latest release, no git files, commands that
  * succeed, a `storybook add` that lists the addon in `main.*`, a Fallow that finds nothing and a git that ignores
  * nothing.
  */
@@ -183,6 +184,7 @@ function initFakes(): RunCliOptions {
     os: 'linux',
     nodeVersion: '22.23.1',
     probeDocker: hostOptions.probeDocker,
+    findLatestRelease: async () => undefined,
     listFiles: async () => [],
     runCommand: async (_command, args, cwd) => {
       addAddonToMainFile(args, cwd)

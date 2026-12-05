@@ -86,6 +86,28 @@ Commit the new and changed files, including the [baselines](/docs/baselines).
 
 To run visual-check in CI, follow [CI](/docs/ci), which uses the [GitHub Action](https://github.com/visual-check/action).
 
+## Release-age settings
+
+Some projects hold new releases of their dependencies back for a while, through a release-age setting in the package manager's config. Under such a setting, `npx @visual-check/cli init` runs the newest release that is old enough, which can be weeks behind, and naming a newer version fails. `init` warns when a newer release is out than the one it runs.
+
+To set up the latest release, let visual-check's packages through. `init` installs with the same config, so its installs need it too.
+
+- **npm** has `min-release-age` in `.npmrc`. Turn it off for the one command, which reaches `init`'s own installs too: `npm_config_min_release_age=0 npx @visual-check/cli@latest init`. Do the same when you upgrade visual-check.
+- **pnpm** has `minimumReleaseAge`, which recent versions set to a day when your config doesn't. List visual-check's packages in `minimumReleaseAgeExclude`, in `pnpm-workspace.yaml`.
+- **Yarn** has `npmMinimalAgeGate`, which recent versions set to a week when your config doesn't. List visual-check's packages in `npmPreapprovedPackages`, in `.yarnrc.yml`.
+
+visual-check's packages are `@visual-check/cli`, `@visual-check/storybook`, `@visual-check/storybook-addon` and `@visual-check/chromium`. For pnpm:
+
+```yaml title="pnpm-workspace.yaml"
+minimumReleaseAgeExclude:
+  - '@visual-check/cli'
+  - '@visual-check/storybook'
+  - '@visual-check/storybook-addon'
+  - '@visual-check/chromium'
+```
+
+An install from a lockfile, such as `npm ci` in CI, installs the versions the lockfile names, so it needs no change.
+
 ## When the first check fails
 
 Nothing changes between `update` and the first check, so a failure there usually means a story doesn't render the same way twice and needs tuning. The fix depends on what changes between two renders of the story.

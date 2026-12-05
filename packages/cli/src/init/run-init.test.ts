@@ -299,6 +299,36 @@ describe('runInit', () => {
       expect(record.commands).toEqual(commandsIn(root, pnpmAddWithoutAddon, pnpmAddBrowser))
     })
 
+    it('warns first, before the questions, when a newer release of visual-check is out', async () => {
+      const root = pnpmProject()
+      const prompter = scriptedPrompter(['', '', '', '', '', ''])
+      const { tools } = toolsOf({
+        yes: false,
+        interactive: true,
+        prompter,
+        cliVersion: '0.1.2',
+        findLatestRelease: async () => '0.2.3',
+      })
+      const result = await runInit(root, tools)
+
+      expect(result.exitCode).toBe(0)
+      expect(prompter.records[0]).toEqual({
+        kind: 'note',
+        message:
+          "Warning: this is visual-check 0.1.2, and the latest release is 0.2.3. A release-age setting, such as min-release-age in npm's config, can make npx run an older release. To set up the latest, see https://visual-check.vercel.app/docs/getting-started#release-age-settings.",
+      })
+      expect(prompter.records.filter(({ kind }) => kind === 'note')).toHaveLength(1)
+    })
+
+    it('says nothing about the release when the registry gives no latest one', async () => {
+      const root = pnpmProject()
+      const { tools } = toolsOf({ cliVersion: '0.1.2', findLatestRelease: async () => undefined })
+      const result = await runInit(root, tools)
+
+      expect(result.exitCode).toBe(0)
+      expect(result.stderr).toBe(stderrOf([mainFileHint]))
+    })
+
     it.each([
       {
         name: 'Docker missing on Linux',

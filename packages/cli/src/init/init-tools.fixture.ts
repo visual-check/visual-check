@@ -297,8 +297,8 @@ export function recordingProgress(): { progress: SetupProgress; calls: ProgressC
 }
 
 /**
- * Builds the tools of a run: `--yes`, no terminal, Node 22 on Linux, the real git file list, the defaults prompter, and
- * fakes for Docker, the commands and Fallow, behaving as `behaviour` says. A `storybook add` that succeeds lists the
+ * Builds the tools of a run: `--yes`, no terminal, Node 22 on Linux, the real git file list, the defaults prompter, a
+ * registry whose latest release is the CLI under test, and fakes for Docker, the commands and Fallow, behaving as `behaviour` says. A `storybook add` that succeeds lists the
  * addon in the config's `main.*` file. `overrides` replaces any of them. Gives the
  * tools with what the fakes see.
  *
@@ -340,6 +340,7 @@ export function toolsOf(
         ? Promise.resolve({ cpus: 4, memoryBytes: 2 ** 34, desktop: false })
         : Promise.reject(behaviour.dockerError)
     },
+    findLatestRelease: async () => cliVersion,
     listFiles: listProjectFiles,
     runCommand,
     findUnfollowedImports: (root) => {
