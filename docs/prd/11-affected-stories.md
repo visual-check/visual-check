@@ -103,8 +103,9 @@ Before it reaches any Storybook, a local affected run works out which Storybooks
 
 - A file loaded through a glob import, when it's deleted.
 - A file type that's outside the graph and not in the rules.
+- A change in the sources of a workspace library built with `svelte-package`. Fallow maps the library's `dist/` back to `src/` rather than `src/lib/`, so it drops the import of the library without reporting it ([fallow-rs/fallow#5888][280-fallow]). Until Fallow fixes it, `paths` in the importing package's `tsconfig.json` that point the library's name and its subpath exports at `src/lib/` make the graph follow them ([#280][280]).
 
-`affected.selectAll` covers both.
+`affected.selectAll` covers all three.
 
 ## In the Action
 
@@ -129,3 +130,5 @@ On a repo with 12,116 files in the graph, the Fallow call took 1.6 s warm and 2.
 [46]: https://github.com/visual-check/visual-check/issues/46
 [48]: https://github.com/visual-check/visual-check/issues/48
 [137]: https://github.com/visual-check/visual-check/issues/137
+[280]: https://github.com/visual-check/visual-check/issues/280
+[280-fallow]: https://github.com/fallow-rs/fallow/issues/5888
