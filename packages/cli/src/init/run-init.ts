@@ -32,6 +32,7 @@ import {
   manualInstallTextOf,
   rushInstallOf,
 } from './install.js'
+import { type FindLatestRelease, olderReleaseWarningOf } from './latest-release.js'
 import { type PackageScripts, packageScriptsOf } from './package-scripts.js'
 import { InputEndedError, type Prompter } from './prompter.js'
 import { type Answers, askQuestions } from './questions.js'
@@ -99,6 +100,10 @@ export interface InitTools {
    * Asks Docker what its engine has. `init` asks once, only to warn when Docker can't run the browser.
    */
   probeDocker: ProbeDocker
+  /**
+   * Asks the npm registry for the CLI's latest release. `init` asks once, only to warn when it runs an older one.
+   */
+  findLatestRelease: FindLatestRelease
   /**
    * Lists the files of the project, where `init` looks for Storybooks.
    */
@@ -271,19 +276,30 @@ async function settleSetup(cwd: string, project: DetectedProject, tools: InitToo
 }
 
 /**
- * Shows, through the prompter, what's known before the questions, so a person answering sees it first: the notes from
- * detection, the notes on Storybook versions, the Docker warning, and the hints or the warning about a config that's
- * already there. Gives that config.
+ * Shows, through the prompter, what's known before the questions, so a person answering sees it first: the warning
+ * that a newer release of visual-check is out, the notes from detection, the notes on Storybook versions, the Docker
+ * warning, and the hints or the warning about a config that's already there. Gives that config.
  */
 async function noteBeforeQuestions(
   cwd: string,
   project: DetectedProject,
   tools: InitTools,
 ): Promise<ExistingConfig | undefined> {
-  const dockerNotes = await dockerNotesOf(tools.probeDocker, tools.os)
+  const [latest, dockerNotes] = await Promise.all([
+    tools.findLatestRelease(),
+    dockerNotesOf(tools.probeDocker, tools.os),
+  ])
+  const releaseWarning = olderReleaseWarningOf(tools.cliVersion, latest)
   const existing = await existingConfigOf(cwd, project)
+  const notes = [
+    ...(releaseWarning === undefined ? [] : [releaseWarning]),
+    ...project.notes,
+    ...versionNotesOf(project),
+    ...dockerNotes,
+    ...(existing?.notes ?? []),
+  ]
 
-  for (const note of [...project.notes, ...versionNotesOf(project), ...dockerNotes, ...(existing?.notes ?? [])]) {
+  for (const note of notes) {
     tools.prompter.note(note)
   }
 

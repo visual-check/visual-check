@@ -619,6 +619,7 @@ type InitOnlyOption =
   | 'runCommand'
   | 'findUnfollowedImports'
   | 'findIgnoredPaths'
+  | 'findLatestRelease'
 
 /**
  * Builds options whose every launch writes pull progress and gives a fresh fake driver of the given version, answering
