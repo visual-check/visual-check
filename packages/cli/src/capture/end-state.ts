@@ -64,9 +64,12 @@ const cssEscapePattern = String.raw`/\\(?:([0-9a-fA-F]{1,6}) ?|([^]))/g`
  *    nothing running and nothing pending waits no frame. An animation whose `finish()` throws isn't tried again.
  * 2. Puts every animation still running on its first keyframe, with `pause()` then `currentTime = 0`, as Storybook 11
  *    does: infinite ones, finite ones whose `finish()` threw, and finite ones still starting after 20 rounds. One that
- *    paused counts as parked even when it can't be seeked to 0.
+ *    paused counts as parked even when it can't be seeked to 0. Before the seek, it clears a negative delay, which
+ *    would keep the animation that far into its first iteration at 0: a page keeping several spinners in step sets
+ *    one from the time each mounts, so it differs on every load.
  * 3. Pins what Chromium might paint stale: every animation step 2 parked, every one Storybook 11 parked, and every
- *    finished one whose fill mode still holds its end. It writes each into the element's inline style with
+ *    finished one whose fill mode still holds its end. It clears the negative delay of one Storybook 11 parked first,
+ *    as step 2 does, since Storybook seeks to 0 alone. It writes each into the element's inline style with
  *    `commitStyles()`, then cancels it. A pseudo-element can't take an inline style, so its animation stays as it is.
  * 4. Freezes media:
  *    - It pauses every video and stops it playing on its own, so one still loading doesn't start later. It seeks one
@@ -268,6 +271,16 @@ export const endStateFunction = `(context) => {
 
   // The steps after settling.
 
+  // At time 0, an animation with a negative delay is that far into its first iteration, and seeking it to the delay
+  // puts it before its start, on no keyframe. Clearing the delay puts time 0 on its first keyframe.
+  const clearNegativeDelay = (animation) => {
+    try {
+      if (animation.effect.getTiming().delay < 0) {
+        animation.effect.updateTiming({ delay: 0 })
+      }
+    } catch {}
+  }
+
   const park = (animations) => {
     const parked = new Set()
     for (const animation of animations) {
@@ -280,6 +293,7 @@ export const endStateFunction = `(context) => {
         continue
       }
       parked.add(animation)
+      clearNegativeDelay(animation)
       try {
         animation.currentTime = 0
       } catch {}
@@ -291,8 +305,12 @@ export const endStateFunction = `(context) => {
     let pinned = 0
     for (const animation of animations) {
       const finishedHoldingEnd = playStateOf(animation) === 'finished' && holdsItsEnd(animation)
-      if (!parked.has(animation) && !parkedByStorybook(animation) && !finishedHoldingEnd) {
+      const storybookParked = !parked.has(animation) && parkedByStorybook(animation)
+      if (!parked.has(animation) && !storybookParked && !finishedHoldingEnd) {
         continue
+      }
+      if (storybookParked) {
+        clearNegativeDelay(animation)
       }
       try {
         animation.commitStyles()

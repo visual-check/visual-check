@@ -468,16 +468,27 @@ async function awaitEndEvents({ canvasElement }: PlayContext): Promise<void> {
 }
 
 /**
+ * A negative delay that puts a 1 s loop where it would be had it started at the page's time origin, as a page that
+ * keeps several spinners in step sets it when each mounts. It differs on every load.
+ */
+function inStepDelay(): number {
+  return -(performance.now() % 1000)
+}
+
+/**
  * Four boxes with infinite animations: a CSS spinner, linear without fill; a CSS pulse, alternating with `both`; a CSS
  * animation on the `::after` pseudo-element, the dark square, sliding right; and an `element.animate()` rotation. The
- * rotating boxes have a dark square in a corner, so their angle shows.
+ * rotating boxes have a dark square in a corner, so their angle shows. Both get a negative delay from the time they
+ * mount, so they start part way into a turn.
  */
 function InfiniteBoxes() {
   const scripted = useRef<HTMLDivElement>(null)
+  const [spinnerDelay] = useState(inStepDelay)
 
   useEffect(() => {
     const animation = scripted.current?.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], {
       duration: 1000,
+      delay: inStepDelay(),
       iterations: Number.POSITIVE_INFINITY,
     })
 
@@ -487,7 +498,13 @@ function InfiniteBoxes() {
   return (
     <Stage title="Infinite animations">
       <div style={rowStyle}>
-        <div style={{ ...boxStyle('#2563eb'), animation: 'animations-spin 1s linear infinite' }}>
+        <div
+          style={{
+            ...boxStyle('#2563eb'),
+            animation: 'animations-spin 1s linear infinite',
+            animationDelay: `${spinnerDelay}ms`,
+          }}
+        >
           <Marker />
           spinner
         </div>
@@ -918,7 +935,7 @@ export const PlayAwaitsEndEvents: Story = {
 
 /**
  * Infinite animations never end, so visual-check puts each on its first keyframe: the CSS spinner and the script
- * rotation unturned, with their dark square top left, the pulse at its smallest and faintest, and the `::after`
+ * rotation unturned, though each starts part way into a turn through a negative delay that differs on every load, with their dark square top left, the pulse at its smallest and faintest, and the `::after`
  * square at its start, on the left. The pseudo-element's animation can't be written into a style, so it stays paused
  * at 0.
  */
