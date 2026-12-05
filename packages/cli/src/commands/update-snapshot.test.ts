@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
-import type { BrokenStory, StoryCapture, StoryHosts, StoryToCapture } from '../capture/capture-session.js'
+import type {
+  BrokenStory,
+  RemoteContentBox,
+  StoryCapture,
+  StoryHosts,
+  StoryToCapture,
+} from '../capture/capture-session.js'
 import type { ConsoleMessage } from '../capture/driver/driver.js'
 import type { Tolerance } from '../config/define-config.js'
 import type { ReportImages } from '../report/report-document.js'
@@ -180,6 +186,10 @@ type FakeLoad =
        */
       hosts?: StoryHosts
       /**
+       * The remote content the snapshot shows. Unknown when not given.
+       */
+      remoteContent?: RemoteContentBox[]
+      /**
        * The console messages of the load's page. None when not given.
        */
       console?: ConsoleMessage[]
@@ -278,13 +288,14 @@ function fakeCapturesOf(loads: readonly FakeLoad[]): FakeCaptures {
         await ask(earlier)
       }
 
-      const { snapshot, later = snapshot, completingMs, hosts, console = [] } = load
+      const { snapshot, later = snapshot, completingMs, hosts, remoteContent, console = [] } = load
       const capture: StoryCapture = {
         snapshot,
         completingMs,
         console,
         pageErrors: [],
         ...(hosts === undefined ? {} : { hosts }),
+        ...(remoteContent === undefined ? {} : { remoteContent }),
       }
 
       return (await ask(snapshot)) && load.ignoresAgain !== true ? { ...capture, capturedAgain: later } : capture
@@ -652,6 +663,75 @@ describe('updateSnapshot', () => {
       hosts: hostsOf('first.test'),
       flaky: true,
     })
+  })
+
+  it("keeps the first load's hosts on a story broken after its first load", async () => {
+    const first: StoryHosts = { requests: ['first.test'], remoteContent: ['www.youtube.com'] }
+    const second: StoryHosts = { requests: ['second.test'], remoteContent: [] }
+    const cases: { loads: FakeLoad[]; attempts: number }[] = [
+      { loads: [{ snapshot: black, later: white, hosts: first }], attempts: 1 },
+      { loads: [{ snapshot: black, hosts: first }, { broken: brokenStory }], attempts: 2 },
+      {
+        loads: [{ snapshot: black, hosts: first }, { snapshot: white, hosts: second }, { broken: brokenStory }],
+        attempts: 3,
+      },
+      {
+        loads: [
+          { snapshot: black, hosts: first },
+          { snapshot: white, hosts: second },
+          { snapshot: grey, hosts: second },
+        ],
+        attempts: 3,
+      },
+    ]
+
+    for (const { loads, attempts } of cases) {
+      const { item } = snapshotOf()
+      const result = await updateSnapshot(item, fakeCapturesOf(loads).captureStory, tools)
+
+      expect(result).toMatchObject({ status: 'broken', attempts, hosts: first })
+    }
+  })
+
+  it('lists no hosts for a story whose first load broke', async () => {
+    const { item } = snapshotOf()
+    const result = await updateSnapshot(item, fakeCapturesOf([{ broken: brokenStory }]).captureStory, tools)
+
+    expect(result).not.toHaveProperty('hosts')
+  })
+
+  it('asks for the remote content on the first load only', async () => {
+    const { item } = snapshotOf()
+    const fake = fakeCapturesOf([{ snapshot: black }, { snapshot: white }, { snapshot: white }])
+
+    await updateSnapshot(item, fake.captureStory, tools)
+
+    expect(fake.stories.map((story) => story.findRemoteContent)).toEqual([true, undefined, undefined])
+  })
+
+  it('names the remote content a story changed inside after its first capture, with its host masks', async () => {
+    const { item } = snapshotOf()
+    const youtube: RemoteContentBox = { host: 'www.youtube.com', x: 0, y: 0, width: 10, height: 10 }
+    const fake = fakeCapturesOf([{ snapshot: black, later: white, remoteContent: [youtube] }])
+
+    const message =
+      'The story changed inside remote content from www.youtube.com in the second after its capture: 100 differ, ' +
+      "20 allowed. Mask it by host: { host: 'www.youtube.com' }. " +
+      'See https://visual-check.vercel.app/docs/remote-content'
+
+    expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual({
+      ...changedResult,
+      detail: `broken: ${message}`,
+      broken: { reason: 'changed-after-capture', message },
+    })
+  })
+
+  it('points to the wait hook when a story changed outside its remote content after its first capture', async () => {
+    const { item } = snapshotOf()
+    const corner: RemoteContentBox = { host: 'www.youtube.com', x: 6, y: 6, width: 4, height: 4 }
+    const fake = fakeCapturesOf([{ snapshot: black, later: white, remoteContent: [corner] }])
+
+    expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual(changedResult)
   })
 
   it('goes by the latest comparison when an attempt of the first load is tried again', async () => {

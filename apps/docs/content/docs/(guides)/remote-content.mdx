@@ -19,6 +19,12 @@ Differs only inside remote content from images.unsplash.com. A CDN can serve dif
 
 visual-check looks for remote content when it retries a snapshot, so there's no hint with `retries: 0`, and there's none when the snapshot's size changed.
 
+When `update` captures a story's page a second time and finds that it changed only inside remote content, such as a video embed that was still loading, it reports the story as broken with a message that names the hosts and their masks:
+
+```text
+The story changed inside remote content from www.youtube.com in the second after its capture: 89137 differ, 20 allowed. Mask it by host: { host: 'www.youtube.com' }. See https://visual-check.vercel.app/docs/remote-content
+```
+
 `update` ends with a warning for each host that your stories show remote content from:
 
 ```text

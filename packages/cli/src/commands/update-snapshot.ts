@@ -1,10 +1,11 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { baselinePathOf, readBaseline, writeBaseline } from '../baselines/baseline-files.js'
-import type { BrokenStory, StoryCapture, StoryToCapture } from '../capture/capture-session.js'
+import type { BrokenStory, StoryCapture, StoryHosts, StoryToCapture } from '../capture/capture-session.js'
 import type { ReportImages } from '../report/report-document.js'
 import type { ReportImageBytes } from '../report/report-folder.js'
 import type { VisualDiff, VisualDiffResult } from '../visual-diff/visual-diff.js'
 import type { SnapshotToCapture } from './plan-snapshots.js'
+import { hostListOf, hostMasksAdviceOf, hostsHitOf, regionsAround } from './remote-content-hint.js'
 import {
   type BrokenAttempts,
   brokenResultOf,
@@ -148,8 +149,8 @@ function storyOf(item: SnapshotToCapture, { writeImages }: UpdateTools): StoryTo
 }
 
 /**
- * Captures a snapshot's first load, asking the capture session to capture the same page again unless the snapshot is
- * within tolerance of the baseline and `rewrite` isn't set. The session asks right after the first capture and the
+ * Captures a snapshot's first load, with the remote content it shows, asking the capture session to capture the same
+ * page again unless the snapshot is within tolerance of the baseline and `rewrite` isn't set. The session asks right after the first capture and the
  * reading of its hosts. The snapshot is then compared with the baseline, when there is one. When they agree and
  * `rewrite` isn't set, nothing more is captured and the baseline is kept. Otherwise the page is captured again
  * `recaptureDelayMs` after the session asked, so at least that long after the first capture: the comparison runs
@@ -191,7 +192,7 @@ async function firstLoadOf(
 
     return true
   }
-  const capture = await captureStory({ ...storyOf(item, tools), captureAgainIf })
+  const capture = await captureStory({ ...storyOf(item, tools), findRemoteContent: true, captureAgainIf })
 
   if ('broken' in capture) {
     return capture
@@ -228,7 +229,9 @@ async function capturesAgree(
 
 /**
  * Gives the broken story of a first load whose page changed after its capture, with the visual diff of the page
- * captured again against the snapshot, when the two disagree. Gives `undefined` when they agree.
+ * captured again against the snapshot, when the two disagree. Gives `undefined` when they agree. When every differing
+ * pixel lies inside the remote content the first capture shows, the message names its hosts and their masks instead
+ * of the wait hook.
  *
  * @throws {SnapshotDecodeError} When either capture can't be decoded, which the browser's PNG files rule out.
  * @throws {VisualDiffError} When sharp can't be loaded, or a visual diff thread stops mid-comparison.
@@ -236,24 +239,27 @@ async function capturesAgree(
 async function changedAfterCaptureOf(
   visualDiff: VisualDiff,
   item: SnapshotToCapture,
-  snapshot: Uint8Array,
+  capture: CapturedStory,
   capturedAgain: Uint8Array,
 ): Promise<Disagreement | undefined> {
-  const result = await compareCaptures(visualDiff, item, snapshot, capturedAgain)
+  const boxes = capture.remoteContent ?? []
+  const regions = boxes.length === 0 ? undefined : regionsAround(boxes, Math.ceil(item.viewport.deviceScaleFactor))
+  const result = await compareCaptures(visualDiff, item, capture.snapshot, capturedAgain, regions)
 
   if (result.outcome === 'passed') {
     return undefined
   }
 
-  return {
-    broken: {
-      reason: 'changed-after-capture',
-      message:
-        `The story changed in the second after its capture: ${result.message}. ` +
-        'Use its wait hook to wait until it settles.',
-    },
-    diff: result.diff,
-  }
+  const hosts =
+    result.reason === 'pixels' && result.regionsHit !== undefined ? hostsHitOf(boxes, result.regionsHit) : []
+  const message =
+    hosts.length === 0
+      ? `The story changed in the second after its capture: ${result.message}. ` +
+        'Use its wait hook to wait until it settles.'
+      : `The story changed inside remote content from ${hostListOf(hosts)} in the second after its capture: ` +
+        `${result.message}. ${hostMasksAdviceOf(hosts)}`
+
+  return { broken: { reason: 'changed-after-capture', message }, diff: result.diff }
 }
 
 /**
@@ -302,19 +308,31 @@ interface BrokenImages {
 }
 
 /**
- * Gives a broken snapshot's result. With `writeImages`, it carries the images written of it: a copy of the baseline,
- * when there is one, and `images`. It has none without `writeImages`, or with no image to write.
+ * What a broken snapshot's result keeps of its loads: how many it made, the console messages of the one that broke
+ * and, when the first load captured the story, the hosts it reached.
+ */
+interface BrokenLoads extends BrokenAttempts {
+  /**
+   * The hosts the story reached on its first load. `undefined` when that load broke.
+   */
+  hosts?: StoryHosts | undefined
+}
+
+/**
+ * Gives a broken snapshot's result, with the first load's hosts when given. With `writeImages`, it carries the images
+ * written of it: a copy of the baseline, when there is one, and `images`. It has none without `writeImages`, or with
+ * no image to write.
  *
  * @throws {ReportError} When an image can't be written.
  */
 async function brokenWithImagesOf(
   item: SnapshotToCapture,
   broken: BrokenStory,
-  attempts: BrokenAttempts,
+  { hosts, ...attempts }: BrokenLoads,
   images: Partial<ReportImageBytes>,
   { baseline, writeImages }: BrokenImages,
 ): Promise<UnjudgedResult> {
-  const result = brokenResultOf(broken, attempts)
+  const result = { ...brokenResultOf(broken, attempts), ...(hosts === undefined ? {} : { hosts }) }
   const all = { ...(baseline === undefined ? {} : { baseline: baseline.bytes }), ...images }
 
   if (writeImages === undefined || Object.keys(all).length === 0) {
@@ -326,7 +344,7 @@ async function brokenWithImagesOf(
 
 /**
  * Gives the result of a snapshot whose load came back broken, with the image of its page as its snapshot, when one
- * came with it.
+ * came with it, and the first load's hosts, when given.
  *
  * @throws {ReportError} When an image can't be written.
  */
@@ -335,11 +353,12 @@ async function brokenLoadResultOf(
   capture: BrokenCapture,
   attempts: number,
   written: BrokenImages,
+  hosts?: StoryHosts,
 ): Promise<UnjudgedResult> {
   return await brokenWithImagesOf(
     item,
     capture.broken,
-    { attempts, console: capture.console },
+    { attempts, console: capture.console, hosts },
     capture.image === undefined ? {} : { snapshot: capture.image },
     written,
   )
@@ -408,7 +427,8 @@ function writtenReasonOf(
  *
  * - The same page, a second later: the first load's page is captured again `recaptureDelayMs` after the capture session
  *   asks, right after the first capture and the reading of its hosts. When the two captures disagree, the story is
- *   broken, `changed-after-capture`, pointing to its wait hook.
+ *   broken, `changed-after-capture`, pointing to its wait hook, or to host masks when every differing pixel lies
+ *   inside the remote content the first capture shows.
  * - A second load: when it's within tolerance of a baseline the first load differed from, the baseline stays
  *   untouched, `kept · flaky`, whether or not it agrees with the first load. When it agrees with the first load, its
  *   snapshot is written. When it doesn't, a third load decides: the snapshot written is the third's, when it agrees
@@ -419,7 +439,7 @@ function writtenReasonOf(
  * navigates away, whatever the config's `retries` says. A broken load stops it there, with that load's broken story. A
  * broken story writes nothing. The detail says why a baseline was written, `written: missing`, or `written: differs: `
  * and what `test` would say of the first capture, and ends with ` · flaky` for a flaky snapshot. The result's
- * completing time and hosts are the first load's. It counts the loads made, and carries why a baseline was written,
+ * completing time and hosts are the first load's, and a broken story keeps the hosts when its first load captured it. It counts the loads made, and carries why a baseline was written,
  * the first load's comparison with the baseline it differed from, and the console messages of the load written or
  * broken on: the third for a story whose loads never agreed, the first for one that changed after its capture.
  *
@@ -465,13 +485,13 @@ export async function updateSnapshot(
   }
 
   const { capture: firstCapture, capturedAgain, comparison } = first
-  const changed = await changedAfterCaptureOf(visualDiff, item, firstCapture.snapshot, capturedAgain)
+  const changed = await changedAfterCaptureOf(visualDiff, item, firstCapture, capturedAgain)
 
   if (changed !== undefined) {
     return await brokenWithImagesOf(
       item,
       changed.broken,
-      { attempts: 1, console: firstCapture.console },
+      { attempts: 1, console: firstCapture.console, hosts },
       { compared: firstCapture.snapshot, snapshot: capturedAgain, diff: changed.diff },
       imaged,
     )
@@ -480,7 +500,7 @@ export async function updateSnapshot(
   const secondCapture = await captureStory(storyOf(item, tools))
 
   if ('broken' in secondCapture) {
-    return await brokenLoadResultOf(item, secondCapture, 2, imaged)
+    return await brokenLoadResultOf(item, secondCapture, 2, imaged, hosts)
   }
 
   const keptByBaseline =
@@ -507,7 +527,7 @@ export async function updateSnapshot(
   const thirdCapture = await captureStory(storyOf(item, tools))
 
   if ('broken' in thirdCapture) {
-    return await brokenLoadResultOf(item, thirdCapture, 3, imaged)
+    return await brokenLoadResultOf(item, thirdCapture, 3, imaged, hosts)
   }
 
   const unstable = await unstableOf(visualDiff, item, [
@@ -538,7 +558,7 @@ export async function updateSnapshot(
   return await brokenWithImagesOf(
     item,
     unstable.broken,
-    { attempts: 3, console: thirdCapture.console },
+    { attempts: 3, console: thirdCapture.console, hosts },
     { compared: firstCapture.snapshot, snapshot: thirdCapture.snapshot, diff: unstable.diff },
     imaged,
   )
