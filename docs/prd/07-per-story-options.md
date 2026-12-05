@@ -229,7 +229,7 @@ export const LoadFailed = {
 ## How options are read
 
 - The in-page script calls the preview's `loadStory` for each story of the stories files it needs, and gets that story's merged parameters.
-- All files load at once, and each loads or fails by itself. A file that fails makes its stories broken stories (`load-failed`) and never stops the others.
+- Up to 16 files load at once, and the next starts as soon as one loads, fails or runs out of time. Each file's `readyTimeout` starts when its own load starts, so a Storybook with many files never shares one limit across all of them ([#292](https://github.com/visual-check/visual-check/issues/292)). Each file loads or fails by itself. A file that fails makes its stories broken stories (`load-failed`) and never stops the others.
 - Storybook's `extract()` is never called, and MDX docs files never load.
 - Options are read in the browser that captures. Nothing is cached between runs, because `index.json` doesn't change when a file's options do.
 - A preview that reloads itself before it loads, as Vite's dev server does once it has optimized dependencies it found late, is loaded again on a fresh page, up to 2 times, with no wait. A preview that still reloads, or navigates anywhere else, stops the run as one that couldn't load.

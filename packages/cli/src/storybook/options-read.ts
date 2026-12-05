@@ -1,6 +1,6 @@
 import { UnrunnableRegExp } from '../config/unrunnable-regexp.js'
 import type { Encoded } from './options-encoding.js'
-import { stateCallExpression } from './preview-script.js'
+import { concurrentFileLoads, stateCallExpression } from './preview-script.js'
 
 /**
  * The most characters of an answer visual-check doesn't know an error message quotes.
@@ -157,12 +157,30 @@ export type OptionsRead =
 /**
  * Builds the expression that reads the options of every story of these stories files in the page, through Storybook's
  * preview, within `timeoutMs`, rounded up to whole ms, for the preview to become ready, and again for each file to
- * load. Its value is the page's answer, which `readOptionsAnswer` reads.
+ * load, counted from when its load starts. Its value is the page's answer, which `readOptionsAnswer` reads.
  *
  * @public
  */
 export function optionsReadExpression(files: readonly StoriesFile[], timeoutMs: number): string {
   return stateCallExpression('readOptions', [files], timeoutMs)
+}
+
+/**
+ * The longest time limit Node.js's timers take, in ms.
+ */
+const longestTimeLimitMs = 2_147_483_647
+
+/**
+ * The longest the options read of `fileCount` stories files can take in the page with a time limit of `timeoutMs`:
+ * one limit, rounded up to whole ms, for the preview to become ready, then one for each round of `concurrentFileLoads`
+ * files, at most the longest time limit Node.js's timers take.
+ *
+ * @public
+ */
+export function optionsReadDurationMs(fileCount: number, timeoutMs: number): number {
+  const rounds = 1 + Math.ceil(fileCount / concurrentFileLoads)
+
+  return Math.min(rounds * Math.max(0, Math.ceil(timeoutMs)), longestTimeLimitMs)
 }
 
 /**

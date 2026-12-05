@@ -2,7 +2,14 @@ import { runInNewContext } from 'node:vm'
 import { describe, expect, it, vi } from 'vitest'
 import { UnrunnableRegExp } from '../config/unrunnable-regexp.js'
 import { optionsReadAnswer } from './options-read.fixture.js'
-import { type OptionsRead, optionsReadExpression, readOptionsAnswer, type StoriesFile } from './options-read.js'
+import {
+  type OptionsRead,
+  optionsReadDurationMs,
+  optionsReadExpression,
+  readOptionsAnswer,
+  type StoriesFile,
+} from './options-read.js'
+import { concurrentFileLoads } from './preview-script.js'
 
 /**
  * Two stories files, one with two stories.
@@ -108,6 +115,29 @@ function storyWith(story: unknown): Record<string, unknown> {
 function readWith(file: unknown): Record<string, unknown> {
   return { outcome: 'read', declaredGlobals: null, files: [file] }
 }
+
+describe('optionsReadDurationMs', () => {
+  it.each([
+    [0, 2000],
+    [1, 4000],
+    [concurrentFileLoads, 4000],
+    [concurrentFileLoads + 1, 6000],
+    [533, 70_000],
+  ])(
+    'gives the read of %s files with a limit of 2000 ms %s ms: one limit for the preview, one per round of files',
+    (fileCount, durationMs) => {
+      expect(optionsReadDurationMs(fileCount, 2000)).toBe(durationMs)
+    },
+  )
+
+  it('rounds the time limit up to whole ms, as the page does', () => {
+    expect(optionsReadDurationMs(1, 999.2)).toBe(2000)
+  })
+
+  it("gives at most the longest time limit Node.js's timers take", () => {
+    expect(optionsReadDurationMs(1000, 2_147_483_647)).toBe(2_147_483_647)
+  })
+})
 
 describe('readOptionsAnswer', () => {
   it('reads each stories file in order, with how it went', () => {
