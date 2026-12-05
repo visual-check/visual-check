@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.4](https://github.com/visual-check/visual-check/compare/cli-v0.2.3...cli-v0.2.4) (2026-12-05)
+
+
+### Features
+
+* **cli:** warn in init when a newer release is out ([#272](https://github.com/visual-check/visual-check/issues/272)) ([f67f9fb](https://github.com/visual-check/visual-check/commit/f67f9fb13b70d317e3047686051a003ca7d6de87))
+
+
+### Bug Fixes
+
+* **cli:** a looping animation with a negative delay is parked on its first keyframe ([#269](https://github.com/visual-check/visual-check/issues/269)) ([00129a7](https://github.com/visual-check/visual-check/commit/00129a7049aa0e7d3f0fd051d719087a848e6574))
+* **cli:** put storybook 11.0.0-beta.4 and later on their test path ([#271](https://github.com/visual-check/visual-check/issues/271)) ([30f1727](https://github.com/visual-check/visual-check/commit/30f172750abb4679eea350074a3c9c93cb05af5b))
+* **cli:** turn addon-a11y's automatic scan off on the pages visual-check captures ([#273](https://github.com/visual-check/visual-check/issues/273)) ([8dcd621](https://github.com/visual-check/visual-check/commit/8dcd62137936d2b15270ec268afbcb1fef1a42f4))
+
 ## [0.2.3](https://github.com/visual-check/visual-check/compare/cli-v0.2.2...cli-v0.2.3) (2026-12-04)
 
 
