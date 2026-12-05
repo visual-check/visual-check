@@ -66,27 +66,24 @@ export function readCliSideFiles(root: URL): CliSideFile[] {
 }
 
 /**
+ * Gives each line of the files other than `docs-url.ts`, with where it is as `<path>:<line>`.
+ */
+function linesOutsideDocsUrl(files: CliSideFile[]): { at: string; line: string }[] {
+  return files
+    .filter(({ path }) => path !== docsUrlFile)
+    .flatMap(({ path, content }) => content.split('\n').map((line, index) => ({ at: `${path}:${index + 1}`, line })))
+}
+
+/**
  * Finds every occurrence of the docs host outside `docs-url.ts`, where `docsUrlOf` builds every link. Returns one
  * `<path>:<line>: …` problem per occurrence.
  *
  * @public
  */
 export function findStrayDocsLinks(files: CliSideFile[]): string[] {
-  const problems: string[] = []
-
-  for (const { path, content } of files) {
-    if (path === docsUrlFile) {
-      continue
-    }
-
-    content.split('\n').forEach((line, index) => {
-      if (line.includes(docsHost)) {
-        problems.push(`${path}:${index + 1}: docs link written out; build it with \`docsUrlOf\` from ${docsUrlFile}`)
-      }
-    })
-  }
-
-  return problems
+  return linesOutsideDocsUrl(files)
+    .filter(({ line }) => line.includes(docsHost))
+    .map(({ at }) => `${at}: docs link written out; build it with \`docsUrlOf\` from ${docsUrlFile}`)
 }
 
 /**
@@ -190,26 +187,18 @@ export function docsPageExists(root: URL, page: string): boolean {
 export function findMissingDocsPages(files: CliSideFile[], pageExists: (page: string) => boolean): string[] {
   const problems: string[] = []
 
-  for (const { path, content } of files) {
-    if (path === docsUrlFile) {
-      continue
-    }
+  for (const { at, line } of linesOutsideDocsUrl(files)) {
+    for (const call of line.matchAll(/docsUrlOf\((?:\s*(['"])([^'"]*)\1\s*\))?/g)) {
+      const page = call[2]
 
-    content.split('\n').forEach((line, index) => {
-      for (const call of line.matchAll(/docsUrlOf\((?:\s*(['"])([^'"]*)\1\s*\))?/g)) {
-        const page = call[2]
-
-        if (page === undefined) {
-          problems.push(
-            `${path}:${index + 1}: docsUrlOf's argument isn't a string literal, and this check can only read literal page names`,
-          )
-        } else if (!pageExists(page)) {
-          problems.push(
-            `${path}:${index + 1}: docsUrlOf('${page}') links /docs/${page}, which has no page in ${docsPagesFolder}`,
-          )
-        }
+      if (page === undefined) {
+        problems.push(
+          `${at}: docsUrlOf's argument isn't a string literal, and this check can only read literal page names`,
+        )
+      } else if (!pageExists(page)) {
+        problems.push(`${at}: docsUrlOf('${page}') links /docs/${page}, which has no page in ${docsPagesFolder}`)
       }
-    })
+    }
   }
 
   return problems

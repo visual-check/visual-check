@@ -41,7 +41,7 @@ function isInView(view: StageView): boolean {
  * (reduced motion) or cancelled (the head script gave up, or the scene's script came late or failed). A scene playing on its own or after a click pauses while its
  * stage is out of view, and resumes when half of it is back, unless the reader paused it.
  */
-export interface Autoplay {
+interface Autoplay {
   /**
    * Hands over the scene's controller once its script has loaded, and rewinds the stage if the scene will play.
    */

@@ -12,7 +12,7 @@ export const packageManagerNames = ['npm', 'pnpm', 'yarn1', 'yarn4'] as const
 /**
  * A package manager the check knows.
  */
-export type PackageManagerName = (typeof packageManagerNames)[number]
+type PackageManagerName = (typeof packageManagerNames)[number]
 
 /**
  * A command and its arguments.
@@ -31,7 +31,7 @@ export interface CommandLine {
 /**
  * What the check writes into a project so a package manager sets it up.
  */
-export interface ProjectFiles {
+interface ProjectFiles {
   /**
    * The files to write, by path relative to the project.
    */
