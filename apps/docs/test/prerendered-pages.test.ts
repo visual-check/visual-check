@@ -309,7 +309,7 @@ const pages: PageExpectation[] = [
     file: 'docs/supported-storybooks.html',
     title: `Supported Storybooks · ${siteName}`,
     description:
-      "Which Storybook versions visual-check supports and when one is dropped, what the test-path warning means, and why .test() entries aren't captured.",
+      'Which Storybook versions visual-check supports and when one is dropped, the test-path warning, the accessibility addon, and .test() entries.',
     canonical: `${siteUrl}/docs/supported-storybooks`,
     indexed: true,
     jsonLdTypes: [],
