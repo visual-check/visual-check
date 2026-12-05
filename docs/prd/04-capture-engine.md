@@ -48,10 +48,11 @@ v1 captures in Chromium only, through visual-check's own raw CDP driver. Nothing
 Once per page:
 
 - **No font table.** A capture that reaches past the viewport, such as a full page with `growViewport: false`, resets the page's web preferences and drops a table set through `Page.setFontFamilies`, and Chromium takes the table once per page. A page would be measured with the table's fonts and painted with the system's, so the generic families keep the system's fonts.
-- **User agent** ends in `StorybookTestRunner`, which puts Storybook on its test path.
+- **User agent** ends in `StorybookTestRunner`, which puts Storybook 9.1 to 11.0.0-beta.3 on its test path. The script below sets `__vitest_browser__` for later versions.
 - **Emulation:** `timezone`, `locale` and `colorScheme` from the config, focus emulation, and `prefers-reduced-motion: no-preference`.
 - **A script at document start** that does these things:
   - hooks Storybook's channel and preview to note when the story finished, and to collect its error events and render steps (the Storybook adapter's part);
+  - sets `__vitest_browser__`, which puts Storybook 11.0.0-beta.4 and later on their test path;
   - empties the pause stylesheets Storybook 9.1 and 10 add on the test path;
   - wraps `attachShadow` to record every shadow root;
   - collects console messages, uncaught errors and unhandled rejections;

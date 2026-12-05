@@ -502,6 +502,36 @@ describe("Storybook's preview", () => {
   })
 })
 
+describe("Storybook's test path", () => {
+  it("sets __vitest_browser__ before the page's own scripts, so Storybook 11 takes its test path", () => {
+    const page = openPage()
+
+    expect(page.run('globalThis.__vitest_browser__')).toBe(true)
+  })
+
+  it("keeps __vitest_browser__ out of the page's enumerable globals", () => {
+    const page = openPage()
+
+    expect(page.run("Object.keys(globalThis).includes('__vitest_browser__')")).toBe(false)
+  })
+
+  it('leaves a __vitest_browser__ the page set before the script ran', () => {
+    const marker = { vitest: 'browser' }
+    const page = openPage({ globals: { __vitest_browser__: marker } })
+
+    expect(page.run('globalThis.__vitest_browser__')).toBe(marker)
+  })
+
+  it('lets the page set or delete __vitest_browser__ afterwards', () => {
+    const page = openPage()
+
+    page.setGlobal('__vitest_browser__', 'replaced')
+    expect(page.run('globalThis.__vitest_browser__')).toBe('replaced')
+    expect(page.run('delete globalThis.__vitest_browser__')).toBe(true)
+    expect(page.run("'__vitest_browser__' in globalThis")).toBe(false)
+  })
+})
+
 describe('the render steps', () => {
   it('give the time between the completing and completed steps of the story', async () => {
     const { page, channel } = openStorybookPage()

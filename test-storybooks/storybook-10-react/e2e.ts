@@ -816,9 +816,10 @@ const shardCount = 4
 const consistencyLeftNote = 'Missing baselines and orphans are left to test --consistency.'
 
 /**
- * What the warning for a Storybook that ignores the test path's user agent says, wherever it names the Storybook.
+ * What the warning for a Storybook that ignores that visual-check is a test runner says, wherever it names the
+ * Storybook.
  */
-const testPathWarning = 'StorybookTestRunner user agent'
+const testPathWarning = 'seems to ignore that visual-check is a test runner'
 
 /**
  * What the warning that ends a finished `update` says about the network stories, each line led by the remote origin's
@@ -844,13 +845,14 @@ const networkWarning = {
 
 /**
  * The test-path case: the script it adds to every `iframe.html`, which makes `navigator.userAgent` the page's own without
- * ` StorybookTestRunner`, as a Storybook that ignores visual-check's user agent sees it, and the stories it captures,
- * by the pattern their IDs match.
+ * ` StorybookTestRunner` and deletes the `__vitest_browser__` global, as a Storybook that ignores both sees the page,
+ * and the stories it captures, by the pattern their IDs match.
  */
-const userAgentIgnored = {
+const testPathIgnored = {
   script:
     '<script>(() => { const plain = navigator.userAgent.replace(" StorybookTestRunner", ""); ' +
-    'Object.defineProperty(Navigator.prototype, "userAgent", { configurable: true, get: () => plain }) })()</script>',
+    'Object.defineProperty(Navigator.prototype, "userAgent", { configurable: true, get: () => plain }); ' +
+    'delete globalThis.__vitest_browser__ })()</script>',
   filter: /^button--/,
 }
 
@@ -3652,22 +3654,23 @@ async function checkRealRequests(expected: Outcomes, run: RealRequestsRun): Prom
 }
 
 /**
- * With every `iframe.html`'s `navigator.userAgent` its own without `StorybookTestRunner`, Storybook takes the path it
+ * With every `iframe.html`'s `navigator.userAgent` its own without `StorybookTestRunner` and no `__vitest_browser__`
+ * global, Storybook takes the path it
  * takes off the test path, waiting about 100 ms as each story completes. `test` with 2 workers gives the button
- * stories their expected outcomes, so it exits 0, and standard error warns once that the Storybook seems to ignore the
- * user agent, naming it and the version of the `storybook` package installed here. The case writes its own config
+ * stories their expected outcomes, so it exits 0, and standard error warns once that the Storybook seems to ignore that
+ * visual-check is a test runner, naming it and the version of the `storybook` package installed here. The case writes its own config
  * naming the Storybook `react`, so the warning names `react` whichever folder the check runs from.
  */
 async function checkTestPathWarning(expected: Outcomes): Promise<string[]> {
   const { version } = readStorybookPackage()
 
-  return await withStorybookServer({ injectIntoIframe: userAgentIgnored.script }, (server) =>
+  return await withStorybookServer({ injectIntoIframe: testPathIgnored.script }, (server) =>
     withTemporaryFolder(async (folder) => {
       const config = writeConfig(folder, server.url, committedBaselines)
-      const run = await runCli(['test', '--filter', userAgentIgnored.filter.source, '--config', config])
+      const run = await runCli(['test', '--filter', testPathIgnored.filter.source, '--config', config])
 
       return [
-        ...expectedRunProblems('test', run, outcomesMatching(expected, userAgentIgnored.filter)),
+        ...expectedRunProblems('test', run, outcomesMatching(expected, testPathIgnored.filter)),
         ...testPathWarningProblems(run.stderr, version),
       ]
     }),

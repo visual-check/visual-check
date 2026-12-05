@@ -18,7 +18,7 @@ describe('testPathWarningOf', () => {
 
   it('warns from 50 ms, naming the Storybook, its version and the median', () => {
     expect(testPathWarningOf(web, [50])).toBe(
-      "Warning: Storybook web (storybook 9.1.2) seems to ignore visual-check's StorybookTestRunner user agent: " +
+      'Warning: Storybook web (storybook 9.1.2) seems to ignore that visual-check is a test runner: ' +
         'its "completing" render step took a median of 50 ms, so each capture takes at least 100 ms longer. ' +
         'Snapshots stay correct.',
     )
@@ -41,7 +41,7 @@ describe('testPathWarningOf', () => {
 
   it("says so when the Storybook's version is unknown", () => {
     expect(testPathWarningOf({ name: 'docs', version: undefined }, [110])).toMatch(
-      /^Warning: Storybook docs \(its storybook version is unknown\) seems to ignore visual-check's StorybookTestRunner /,
+      /^Warning: Storybook docs \(its storybook version is unknown\) seems to ignore that visual-check is a test runner/,
     )
   })
 

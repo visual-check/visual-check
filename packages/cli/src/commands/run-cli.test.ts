@@ -4023,7 +4023,7 @@ describe('runCli baseline file names', () => {
  */
 function testPathWarningOf(name: string, storybookVersion: string, medianMs: number): string {
   return (
-    `Warning: Storybook ${name} (${storybookVersion}) seems to ignore visual-check's StorybookTestRunner user agent: ` +
+    `Warning: Storybook ${name} (${storybookVersion}) seems to ignore that visual-check is a test runner: ` +
     `its "completing" render step took a median of ${medianMs} ms, so each capture takes at least 100 ms longer. ` +
     'Snapshots stay correct.\n'
   )
