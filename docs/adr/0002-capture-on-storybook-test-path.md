@@ -1,6 +1,6 @@
 # Snapshots are captured on Storybook's test path and brought to their end state only at capture
 
-Storybook sleeps a fixed 100 ms per story before `storyRendered`, about half of each capture. visual-check skips it by ending the user agent in `StorybookTestRunner`, which puts Storybook 9.1 and later on its test path: [Story readiness and page reuse](https://github.com/visual-check/visual-check/issues/21) measured a story ready in 80 ms instead of 170 ms. Otherwise the story runs as it does in plain Storybook. visual-check adds no stylesheet and emulates `prefers-reduced-motion: no-preference`. Only at capture does it bring the page to its end state:
+Storybook sleeps a fixed 100 ms per story before `storyRendered`, about half of each capture. visual-check skips it by ending the user agent in `StorybookTestRunner`, which puts Storybook 9.1 and later on its test path (Storybook 11.0.0-beta.4 and later read only a `__vitest_browser__` global, which visual-check sets too: [#264](https://github.com/visual-check/visual-check/issues/264)): [Story readiness and page reuse](https://github.com/visual-check/visual-check/issues/21) measured a story ready in 80 ms instead of 170 ms. Otherwise the story runs as it does in plain Storybook. visual-check adds no stylesheet and emulates `prefers-reduced-motion: no-preference`. Only at capture does it bring the page to its end state:
 
 1. It calls `finish()` on every running finite animation, CSS or script, in the document and in every shadow root.
 2. It lets a frame pass, so end events run page logic.

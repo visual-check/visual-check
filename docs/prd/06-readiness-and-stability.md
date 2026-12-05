@@ -33,8 +33,8 @@ A story runs under visual-check as it does in plain Storybook. visual-check wait
 
 ## Storybook's test path
 
-- Every page's user agent ends in `StorybookTestRunner`, always. Storybook 9.1 and later then skip a fixed 100 ms wait per story: a story is ready in about 80 ms instead of 170 ms.
-- If a Storybook ignores it, snapshots stay correct and each capture is about 100 ms slower.
+- Every page's user agent ends in `StorybookTestRunner`, and every document gets a `__vitest_browser__` global set to `true` before its own scripts, as in Vitest's browser mode, always. Storybook 9.1 to 11.0.0-beta.3 read either; 11.0.0-beta.4 and later read only the global. Storybook then skips a fixed 100 ms wait per story: a story is ready in about 80 ms instead of 170 ms.
+- If a Storybook ignores both, snapshots stay correct and each capture is about 100 ms slower.
 - visual-check sees this from the gap between Storybook's "completing" and "completed" render steps. At the end of a run, it warns once for each Storybook whose median gap is 50 ms or more, naming the Storybook and its version. It never fails for it.
 
 ## Each capture, in order

@@ -1,4 +1,5 @@
 import { optionsEncoderSource } from './options-encoding.js'
+import { testPathGlobal } from './test-path.js'
 
 /**
  * The non-enumerable global the adapter's page script keeps its state under, in every document of a page.
@@ -149,6 +150,9 @@ const pauseSheetPattern = new RegExp(
  * to empty the pause stylesheets Storybook 9.1 and 10 add on the test path, and it reads the document only once the
  * story finished. It does only this, keeping its state under one non-enumerable, frozen global:
  *
+ * - sets `__vitest_browser__` to `true`, non-enumerable, writable and configurable, unless the page already has it, so
+ *   Storybook 11.0.0-beta.4 and later take their test path, as the `StorybookTestRunner` user agent does for earlier
+ *   versions. In Storybook 9.1 to 11, only Storybook's `isTestEnvironment()` reads it;
  * - hooks Storybook's channel when the preview sets `__STORYBOOK_ADDONS_CHANNEL__`, to note each `storyFinished` with
  *   its story ID and status, each story's last render step, and when its `completing` and `completed` steps came;
  * - records Storybook's error events in the order they come: the first 10, each as `event` and one line of `text` of
@@ -197,6 +201,10 @@ const pauseSheetPattern = new RegExp(
 export const storybookPageScript = `(() => {
   if (Object.prototype.hasOwnProperty.call(globalThis, '${stateGlobal}')) {
     return
+  }
+
+  if (!Object.prototype.hasOwnProperty.call(globalThis, '${testPathGlobal}')) {
+    Object.defineProperty(globalThis, '${testPathGlobal}', { value: true, writable: true, configurable: true })
   }
 
   const setTimer = globalThis.setTimeout.bind(globalThis)

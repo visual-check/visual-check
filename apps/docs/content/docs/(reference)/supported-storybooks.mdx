@@ -27,10 +27,10 @@ A prerelease counts as the version it leads to, so `10.1.0-beta.0` counts as 10.
 
 ## The test-path warning
 
-visual-check tells Storybook it's a test runner, so Storybook 9.1 and later take a faster path that skips a 100 ms wait before each capture. If a Storybook stops doing that, snapshots stay correct but each capture takes at least 100 ms longer. visual-check then warns once for each such Storybook at the end of the run:
+visual-check tells Storybook it's a test runner, the way Storybook's own test runner and Vitest do, so Storybook 9.1 and later take a faster path that skips a 100 ms wait before each capture. If a Storybook stops doing that, snapshots stay correct but each capture takes at least 100 ms longer. visual-check then warns once for each such Storybook at the end of the run:
 
 ```text
-Warning: Storybook web (storybook 10.6.7) seems to ignore visual-check's StorybookTestRunner user agent: its "completing" render step took a median of 104 ms, so each capture takes at least 100 ms longer. Snapshots stay correct.
+Warning: Storybook web (storybook 10.6.7) seems to ignore that visual-check is a test runner: its "completing" render step took a median of 104 ms, so each capture takes at least 100 ms longer. Snapshots stay correct.
 ```
 
 The warning never fails a run, and you don't need to change anything. If you see it on a supported version, please report it on [visual-check's issue tracker](https://github.com/visual-check/visual-check/issues).

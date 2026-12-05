@@ -40,7 +40,7 @@ A pull request that changes the release workflow, or the pack workflow it calls,
 
 ## This repo's own test Storybooks
 
-Small private workspace packages on Storybook 9.1, 10 and 11. Each version has one React Storybook, which holds the hazard stories and, on 10, runs the addon, and one small Storybook for each other port: Vue, Angular and plain DOM. Until 11 is stable, it's the same pinned prerelease the test apps use.
+Small private workspace packages on Storybook 9.1, 10 and 11. Each version has one React Storybook, which holds the hazard stories and, on 10, runs the addon, and one small Storybook for each other port: Vue, Angular and plain DOM. On 11 it's the same pinned release the test apps use.
 
 Each one lives in `test-storybooks/storybook-<major>-<framework>/`, apart from the packages in `packages/`, as the package `@visual-check/test-storybook-<major>-<framework>`. For example, `storybook-10-react` and `storybook-9-vue`.
 
