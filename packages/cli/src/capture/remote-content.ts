@@ -206,6 +206,11 @@ export const remoteContentFunction = `(context) => {
     return { x, y, clip }
   }
 
+  // Whether a frame whose document is reachable still shows its initial about:blank while its src is remote: the
+  // remote document replaces it moments later, unreachable, so the frame counts as remote by its src.
+  const isLoadingRemote = (frame, frameDocument, origin) =>
+    read(() => frameDocument.URL, undefined) === 'about:blank' && remoteUrlOf(frame.src, undefined, origin) !== undefined
+
   // Searches an element, adding the remote URLs it shows to search.found, then the document of a reachable frame.
   // Throws when the element can't be read, so it's skipped.
   const searchElement = (element, view, place, probe, search) => {
@@ -221,7 +226,10 @@ export const remoteContentFunction = `(context) => {
     // A hidden frame shows nothing, its document included.
     const isFrame = visible && (element.localName === 'iframe' || element.localName === 'frame')
     const frameDocument = isFrame ? element.contentDocument : undefined
-    const inside = isObject(frameDocument) ? placeInside(element, rect, style, place) : undefined
+    const inside =
+      isObject(frameDocument) && !isLoadingRemote(element, frameDocument, search.origin)
+        ? placeInside(element, rect, style, place)
+        : undefined
     if (isFrame && inside === undefined) {
       sources.push({ source: element.src, frame: true })
     }

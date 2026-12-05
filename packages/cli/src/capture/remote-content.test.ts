@@ -333,6 +333,16 @@ describe('frames', () => {
     expect(await remoteContentOf(document)).toEqual(foundAnswer(item('embed.example.com'), item('frames.example.com')))
   })
 
+  it('take a cross-origin frame still showing its initial about:blank as its border box, as the host of its src', async () => {
+    const blank = (): object => fakePageDocument({ url: 'about:blank' }).document
+    const loading = fakeFrame({ contentDocument: blank(), src: 'https://www.youtube.com/embed/Veg7njIKUm4' })
+    const sameOrigin = fakeFrame({ contentDocument: blank(), src: `${storybookOrigin}/frame.html` })
+    const noSrc = fakeFrame({ contentDocument: blank() })
+    const { document } = fakePageDocument({ elements: [loading, sameOrigin, noSrc] })
+
+    expect(await remoteContentOf(document)).toEqual(foundAnswer(item('www.youtube.com')))
+  })
+
   it("search a same-origin frame's document, moved by the frame's content box and clipped to it", async () => {
     const inside = fakeImg({ src: 'https://a.example.com/a.png', box: { x: 10, y: 10, width: 200, height: 20 } })
     const local = fakeImg({ src: `${storybookOrigin}/a.png` })

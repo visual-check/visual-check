@@ -362,6 +362,10 @@ interface FakePageDocumentParts {
    */
   origin?: string
   /**
+   * The document's URL: Storybook's preview by default.
+   */
+  url?: string
+  /**
    * How far the document is scrolled, in CSS pixels: not at all by default.
    */
   scroll?: { x: number; y: number }
@@ -400,6 +404,7 @@ export interface FakePageDocument {
 export function fakePageDocument({
   elements = [],
   origin = storybookOrigin,
+  url = `${origin}/iframe.html`,
   scroll = { x: 0, y: 0 },
   controlled = false,
   responses = {},
@@ -440,6 +445,7 @@ export function fakePageDocument({
     },
   }
   const document = {
+    URL: url,
     defaultView: view,
     querySelectorAll: (selector: string) => elementsMatching(elements, selector),
     createElement: (localName: string) => {
