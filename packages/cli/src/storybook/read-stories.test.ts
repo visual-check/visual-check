@@ -570,6 +570,28 @@ describe('storyUrlOf', () => {
     expect(new URL(url).searchParams.get('globals')).toBe('zoom:1.5;offset:-2;none:0')
   })
 
+  it('adds a global whose value is an object as one key:value pair per key, each key after its global and a dot', () => {
+    const url = storyUrlOf('http://127.0.0.1:6006', 'a', { theme: 'dark', a11y: { manual: true, level: 2 } })
+
+    expect(new URL(url).searchParams.get('globals')).toBe('theme:dark;a11y.manual:!true;a11y.level:2')
+  })
+
+  it.each([
+    ['an object global with a forbidden key', { a11y: { 'man.ual': true } }, 'a11y.man.ual'],
+    ['an object global with an empty key', { a11y: { '': true } }, 'a11y.'],
+    ['an object global with a forbidden value', { a11y: { mode: 'a/b' } }, 'a11y.mode'],
+  ])('throws for %s, naming the key with its global', (_name, globals, key) => {
+    expect(() => storyUrlOf('http://127.0.0.1:6006', 'a', globals)).toThrow(
+      `Storybook can't take the global "${key}" from the URL:`,
+    )
+  })
+
+  it('throws for an object global with no key, naming the global', () => {
+    expect(() => storyUrlOf('http://127.0.0.1:6006', 'a', { a11y: {} })).toThrow(
+      `Storybook can't take the global "a11y" from the URL: its value is an object with no key.`,
+    )
+  })
+
   it("names the value when it can't go in the URL", () => {
     expect(() => storyUrlOf('http://127.0.0.1:6006', 'a', { theme: 'dark/blue' })).toThrow(
       `Storybook can't take the global "theme" from the URL: its value "dark/blue" may hold only letters, digits, spaces, _ and -.`,

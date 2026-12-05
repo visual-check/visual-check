@@ -64,7 +64,7 @@ Once per page:
 ## Each capture
 
 1. Set the viewport, the device scale factor and touch on the page.
-2. `goto` `iframe.html?id=<story-id>&viewMode=story`, with the mode's globals in the URL.
+2. `goto` `iframe.html?id=<story-id>&viewMode=story`, with the mode's globals in the URL, after `a11y.manual:!true` when the Storybook declares addon-a11y's `a11y` global.
 3. Wait until the story is ready, grow the viewport to the page for a full-page capture, run the `wait` hook, measure the page again when it ran, and bring the page to its end state ([Readiness and stability](06-readiness-and-stability.md)).
 4. Paint the masks and hide the caret.
 5. Capture the full page or the `element` box, as a standard PNG.

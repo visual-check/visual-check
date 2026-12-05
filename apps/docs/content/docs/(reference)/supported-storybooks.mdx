@@ -1,6 +1,6 @@
 ---
 title: Supported Storybooks
-description: Which Storybook versions visual-check supports and when one is dropped, what the test-path warning means, and why .test() entries aren't captured.
+description: Which Storybook versions visual-check supports and when one is dropped, the test-path warning, the accessibility addon, and .test() entries.
 ---
 
 visual-check supports Storybook %storybookVersions%. The [Storybook addon](/docs/storybook-addon) needs Storybook %addonStorybookVersions%.
@@ -34,6 +34,12 @@ Warning: Storybook web (storybook 10.6.7) seems to ignore that visual-check is a
 ```
 
 The warning never fails a run, and you don't need to change anything. If you see it on a supported version, please report it on [visual-check's issue tracker](https://github.com/visual-check/visual-check/issues).
+
+## The accessibility addon
+
+With Storybook's accessibility addon, `@storybook/addon-a11y`, Storybook runs an accessibility check on every story it shows on its own page. The check never changes how a story looks, and on a large story it can take seconds. So visual-check turns it off on the pages it captures: when the addon is installed, each story's URL sets `a11y.manual` to `true`, as the addon's "manual" setting does.
+
+You don't need to change anything, and the check still runs as usual in Storybook itself. A story that sets the `a11y` global in its own `globals` keeps its value, since a story's globals win over the URL's.
 
 ## `.test()` entries aren't captured
 

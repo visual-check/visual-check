@@ -21,6 +21,7 @@ A story runs under visual-check as it does in plain Storybook. visual-check wait
 - It wraps:
   - `index.json`;
   - `iframe.html?id=<id>&viewMode=story`, with a mode's globals in the URL;
+  - addon-a11y's `a11y` global: when the Storybook declares it, every story URL sets `a11y.manual:!true` before a mode's globals, so the addon's `afterEach` skips its axe scan, which changes no pixel and which visual-check never reads. In 9.1, 10 and 11 the scan runs on every story shown with `viewMode=story` unless `parameters.a11y.disable`, `parameters.a11y.test: 'off'` or `globals.a11y.manual` is set, and it can take seconds on a large story. A Storybook that doesn't declare the global gets nothing, since Storybook warns about a URL global it doesn't declare;
   - the preview's `ready()`, `loadStory()` and preview store;
   - the channel events `storyFinished`, `playFunctionThrewException`, `storyThrewException`, `storyErrored` and `unhandledErrorsWhilePlaying`, and the render steps.
 - It checks for behaviour, not only for major numbers, because patch releases have changed behaviour.

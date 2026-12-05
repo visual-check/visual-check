@@ -5,11 +5,12 @@ import type { OptionsRequest, StorybookOptions, StorybookOptionsRead } from '../
 import type { Tolerance, Viewport } from '../config/define-config.js'
 import { checkModeRules, type ModeRulesStory } from '../config/mode-rules.js'
 import type { ResolvedConfig, ResolvedStorybook } from '../config/resolve-config.js'
-import { checkStoryOptions, type ModeDefinition, type StoryOptions } from '../config/story-options.js'
+import { checkStoryOptions, type StoryOptions } from '../config/story-options.js'
 import { type PageErrorPolicy, pageErrorPolicyOf } from '../page-errors/page-error-policy.js'
 import { type RealRequestPolicy, realRequestPolicyOf } from '../real-network-requests/real-request-policy.js'
+import { captureGlobalsOf } from '../storybook/capture-globals.js'
 import type { FileOptions, StoriesFile } from '../storybook/options-read.js'
-import { previewUrlOf, type Story } from '../storybook/read-stories.js'
+import { previewUrlOf, type Story, type StoryGlobals } from '../storybook/read-stories.js'
 
 /**
  * A Storybook as planning needs it: its selected stories, and every story its `index.json` lists.
@@ -110,9 +111,10 @@ export interface SnapshotToCapture {
    */
   viewport: Required<Viewport>
   /**
-   * The globals the snapshot's story URL sets, in order: its mode's, none for the default capture.
+   * The globals the snapshot's story URL sets, in order: the ones every story URL of its Storybook sets, then its
+   * mode's, none of the latter for the default capture. A mode's global replaces one of the former with its key.
    */
-  globals: NonNullable<ModeDefinition['globals']>
+  globals: StoryGlobals
 }
 
 /**
@@ -385,7 +387,8 @@ function checkSelectionListed(stories: readonly Story[], allStories: readonly St
  * capture's viewport under the mode's, with the mode's globals. Each has the config's tolerance under the story's, key
  * by key, and the story's page error and real network request policies. A mode the story leaves out, `null`, isn't
  * planned. With `defaultCapture: false`, the default capture isn't planned, and its modes keep its viewport and their
- * keys. A story whose stories file didn't load gives one broken snapshot with no mode, since its modes are unknown.
+ * keys. Every snapshot's URL sets `captureGlobals` first. A story whose stories file didn't load gives one broken
+ * snapshot with no mode, since its modes are unknown.
  */
 function storySnapshotsOf(
   storybook: ResolvedStorybook,
@@ -393,6 +396,7 @@ function storySnapshotsOf(
   checked: StoryOptionsOf,
   selected: boolean,
   config: PlanConfig,
+  captureGlobals: StoryGlobals,
 ): PlannedSnapshot[] {
   if ('broken' in checked) {
     return [{ storybook, story, mode: undefined, key: snapshotKeyOf(story.id), selected, broken: checked.broken }]
@@ -410,7 +414,7 @@ function storySnapshotsOf(
     pageErrorPolicy: pageErrorPolicyOf(config, options),
     realRequestPolicy: realRequestPolicyOf(config, options),
     viewport: { ...config.viewport, ...options.viewport },
-    globals: {},
+    globals: captureGlobals,
   }
   const modes = Object.entries(options.modes ?? {}).flatMap(([mode, definition]): SnapshotToCapture[] =>
     definition === null
@@ -421,7 +425,7 @@ function storySnapshotsOf(
             mode,
             key: snapshotKeyOf(story.id, mode),
             viewport: { ...defaultCapture.viewport, ...definition.viewport },
-            globals: definition.globals ?? {},
+            globals: { ...captureGlobals, ...definition.globals },
           },
         ],
   )
@@ -434,7 +438,7 @@ function storySnapshotsOf(
  * story that isn't disabled is planned, marked selected when it is in the selection. Gives its planned snapshots and
  * its issues: the type issues of every story in `index.json` order, then the mode rules' issues of the stories whose
  * options are valid, checked in `index.json` order against the globals the Storybook declares, a rule skipped when the
- * page couldn't read them.
+ * page couldn't read them. The globals it declares also give the globals every snapshot's URL sets.
  */
 function planStorybook(
   selection: StorybookStories,
@@ -456,8 +460,11 @@ function planStorybook(
     modeRulesStoriesOf(checkedStories),
     declaredGlobals === null ? null : new Set(declaredGlobals),
   )
+  const captureGlobals = captureGlobalsOf(declaredGlobals)
   const snapshots = checkedStories.flatMap(({ story, checked }): PlannedSnapshot[] =>
-    isTaken(checked) ? storySnapshotsOf(storybook, story, checked, selectedIds.has(story.id), config) : [],
+    isTaken(checked)
+      ? storySnapshotsOf(storybook, story, checked, selectedIds.has(story.id), config, captureGlobals)
+      : [],
   )
 
   return { snapshots, issues: [...typeIssues, ...modeIssues] }

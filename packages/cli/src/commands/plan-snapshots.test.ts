@@ -6,7 +6,7 @@ import type { StoryOptions } from '../config/story-options.js'
 import { pageErrorPolicyOf } from '../page-errors/page-error-policy.js'
 import { realRequestPolicyOf } from '../real-network-requests/real-request-policy.js'
 import type { FileOptions } from '../storybook/options-read.js'
-import type { Story } from '../storybook/read-stories.js'
+import type { Story, StoryGlobals } from '../storybook/read-stories.js'
 import { type PlannedSnapshot, planSnapshots } from './plan-snapshots.js'
 
 /**
@@ -906,5 +906,35 @@ describe('planSnapshots modes', () => {
         }),
       ],
     })
+  })
+})
+
+/**
+ * Gives the globals a planned snapshot's URL sets, or `undefined` for a broken one, which has none.
+ */
+function globalsOf(snapshot: PlannedSnapshot): StoryGlobals | undefined {
+  return 'globals' in snapshot ? snapshot.globals : undefined
+}
+
+describe('planSnapshots with addon-a11y', () => {
+  it("turns addon-a11y's automatic scan off in every snapshot of a Storybook that declares the a11y global", async () => {
+    const options = { modes: { dark } }
+    const reader = readerOf({ a: options }, {}, { declared: ['a11y', 'theme', 'density', 'animated'] })
+    const plan = await planSnapshots([allSelected(web, [storyOf('a')])], reader.read, config)
+
+    expect('snapshots' in plan && plan.snapshots.map((snapshot) => [snapshot.key, globalsOf(snapshot)])).toEqual([
+      ['a', { a11y: { manual: true } }],
+      ['a.dark', { a11y: { manual: true }, theme: 'dark', density: 2, animated: false }],
+    ])
+  })
+
+  it.each([
+    ["doesn't declare the a11y global", []],
+    ["declared globals the page couldn't read", null],
+  ])('sets no global in the snapshots of a Storybook that %s', async (_name, declared) => {
+    const reader = readerOf({}, {}, { declared })
+    const plan = await planSnapshots([allSelected(web, [storyOf('a')])], reader.read, config)
+
+    expect('snapshots' in plan && plan.snapshots.map(globalsOf)).toEqual([{}])
   })
 })
