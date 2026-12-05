@@ -93,8 +93,8 @@ Some projects hold new releases of their dependencies back for a while, through 
 To set up the latest release, let visual-check's packages through. `init` installs with the same config, so its installs need it too.
 
 - **npm** has `min-release-age` in `.npmrc`. Turn it off for the one command, which reaches `init`'s own installs too: `npm_config_min_release_age=0 npx @visual-check/cli@latest init`. Do the same when you upgrade visual-check.
-- **pnpm** has `minimumReleaseAge`. List visual-check's packages in `minimumReleaseAgeExclude`, in `pnpm-workspace.yaml`.
-- **Yarn** has `npmMinimalAgeGate`. List visual-check's packages in `npmPreapprovedPackages`, in `.yarnrc.yml`.
+- **pnpm** has `minimumReleaseAge`, which recent versions set to a day when your config doesn't. List visual-check's packages in `minimumReleaseAgeExclude`, in `pnpm-workspace.yaml`.
+- **Yarn** has `npmMinimalAgeGate`, which recent versions set to a week when your config doesn't. List visual-check's packages in `npmPreapprovedPackages`, in `.yarnrc.yml`.
 
 visual-check's packages are `@visual-check/cli`, `@visual-check/storybook`, `@visual-check/storybook-addon` and `@visual-check/chromium`. For pnpm:
 
