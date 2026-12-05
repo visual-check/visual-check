@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { skillMarkdownOf, skillSourcePaths } from './skill-markdown.js'
 
@@ -20,6 +20,20 @@ export const claudeSkillFolder = join('.claude', 'skills', 'visual-check')
  * The link's target, relative to the link's own folder, with `/` so the committed link works on every machine.
  */
 export const claudeLinkTarget = '../../.agents/skills/visual-check'
+
+/**
+ * Whether `.claude/skills` under `root` is the same folder as `.agents/skills`, as when a project links one to the other
+ * to share its skills between agents. Then `claudeSkillFolder` is the installed skill itself, with nothing to link,
+ * copy or rewrite there.
+ *
+ * @public
+ */
+export function claudeSharesSkillFolder(root: string): boolean {
+  const claudeSkills = dirname(join(root, claudeSkillFolder))
+  const skills = dirname(join(root, skillFolder))
+
+  return existsSync(claudeSkills) && existsSync(skills) && realpathSync(claudeSkills) === realpathSync(skills)
+}
 
 /**
  * Writes the skill's runner script and then its `SKILL.md`, for `cliVersion`, into `folder`, creating what's missing.

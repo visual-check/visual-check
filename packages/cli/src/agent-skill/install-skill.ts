@@ -1,7 +1,13 @@
 import { cpSync, lstatSync, mkdirSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { type SkillSetup, setupFileTextOf } from './setup-file.js'
-import { claudeLinkTarget, claudeSkillFolder, skillFolder, writeSkillFiles } from './skill-files.js'
+import {
+  claudeLinkTarget,
+  claudeSharesSkillFolder,
+  claudeSkillFolder,
+  skillFolder,
+  writeSkillFiles,
+} from './skill-files.js'
 
 /**
  * What `installSkill` writes: where, for which CLI version and OS, and the `setup.json` content.
@@ -46,11 +52,16 @@ export function installSkill({ root, cliVersion, os, setup }: SkillInstall): voi
 /**
  * Makes `.claude/skills/visual-check` show the installed skill: a relative link to it, or on Windows a copy of it.
  * Anything else at that path, such as an older copy or the file git checks a link out as on Windows, is replaced.
+ * Leaves it alone when `.claude/skills` is `.agents/skills` itself, through a link: that path is the skill.
  */
 function showSkillToClaude(root: string, os: NodeJS.Platform): void {
   const claudeFolder = join(root, claudeSkillFolder)
 
   mkdirSync(dirname(claudeFolder), { recursive: true })
+
+  if (claudeSharesSkillFolder(root)) {
+    return
+  }
 
   if (os === 'win32') {
     rmSync(claudeFolder, { recursive: true, force: true })

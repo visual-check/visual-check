@@ -14,7 +14,7 @@ The agent proposes each fix and applies it only once you agree. It runs `update`
 - `.agents/skills/visual-check/SKILL.md` is the skill itself, the same in every project.
 - `.agents/skills/visual-check/scripts/run.mjs` is the runner script, plain Node with no dependencies.
 - `.agents/skills/visual-check/setup.json` holds the commands for your project.
-- `.claude/skills/visual-check` is a link to `.agents/skills/visual-check`, because Claude Code reads skills only from `.claude/skills`. On Windows it's a copy.
+- `.claude/skills/visual-check` is a link to `.agents/skills/visual-check`, because Claude Code reads skills only from `.claude/skills`. On Windows it's a copy. If your project already links `.claude/skills` to `.agents/skills` to share skills between agents, Claude Code finds the skill through that link, and `init` adds nothing there.
 
 The agent runs the script from the root of your workspace:
 

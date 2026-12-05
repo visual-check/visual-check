@@ -114,6 +114,18 @@ describe('refreshSkill', () => {
     expectRewritten(claudeFolder)
   })
 
+  it.skipIf(process.platform === 'win32')('rewrites the skill once when .claude/skills links to .agents/skills', () => {
+    installOld()
+    mkdirSync(join(root, '.claude'))
+    symlinkSync('../.agents/skills', join(root, '.claude', 'skills'), 'dir')
+
+    expect(refreshSkill(root, '1.0.0')?.rewritten).toEqual([
+      join(folder, 'SKILL.md'),
+      join(folder, 'scripts', 'run.mjs'),
+    ])
+    expectRewritten(folder)
+  })
+
   it('says what keeps setup.json from serving this version', () => {
     installOld('{"cli":{}}')
 

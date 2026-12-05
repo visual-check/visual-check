@@ -140,6 +140,36 @@ describe('installSkill', () => {
     expect(readFileSync(join(elsewhere, 'SKILL.md'), 'utf8')).toBe('other\n')
   })
 
+  /**
+   * Makes `.claude/skills` a relative link to `.agents/skills`, as projects that share skills between agents keep it.
+   */
+  function linkClaudeSkills(): void {
+    mkdirSync(join(root, '.agents', 'skills'), { recursive: true })
+    mkdirSync(join(root, '.claude'))
+    symlinkSync('../.agents/skills', join(root, '.claude', 'skills'), 'dir')
+  }
+
+  it.skipIf(process.platform === 'win32')('keeps the skill when .claude/skills links to .agents/skills', () => {
+    linkClaudeSkills()
+
+    installSkill({ root, cliVersion: '1.2.3', os: 'linux', setup })
+
+    expect(lstatSync(folder).isDirectory()).toBe(true)
+    expectInstalled()
+  })
+
+  it.skipIf(process.platform === 'win32')(
+    'keeps the skill when .claude/skills links to .agents/skills on Windows',
+    () => {
+      linkClaudeSkills()
+
+      installSkill({ root, cliVersion: '1.2.3', os: 'win32', setup })
+
+      expect(lstatSync(folder).isDirectory()).toBe(true)
+      expectInstalled()
+    },
+  )
+
   it('copies the skill to .claude on Windows', () => {
     installSkill({ root, cliVersion: '1.2.3', os: 'win32', setup })
 

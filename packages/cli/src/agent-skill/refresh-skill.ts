@@ -2,7 +2,7 @@ import { lstatSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { systemReasonOf } from '../system-error/system-reason.js'
 import { setupFileProblemOf } from './setup-file.js'
-import { claudeSkillFolder, skillFolder, writeSkillFiles } from './skill-files.js'
+import { claudeSharesSkillFolder, claudeSkillFolder, skillFolder, writeSkillFiles } from './skill-files.js'
 import { skillVersionOf } from './skill-markdown.js'
 
 /**
@@ -52,10 +52,10 @@ export interface SkillRefresh {
 /**
  * Rewrites the agent skill installed under `root` when another CLI version wrote it: `SKILL.md` and the runner script
  * in `.agents/skills/visual-check/`, and in `.claude/skills/visual-check/` when that's a real folder, a copy. A link
- * there shares the files. The `.claude` copy goes first and `.agents/…/SKILL.md` last, so its version marks a complete
- * refresh: one that fails is tried again on the next run. Keeps `setup.json`, and says what keeps it from serving this
- * version; the runner script checks the values itself when it runs. Gives `undefined` when no skill is installed, or
- * this version wrote it. A file system error is reported, never thrown.
+ * there, or at `.claude/skills`, shares the files. The `.claude` copy goes first and `.agents/…/SKILL.md` last, so its
+ * version marks a complete refresh: one that fails is tried again on the next run. Keeps `setup.json`, and says what
+ * keeps it from serving this version; the runner script checks the values itself when it runs. Gives `undefined` when
+ * no skill is installed, or this version wrote it. A file system error is reported, never thrown.
  *
  * @throws Any error besides one of the file system's, which carry the call that failed.
  * @public
@@ -75,7 +75,7 @@ export function refreshSkill(root: string, cliVersion: string): SkillRefresh | u
   let writeProblem: SkillWriteProblem | undefined
 
   try {
-    const places = [...(isRealFolder(claudeFolder) ? [claudeFolder] : []), folder]
+    const places = [...(isClaudeCopy(root, claudeFolder) ? [claudeFolder] : []), folder]
 
     for (const place of places) {
       current = place
@@ -152,10 +152,11 @@ function textOrUndefined(path: string): string | undefined {
 }
 
 /**
- * Whether `path` is a real folder, not a link to one.
+ * Whether `claudeFolder` is a copy of the skill: a real folder, not a link to one, nor the skill itself through a
+ * linked `.claude/skills`.
  */
-function isRealFolder(path: string): boolean {
-  return lstatSync(path, { throwIfNoEntry: false })?.isDirectory() === true
+function isClaudeCopy(root: string, claudeFolder: string): boolean {
+  return lstatSync(claudeFolder, { throwIfNoEntry: false })?.isDirectory() === true && !claudeSharesSkillFolder(root)
 }
 
 /**
