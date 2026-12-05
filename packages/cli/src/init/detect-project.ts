@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { readInstalledStorybookVersion } from '../storybook/storybook-version.js'
 import {
   defaultNameOf,
@@ -11,6 +11,7 @@ import {
   workspaceFolderOf,
 } from './find-storybooks.js'
 import {
+  listsDependency,
   lockfileNames,
   type Manifest,
   nodeLinkerOf,
@@ -75,6 +76,13 @@ export interface DetectedStorybook {
    * The installed `storybook` version, or `undefined` when it isn't installed.
    */
   version: string | undefined
+  /**
+   * The absolute path of the `storybook` binary in the nearest `node_modules/.bin` from `packageDir` up to the root,
+   * when the `package.json` in `manifestDir` doesn't list `storybook`, so the package gets it only through another
+   * dependency, such as `@storybook/react-vite`. Yarn 2 and later's `exec` doesn't find such a binary. `undefined` when
+   * the package lists `storybook` or no such binary is there.
+   */
+  undeclaredStorybookBin: string | undefined
 }
 
 /**
@@ -255,10 +263,33 @@ function storybooksOf(
       defaultName: takeUniqueName(name, usedNames),
       start: startOf(context, workspacePackage, projectJson, configDir),
       version: readInstalledStorybookVersion(packageDir),
+      undeclaredStorybookBin: undeclaredStorybookBinOf(root, packageDir, manifestPackage.manifest),
     })
   }
 
   return { storybooks, notes }
+}
+
+/**
+ * Returns the absolute path of the `storybook` binary in the nearest `node_modules/.bin` from `packageDir` up to
+ * `root`, when `manifest` doesn't list `storybook`. Else, or when there's no such binary, `undefined`.
+ */
+function undeclaredStorybookBinOf(root: string, packageDir: string, manifest: Manifest): string | undefined {
+  if (listsDependency(manifest, 'storybook')) {
+    return undefined
+  }
+
+  for (let dir = packageDir; ; dir = dirname(dir)) {
+    const bin = join(dir, 'node_modules', '.bin', 'storybook')
+
+    if (existsSync(bin)) {
+      return bin
+    }
+
+    if (dir === root || dirname(dir) === dir) {
+      return undefined
+    }
+  }
 }
 
 /**

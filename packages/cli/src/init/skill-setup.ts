@@ -53,11 +53,42 @@ interface SkillSetupInput extends SkillSetupContext {
 
 /**
  * Gives the words of the command that runs the installed binary `bin` with `args`, never downloading.
+ * `undeclaredBin` is as for `installedBinCommandOf`.
  */
-function installedBinWordsOf(context: SkillSetupContext, bin: string, args: readonly string[]): string[] {
-  const { command, args: allArgs } = installedBinCommandOf(context.packageManager, bin, args, context.project.yarnBerry)
+function installedBinWordsOf(
+  context: SkillSetupContext,
+  bin: string,
+  args: readonly string[],
+  undeclaredBin?: string,
+): string[] {
+  const { packageManager, project } = context
+  const { command, args: allArgs } = installedBinCommandOf(packageManager, bin, args, project.yarnBerry, undeclaredBin)
 
   return [command, ...allArgs]
+}
+
+/**
+ * Gives the command that starts `storybook` with `storybook dev` on its URL's port in its folder, with `-c` when its
+ * config folder isn't `.storybook`. Yarn 2 or later runs `undeclaredBin`, the absolute path of a `storybook` binary its
+ * package doesn't list, by its path from that folder.
+ */
+function storybookDevCommandOf(
+  context: SkillSetupContext,
+  storybook: SkillStorybook,
+  undeclaredBin: string | undefined,
+): SkillCommand {
+  const { dir, configDir, url } = storybook
+  const config = relativePathOf(dir, configDir)
+  const port = url === undefined ? defaultStorybookPort : urlPortOf(new URL(url))
+  const configArgs = config === defaultConfigDir ? [] : ['-c', config]
+  const command = installedBinWordsOf(
+    context,
+    'storybook',
+    ['dev', '-p', String(port), ...configArgs],
+    undeclaredBin === undefined ? undefined : relativePathOf(dir, undeclaredBin),
+  )
+
+  return { command, cwd: dir }
 }
 
 /**
@@ -66,10 +97,10 @@ function installedBinWordsOf(context: SkillSetupContext, bin: string, args: read
  */
 function startCommandOf(context: SkillSetupContext, storybook: SkillStorybook): SkillCommand {
   const { project, packageManager } = context
-  const { dir, configDir, url } = storybook
-  const start = project.storybooks.find(
-    (detected) => detected.configDir === relativePathOf(project.root, configDir),
-  )?.start
+  const detected = project.storybooks.find(
+    (candidate) => candidate.configDir === relativePathOf(project.root, storybook.configDir),
+  )
+  const start = detected?.start
 
   if (start?.kind === 'script') {
     return { command: [packageManager, 'run', start.call.script], cwd: start.packageDir }
@@ -82,11 +113,7 @@ function startCommandOf(context: SkillSetupContext, storybook: SkillStorybook): 
     }
   }
 
-  const config = relativePathOf(dir, configDir)
-  const port = url === undefined ? defaultStorybookPort : urlPortOf(new URL(url))
-  const configArgs = config === defaultConfigDir ? [] : ['-c', config]
-
-  return { command: installedBinWordsOf(context, 'storybook', ['dev', '-p', String(port), ...configArgs]), cwd: dir }
+  return storybookDevCommandOf(context, storybook, detected?.undeclaredStorybookBin)
 }
 
 /**

@@ -23,6 +23,10 @@ export interface AddonAnswer {
    * The parsed `package.json` in `manifestDir`.
    */
   manifest: Manifest
+  /**
+   * The `storybook` binary the package gets only through another dependency, as `init` detected it.
+   */
+  undeclaredStorybookBin: string | undefined
 }
 
 /**
@@ -208,10 +212,11 @@ export async function askAddons(input: AddonQuestionInput): Promise<AddonAnswer[
 
   return fitting
     .filter(({ storybook }) => chosen.includes(storybook.configDir))
-    .map(({ storybook: { configDir, manifestDir, manifest }, name }) => ({
+    .map(({ storybook: { configDir, manifestDir, manifest, undeclaredStorybookBin }, name }) => ({
       configDir,
       name,
       manifestDir,
       manifest,
+      undeclaredStorybookBin,
     }))
 }

@@ -178,6 +178,29 @@ describe('nxCommandOf', () => {
   })
 })
 
+describe('storybookCommandOf', () => {
+  it('runs a storybook binary the package does not list by its path under Yarn 2 or later', () => {
+    expect(storybookCommandOf('yarn', ['dev', '-p', '6006'], true, '../../node_modules/.bin/storybook')).toEqual({
+      command: '../../node_modules/.bin/storybook',
+      args: ['dev', '-p', '6006'],
+    })
+  })
+
+  it.each([
+    ['yarn', false, 'npx --no-install storybook dev'],
+    ['pnpm', false, 'pnpm exec storybook dev'],
+    ['npm', false, 'npx storybook dev'],
+    ['bun', false, 'bunx storybook dev'],
+  ] as const)(
+    'keeps the runner of %s, Yarn 2 or later: %s, for such a binary',
+    (packageManager, yarnBerry, command) => {
+      expect(commandLineOf(storybookCommandOf(packageManager, ['dev'], yarnBerry, 'node_modules/.bin/storybook'))).toBe(
+        command,
+      )
+    },
+  )
+})
+
 describe('installedBinCommandOf', () => {
   it.each([
     ['pnpm', false, { command: 'pnpm', args: ['exec', 'visual-check'] }],

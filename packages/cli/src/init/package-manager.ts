@@ -414,13 +414,16 @@ export function addDevDependenciesCommandOf(
 /**
  * The command that runs a binary the project installed, such as `storybook`, with `args`. `yarn <bin>` would run a
  * script of that name instead, such as the usual `storybook` one, so Yarn 2 or later runs it with `yarn exec`, and Yarn
- * 1, which has no such command that passes every flag on, with `npx --no-install`.
+ * 1, which has no such command that passes every flag on, with `npx --no-install`. `yarn exec` only finds the binaries
+ * of the package's own dependencies, so Yarn 2 or later runs `undeclaredBin`, when given, by its path instead: the path,
+ * from the folder the command runs in, of a binary in `node_modules/.bin` the package gets through another dependency.
  */
 function binCommandOf(
   packageManager: PackageManager,
   bin: string,
   args: readonly string[],
   yarnBerry: boolean,
+  undeclaredBin?: string,
 ): CommandLine {
   switch (packageManager) {
     case 'pnpm':
@@ -428,9 +431,13 @@ function binCommandOf(
     case 'npm':
       return { command: 'npx', args: [bin, ...args] }
     case 'yarn':
-      return yarnBerry
+      if (!yarnBerry) {
+        return { command: 'npx', args: ['--no-install', bin, ...args] }
+      }
+
+      return undeclaredBin === undefined
         ? { command: 'yarn', args: ['exec', bin, ...args] }
-        : { command: 'npx', args: ['--no-install', bin, ...args] }
+        : { command: undeclaredBin, args: [...args] }
     case 'bun':
       return { command: 'bunx', args: [bin, ...args] }
   }
@@ -439,15 +446,16 @@ function binCommandOf(
 /**
  * The command that runs a binary the project installed, such as `visual-check`, with `args`, in a form that never
  * downloads: `npx` and `bunx` fetch a package they can't find, so they get `--no-install` and fail instead. pnpm's
- * `exec` and Yarn 2's `exec` only run what's installed.
+ * `exec` and Yarn 2's `exec` only run what's installed. `undeclaredBin` is as for `storybookCommandOf`.
  */
 export function installedBinCommandOf(
   packageManager: PackageManager,
   bin: string,
   args: readonly string[],
   yarnBerry: boolean,
+  undeclaredBin?: string,
 ): CommandLine {
-  const command = binCommandOf(packageManager, bin, args, yarnBerry)
+  const command = binCommandOf(packageManager, bin, args, yarnBerry, undeclaredBin)
   const downloads = command.command === 'npx' || command.command === 'bunx'
 
   if (!downloads || command.args[0] === '--no-install') {
@@ -459,14 +467,17 @@ export function installedBinCommandOf(
 
 /**
  * The command that runs the project's `storybook` binary with `args`, such as `['dev', '-p', '6006']`. `yarnBerry`
- * says whether Yarn is Yarn 2 or later.
+ * says whether Yarn is Yarn 2 or later. `undeclaredBin` is the path, from the folder the command runs in, of a
+ * `storybook` binary in `node_modules/.bin` that the package doesn't list, which Yarn 2 or later then runs by that path,
+ * as `yarn exec` can't find it.
  */
 export function storybookCommandOf(
   packageManager: PackageManager,
   args: readonly string[],
   yarnBerry: boolean,
+  undeclaredBin?: string,
 ): CommandLine {
-  return binCommandOf(packageManager, 'storybook', args, yarnBerry)
+  return binCommandOf(packageManager, 'storybook', args, yarnBerry, undeclaredBin)
 }
 
 /**

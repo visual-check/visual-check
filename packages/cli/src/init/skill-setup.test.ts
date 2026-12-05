@@ -74,6 +74,20 @@ describe('skillSetupOf', () => {
     })
   })
 
+  it("runs, under Yarn 2 or later, a storybook binary the package doesn't list by its path from its folder", () => {
+    const storybook = storybookOf({
+      configDir: 'apps/web/.storybook',
+      undeclaredStorybookBin: '/project/node_modules/.bin/storybook',
+    })
+    const project = projectOf({ packageManager: 'yarn', yarnBerry: true, storybooks: [storybook] })
+    const setup = skillSetupOf({ project, packageManager: 'yarn', storybooks: [webOf()] })
+
+    expect(setup.storybooks.web).toEqual({
+      command: ['../../node_modules/.bin/storybook', 'dev', '-p', '6100'],
+      cwd: '/project/apps/web',
+    })
+  })
+
   it("names a config folder that isn't .storybook", () => {
     const setup = noStartSetupOf(webOf({ configDir: '/project/apps/web/config/storybook' }))
 

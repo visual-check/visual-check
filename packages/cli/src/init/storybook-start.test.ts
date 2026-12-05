@@ -300,6 +300,21 @@ describe('storybookDevCommandOf', () => {
     )
   })
 
+  it("runs, under Yarn 2 or later, a storybook binary the package doesn't list by its path from the package", () => {
+    const storybook = {
+      configDir: 'packages/ui/.storybook',
+      packageDir: '/p/packages/ui',
+      undeclaredStorybookBin: '/p/node_modules/.bin/storybook',
+    }
+
+    expect(storybookDevCommandOf(storybook, 6006, 'yarn', { root: '/p', yarnBerry: true })).toBe(
+      'cd packages/ui && ../../node_modules/.bin/storybook dev -p 6006',
+    )
+    expect(storybookDevCommandOf(storybook, 6006, 'pnpm', workspace)).toBe(
+      'cd packages/ui && pnpm exec storybook dev -p 6006',
+    )
+  })
+
   it("runs storybook dev in a workspace package's folder, where its storybook binary is", () => {
     expect(
       storybookDevCommandOf({ configDir: 'storybook/.storybook', packageDir: '/p/storybook' }, 6006, 'pnpm', workspace),

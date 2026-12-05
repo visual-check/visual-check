@@ -259,6 +259,12 @@ function detectedStartCommandOf(
   }
 
   const packageDir = detected?.packageDir ?? project.root
+  const undeclaredStorybookBin = detected?.undeclaredStorybookBin
 
-  return storybookDevCommandOf({ configDir, packageDir }, startPortOf(url), packageManager, workspace)
+  return storybookDevCommandOf(
+    { configDir, packageDir, undeclaredStorybookBin },
+    startPortOf(url),
+    packageManager,
+    workspace,
+  )
 }

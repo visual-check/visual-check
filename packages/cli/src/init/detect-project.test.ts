@@ -617,6 +617,52 @@ describe('detectProject in a workspace', () => {
     expect(project?.notes).toEqual([])
   })
 
+  describe('a storybook binary the package gets only through another dependency', () => {
+    const yarnWorkspaceFiles = {
+      'package.json': json({ name: 'acme', private: true, workspaces: ['packages/*'], packageManager: 'yarn@4.18.1' }),
+      'packages/ui/.storybook/main.ts': '',
+      'node_modules/.bin/storybook': '',
+    }
+
+    it('gives the nearest one in node_modules/.bin when the package does not list storybook', async () => {
+      const root = createProject({
+        ...yarnWorkspaceFiles,
+        'packages/ui/package.json': json({ name: 'ui', devDependencies: { '@storybook/react-vite': '10.1.0' } }),
+      })
+
+      const project = await detectProject(root, listProjectFiles)
+
+      expect(project?.storybooks[0]?.undeclaredStorybookBin).toBe(join(root, 'node_modules/.bin/storybook'))
+    })
+
+    it("prefers the package's own node_modules/.bin", async () => {
+      const root = createProject({
+        ...yarnWorkspaceFiles,
+        'packages/ui/package.json': json({ name: 'ui' }),
+        'packages/ui/node_modules/.bin/storybook': '',
+      })
+
+      const project = await detectProject(root, listProjectFiles)
+
+      expect(project?.storybooks[0]?.undeclaredStorybookBin).toBe(join(root, 'packages/ui/node_modules/.bin/storybook'))
+    })
+
+    it('gives none when the package lists storybook, or there is no such binary', async () => {
+      const listing = createProject({
+        ...yarnWorkspaceFiles,
+        'packages/ui/package.json': json({ name: 'ui', devDependencies: { storybook: '10.1.0' } }),
+      })
+      const missing = createProject({
+        'package.json': json({ name: 'acme', private: true, workspaces: ['packages/*'] }),
+        'packages/ui/.storybook/main.ts': '',
+        'packages/ui/package.json': json({ name: 'ui' }),
+      })
+
+      expect((await detectProject(listing, listProjectFiles))?.storybooks[0]?.undeclaredStorybookBin).toBeUndefined()
+      expect((await detectProject(missing, listProjectFiles))?.storybooks[0]?.undeclaredStorybookBin).toBeUndefined()
+    })
+  })
+
   it('reads Yarn Berry from the workspace root', async () => {
     const root = createProject({ 'package.json': json({ packageManager: 'yarn@4.1.0' }) })
 

@@ -377,13 +377,14 @@ interface AddonStepsInput {
 export function addonStepsOf(input: AddonStepsInput): AddonStep[] {
   const { addons, packageManager, yarnBerry, cliVersion, root } = input
 
-  return addons.map(({ configDir, name, manifestDir }) => {
+  return addons.map(({ configDir, name, manifestDir, undeclaredStorybookBin }) => {
     const ownConfigDir = relativePathOf(manifestDir, join(root, configDir))
     const configArgs = ownConfigDir === defaultConfigDir ? [] : ['-c', ownConfigDir]
     const commandLine = storybookCommandOf(
       packageManager,
       ['add', `${addonPackage}@${cliVersion}`, '--yes', '--skip-install', ...configArgs],
       yarnBerry,
+      undeclaredStorybookBin === undefined ? undefined : relativePathOf(manifestDir, undeclaredStorybookBin),
     )
 
     return { name, dir: manifestDir, commandLine, configDir: join(root, configDir), manifestDir, version: cliVersion }

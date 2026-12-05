@@ -287,7 +287,8 @@ export function startCommandOf(
 /**
  * Returns the command that starts a Storybook no script or Nx target starts, from the workspace root: `storybook dev`
  * on `port` in its package's folder, where its package manager finds the `storybook` binary its package depends on,
- * with `-c` when its config folder isn't `.storybook`.
+ * with `-c` when its config folder isn't `.storybook`. Yarn 2 or later runs a binary the package gets only through
+ * another dependency by its path in `node_modules/.bin`.
  */
 export function storybookDevCommandOf(
   storybook: {
@@ -299,6 +300,10 @@ export function storybookDevCommandOf(
      * The absolute folder of the Storybook's package.
      */
     packageDir: string
+    /**
+     * The absolute path of the `storybook` binary the package gets only through another dependency, if any.
+     */
+    undeclaredStorybookBin?: string | undefined
   },
   port: number | string,
   packageManager: PackageManager,
@@ -306,7 +311,15 @@ export function storybookDevCommandOf(
 ): string {
   const configDir = relativePathOf(storybook.packageDir, join(root, storybook.configDir))
   const configArgs = configDir === defaultConfigDir ? [] : ['-c', configDir]
-  const command = storybookCommandOf(packageManager, ['dev', '-p', String(port), ...configArgs], yarnBerry)
+  const { packageDir, undeclaredStorybookBin } = storybook
+  const undeclaredBin =
+    undeclaredStorybookBin === undefined ? undefined : relativePathOf(packageDir, undeclaredStorybookBin)
+  const command = storybookCommandOf(
+    packageManager,
+    ['dev', '-p', String(port), ...configArgs],
+    yarnBerry,
+    undeclaredBin,
+  )
 
   return commandInFolderOf(root, storybook.packageDir, commandLineOf(command))
 }
