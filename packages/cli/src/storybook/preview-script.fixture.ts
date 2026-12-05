@@ -61,6 +61,11 @@ export interface FakeAnimationOptions {
    */
   endTime?: number
   /**
+   * The delay of the animation's effect, in ms: 0 by default. A negative one starts the animation part way into its
+   * first iteration, as a page that keeps several spinners in step does.
+   */
+  delay?: number
+  /**
    * Whether the animation's fill mode holds its end once it finished: no by default.
    */
   holdsEnd?: boolean
@@ -85,8 +90,12 @@ export interface FakeAnimation {
    */
   readonly currentTime: number | null
   /**
-   * What was done to the animation, in order: `finish`, `pause`, `commitStyles`, `cancel`, and each assignment of its
-   * current time, such as `currentTime = 0`.
+   * The progress of the animation's effect: 0 on its first keyframe, `null` when it shows no keyframe.
+   */
+  readonly progress: number | null
+  /**
+   * What was done to the animation, in order: `finish`, `pause`, `commitStyles`, `cancel`, each assignment of its
+   * current time, such as `currentTime = 0`, and each change of its effect's delay, such as `delay = 0`.
    */
   readonly actions: string[]
   /**
@@ -118,10 +127,15 @@ class ScriptAnimation implements FakeAnimation {
   readonly timeline: object | null
 
   /**
-   * The animation's effect, which gives its computed timing: when it ends, and its progress, `null` once it finished
-   * when its fill mode doesn't hold its end.
+   * The animation's effect, which gives its timing, its delay, and takes a new delay, recording it. Its computed
+   * timing gives when it ends, and its progress: `null` once it finished when its fill mode doesn't hold its end, and
+   * otherwise 0 only when its current time, less its delay, is 0, as on its first keyframe.
    */
-  readonly effect: { getComputedTiming: () => { endTime: number; progress: number | null } }
+  readonly effect: {
+    getTiming: () => { delay: number }
+    updateTiming: (timing: { delay?: number }) => void
+    getComputedTiming: () => { endTime: number; progress: number | null }
+  }
 
   /**
    * What was done to the animation, in order.
@@ -156,6 +170,7 @@ class ScriptAnimation implements FakeAnimation {
     currentTime = 0,
     timeline = new FakeDocumentTimeline(),
     endTime = 1000,
+    delay = 0,
     holdsEnd = false,
     onPseudoElement = false,
   }: FakeAnimationOptions) {
@@ -164,9 +179,33 @@ class ScriptAnimation implements FakeAnimation {
     this.timeline = timeline
     this.endTime = endTime
     this.onPseudoElement = onPseudoElement
-    this.effect = {
-      getComputedTiming: () => ({ endTime, progress: this.playState === 'finished' && !holdsEnd ? null : 0 }),
+
+    let effectDelay = delay
+    const progress = (): number | null => {
+      if (this.playState === 'finished') {
+        return holdsEnd ? 1 : null
+      }
+
+      return ((this.time ?? 0) - effectDelay) / 1000
     }
+
+    this.effect = {
+      getTiming: () => ({ delay: effectDelay }),
+      updateTiming: (timing) => {
+        if (timing.delay !== undefined) {
+          this.actions.push(`delay = ${timing.delay}`)
+          effectDelay = timing.delay
+        }
+      },
+      getComputedTiming: () => ({ endTime, progress: progress() }),
+    }
+  }
+
+  /**
+   * The progress of the animation's effect: 0 on its first keyframe.
+   */
+  get progress(): number | null {
+    return this.effect.getComputedTiming().progress
   }
 
   /**

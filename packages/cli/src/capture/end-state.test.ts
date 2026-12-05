@@ -600,6 +600,60 @@ describe('the first keyframe and pinning', () => {
     expect(spinner.actions).toEqual(['pause', 'commitStyles', 'cancel'])
   })
 
+  it('clears the negative delay of an infinite CSS or script animation before seeking it to 0, so it shows its first keyframe', async () => {
+    const spinners = [
+      fakeAnimation({ kind: 'css-animation', endTime: Number.POSITIVE_INFINITY, delay: -153, currentTime: 400 }),
+      fakeAnimation({ endTime: Number.POSITIVE_INFINITY, delay: -872, currentTime: 400 }),
+    ]
+
+    expect(await endStateOf({ animations: spinners })).toEqual(settledAnswer(true))
+    expect(spinners.map((spinner) => spinner.actions)).toEqual([
+      ['pause', 'delay = 0', 'currentTime = 0', 'commitStyles', 'cancel'],
+      ['pause', 'delay = 0', 'currentTime = 0', 'commitStyles', 'cancel'],
+    ])
+  })
+
+  it('leaves an infinite animation with a negative delay on a pseudo-element paused on its first keyframe', async () => {
+    const spinner = fakeAnimation({
+      kind: 'css-animation',
+      endTime: Number.POSITIVE_INFINITY,
+      delay: -153,
+      onPseudoElement: true,
+    })
+
+    expect(await endStateOf({ animations: [spinner] })).toEqual(settledAnswer(true))
+    expect(spinner.actions).toEqual(['pause', 'delay = 0', 'currentTime = 0', 'commitStyles'])
+    expect(spinner.progress).toBe(0)
+  })
+
+  it('keeps the delay of an infinite animation whose delay is 0 or positive', async () => {
+    const spinners = [
+      fakeAnimation({ endTime: Number.POSITIVE_INFINITY }),
+      fakeAnimation({ endTime: Number.POSITIVE_INFINITY, delay: 200 }),
+    ]
+
+    expect(await endStateOf({ animations: spinners })).toEqual(settledAnswer(true))
+    expect(spinners.map((spinner) => spinner.actions)).toEqual([
+      ['pause', 'currentTime = 0', 'commitStyles', 'cancel'],
+      ['pause', 'currentTime = 0', 'commitStyles', 'cancel'],
+    ])
+  })
+
+  it('seeks an animation it paused to 0 even when its delay cannot be read', async () => {
+    const spinner = fakeAnimation({ endTime: Number.POSITIVE_INFINITY, delay: -153 })
+
+    Object.defineProperty(spinner, 'effect', {
+      value: {
+        getComputedTiming: () => ({ endTime: Number.POSITIVE_INFINITY, progress: 0 }),
+        getTiming: () => {
+          throw new Error('TypeError: the effect is gone.')
+        },
+      },
+    })
+    expect(await endStateOf({ animations: [spinner] })).toEqual(settledAnswer(true))
+    expect(spinner.actions).toEqual(['pause', 'currentTime = 0', 'commitStyles', 'cancel'])
+  })
+
   it('pins an animation it finished whose fill mode holds its end', async () => {
     const fadeIn = fakeAnimation({ kind: 'css-animation', holdsEnd: true })
 
@@ -629,6 +683,18 @@ describe('the first keyframe and pinning', () => {
       ['commitStyles', 'cancel'],
     ])
     expect(pausedByScript.actions).toEqual([])
+  })
+
+  it('clears the negative delay of a CSS animation Storybook 11 parked at 0 before pinning it', async () => {
+    const parked = fakeAnimation({
+      kind: 'css-animation',
+      playState: 'paused',
+      endTime: Number.POSITIVE_INFINITY,
+      delay: -153,
+    })
+
+    expect(await endStateOf({ animations: [parked] })).toEqual(settledAnswer(true))
+    expect(parked.actions).toEqual(['delay = 0', 'commitStyles', 'cancel'])
   })
 })
 
@@ -667,6 +733,7 @@ describe('the roots', () => {
   it("include the documents of same-origin frames, nested ones too, with their roots, on their own window's timeline", async () => {
     // A frame's window has its own DocumentTimeline class, so its animations aren't instances of the page's.
     class FrameTimeline {}
+
     const inFrame = fakeAnimation({ timeline: new FrameTimeline() })
     const inFrameRecorded = fakeAnimation({ timeline: new FrameTimeline() })
     const inFrameOpen = fakeAnimation({ timeline: new FrameTimeline() })
@@ -1222,6 +1289,7 @@ describe('media', () => {
       expect(await first.answer).toEqual(settledAnswer(true))
       // The adopted sheet now shows the held SVG, and the page adds another.
       element.styles = { '': { 'background-image': cssUrl(heldSpinnerUrl), 'mask-image': cssUrl(spinnerFile) } }
+
       const second = page.bringToEndState(1000)
 
       await vi.runAllTimersAsync()
@@ -1231,6 +1299,7 @@ describe('media', () => {
         `@layer { [data-visual-check-frozen-svg="1"] { mask-image: ${cssUrl(heldSpinnerUrl)} !important; } }`,
       ])
       element.styles = { '': { 'background-image': cssUrl(heldSpinnerUrl), 'mask-image': cssUrl(heldSpinnerUrl) } }
+
       const third = page.bringToEndState(1000)
 
       await vi.runAllTimersAsync()
