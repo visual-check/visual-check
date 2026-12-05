@@ -161,6 +161,23 @@ describe('docsPageExists', () => {
     expect(docsPageExists(root, 'c')).toBe(false)
     expect(docsPageExists(root, 'guides')).toBe(false)
   })
+
+  it("finds a section by its heading's anchor, and no anchor that no heading makes", () => {
+    const folder = mkdtempSync(join(tmpdir(), 'docs-pages-'))
+    const path = join(folder, 'apps/docs/content/docs/(guides)/a.mdx')
+
+    folders.push(folder)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, '## Set up\n\n### When `npx` runs an older release\n\nNot ## a heading\n')
+
+    const root = pathToFileURL(`${folder}/`)
+
+    expect(docsPageExists(root, 'a#set-up')).toBe(true)
+    expect(docsPageExists(root, 'a#when-npx-runs-an-older-release')).toBe(true)
+    expect(docsPageExists(root, 'a#a-heading')).toBe(false)
+    expect(docsPageExists(root, 'a#missing')).toBe(false)
+    expect(docsPageExists(root, 'b#set-up')).toBe(false)
+  })
 })
 
 describe('readCliSideFiles', () => {
