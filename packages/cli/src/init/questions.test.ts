@@ -197,6 +197,18 @@ describe('askQuestions', () => {
     )
   })
 
+  it("starts a workspace package's Storybook in its folder by default", async () => {
+    const { records } = await ask(['', '', '', '', '', '', false], {
+      project: {
+        storybooks: [storybookOf({ configDir: 'storybook/.storybook', packageDir: '/project/storybook' })],
+      },
+    })
+
+    expect(records.find(({ message }) => message.startsWith('Command'))?.defaultValue).toBe(
+      'cd storybook && pnpm exec storybook dev -p 6006',
+    )
+  })
+
   it('takes the default start command for a blank answer', async () => {
     const { answers, records } = await ask(['', '', ' ', '', '', '', false])
 

@@ -3,10 +3,17 @@ import { type AddonAnswer, addonOfferedTo, askAddons } from './addon-question.js
 import type { DetectedProject, DetectedStorybook } from './detect-project.js'
 import { storybookFolderOf } from './find-storybooks.js'
 import { listOf, nonEmptyOf } from './list-of.js'
-import { commandLineOf, type Manifest, type PackageManager, scriptsOf, storybookCommandOf } from './package-manager.js'
+import { type Manifest, type PackageManager, scriptsOf } from './package-manager.js'
 import { type Choice, countingPrompter, type Prompter } from './prompter.js'
-import { defaultConfigDir, storybookCallsOf } from './storybook-scripts.js'
-import { portOfStart, runDirOf, type StartWorkspace, startCommandOf, startWorkspaceOf } from './storybook-start.js'
+import { storybookCallsOf } from './storybook-scripts.js'
+import {
+  portOfStart,
+  runDirOf,
+  type StartWorkspace,
+  startCommandOf,
+  startWorkspaceOf,
+  storybookDevCommandOf,
+} from './storybook-start.js'
 
 /**
  * What the person chose for one Storybook.
@@ -488,11 +495,8 @@ async function askStartCommand(
     return startCommandOf(storybook.start, packageManager, workspace)
   }
 
-  const configArgs = storybook.configDir === defaultConfigDir ? [] : ['-c', storybook.configDir]
-  const command = storybookCommandOf(packageManager, ['dev', '-p', String(urlPort), ...configArgs], workspace.yarnBerry)
-
   return prompter.text(['Command that starts ', { code: name }], {
-    defaultValue: commandLineOf(command),
+    defaultValue: storybookDevCommandOf(storybook, urlPort, packageManager, workspace),
     hint: 'No script starts this Storybook. The next steps show this command.',
   })
 }

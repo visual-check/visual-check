@@ -1,4 +1,4 @@
-import { posix } from 'node:path'
+import { join, posix } from 'node:path'
 import { relativePathOf } from './find-storybooks.js'
 import {
   commandInFolderOf,
@@ -9,6 +9,7 @@ import {
   type PackageManager,
   runPackageScriptCommandOf,
   runScriptCommandOf,
+  storybookCommandOf,
 } from './package-manager.js'
 import { defaultConfigDir, type StorybookCall, tidyFolder } from './storybook-scripts.js'
 import { packageManagerListOf, type Workspace } from './workspace.js'
@@ -281,4 +282,31 @@ export function startCommandOf(
   }
 
   return commandLineOf(nxCommandOf(packageManager, ['run', `${start.project}:${start.target}`], workspace.yarnBerry))
+}
+
+/**
+ * Returns the command that starts a Storybook no script or Nx target starts, from the workspace root: `storybook dev`
+ * on `port` in its package's folder, where its package manager finds the `storybook` binary its package depends on,
+ * with `-c` when its config folder isn't `.storybook`.
+ */
+export function storybookDevCommandOf(
+  storybook: {
+    /**
+     * The config folder, relative to the workspace root.
+     */
+    configDir: string
+    /**
+     * The absolute folder of the Storybook's package.
+     */
+    packageDir: string
+  },
+  port: number | string,
+  packageManager: PackageManager,
+  { root, yarnBerry }: Pick<StartWorkspace, 'root' | 'yarnBerry'>,
+): string {
+  const configDir = relativePathOf(storybook.packageDir, join(root, storybook.configDir))
+  const configArgs = configDir === defaultConfigDir ? [] : ['-c', configDir]
+  const command = storybookCommandOf(packageManager, ['dev', '-p', String(port), ...configArgs], yarnBerry)
+
+  return commandInFolderOf(root, storybook.packageDir, commandLineOf(command))
 }
