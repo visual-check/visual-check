@@ -118,7 +118,26 @@ When a run covers only the [affected stories](/docs/affected-stories), these two
 
 `update` never fails on a page error, and it warns about real network requests whatever `realRequests` says.
 
-A string in `expectedPageErrors` matches a page error whose text contains it. A regular expression is tested against the page error's text.
+A string in `expectedPageErrors` matches a page error whose text or printed line contains it. A regular expression is tested against both. So a line copied from the output works as an entry:
+
+```text
+page error (fail): failed load http://localhost:6006/api/orders · HTTP 404
+```
+
+```ts
+expectedPageErrors: ['failed load http://localhost:6006/api/orders · HTTP 404'],
+```
+
+The text is what `report.json` holds for each kind, and the printed line puts the kind in words before it:
+
+| Kind | Text | Printed line |
+| --- | --- | --- |
+| `console.error` | The arguments joined by spaces. An error among them is its stack. | `console.error` and the text's first line |
+| `error` | The uncaught error's stack, whose first line is `Name: message`. | `uncaught error` and the text's first line |
+| `unhandledrejection` | The rejection reason, or its stack when it's an error. | `unhandled rejection` and the text's first line |
+| `load` | The file's full URL. | `failed load`, the URL, then `·` and the HTTP status, such as `HTTP 404`, or the network error, such as `net::ERR_EMPTY_RESPONSE` |
+
+A text is cut to 500 characters. A stack spans several lines, and only its first is printed, so an entry for a later line matches the text alone.
 
 `silenceHosts` keeps `update` from warning about real network requests to a host and about remote content from it, and keeps `test` from listing or failing on a real network request to it. Its entries match like this:
 

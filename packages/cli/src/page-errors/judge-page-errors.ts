@@ -1,4 +1,5 @@
 import type { PageError } from '../capture/driver/driver.js'
+import { pageErrorLineOf } from './page-error-line.js'
 import type { PageErrorPolicy } from './page-error-policy.js'
 
 /**
@@ -42,12 +43,21 @@ interface JudgedSnapshot {
 }
 
 /**
- * Whether an expected page error matches a page error's text: a string that the text contains, or a regular expression
- * the text's `search` finds. `search` resets the expression's `lastIndex` to 0 and restores it after, so the answer is
- * the same every time: a `g` flag has no effect, and a `y` flag matches only at the start of the text.
+ * Whether an expected page error matches a string: one that contains it, or that a regular expression's `search` finds.
+ * `search` resets the expression's `lastIndex` to 0 and restores it after, so the answer is the same every time: a `g`
+ * flag has no effect, and a `y` flag matches only at the start of the string.
  */
-function matches(entry: string | RegExp, text: string): boolean {
-  return typeof entry === 'string' ? text.includes(entry) : text.search(entry) !== -1
+function matchesString(entry: string | RegExp, string: string): boolean {
+  return typeof entry === 'string' ? string.includes(entry) : string.search(entry) !== -1
+}
+
+/**
+ * Whether an expected page error matches a page error: its text, or its line as `update` and `test` print it, such as
+ * `failed load http://localhost:6006/api/orders · HTTP 404`. So a line copied from the output matches, and so does an
+ * entry for a load's status or network error, which the text leaves out.
+ */
+function matches(entry: string | RegExp, error: PageError): boolean {
+  return matchesString(entry, error.text) || matchesString(entry, pageErrorLineOf(error))
 }
 
 /**
@@ -59,7 +69,7 @@ function displayOf(entry: string | RegExp): string {
 
 /**
  * Judges a snapshot's gathered page errors by its policy. With `check: 'off'` there's nothing to list. Otherwise each
- * page error an expected page error matches is dropped, and the rest are listed with the policy's severity. The story's
+ * page error an expected page error matches, by its text or its printed line, is dropped, and the rest are listed with the policy's severity. The story's
  * own expected page errors that matched none are stale, unless the snapshot is `broken`: a broken story may not have
  * got as far as raising them.
  *
@@ -78,12 +88,12 @@ export function judgePageErrors(
 
   return {
     pageErrors: errors
-      .filter((error) => !expected.some((entry) => matches(entry, error.text)))
+      .filter((error) => !expected.some((entry) => matches(entry, error)))
       .map((error) => ({ ...error, severity: check })),
     staleExpectedPageErrors: broken
       ? []
       : storyExpected
-          .filter((entry) => !errors.some((error) => matches(entry, error.text)))
+          .filter((entry) => !errors.some((error) => matches(entry, error)))
           .map((entry) => displayOf(entry)),
   }
 }

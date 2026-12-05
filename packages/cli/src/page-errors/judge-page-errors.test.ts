@@ -72,9 +72,39 @@ describe('judgePageErrors', () => {
     expect(judgePageErrors([logged], policyOf(['failed to fetch']), notBroken).pageErrors).toHaveLength(1)
   })
 
-  it("matches a load's URL, not its load error", () => {
+  it("matches a load's URL, and its load error on the printed line", () => {
     expect(judgePageErrors([failedLoad], policyOf(['/api/orders']), notBroken).pageErrors).toStrictEqual([])
-    expect(judgePageErrors([failedLoad], policyOf(['HTTP 500']), notBroken).pageErrors).toHaveLength(1)
+    expect(judgePageErrors([failedLoad], policyOf(['HTTP 500']), notBroken).pageErrors).toStrictEqual([])
+    expect(judgePageErrors([failedLoad], policyOf(['HTTP 404']), notBroken).pageErrors).toHaveLength(1)
+  })
+
+  it.each([
+    [logged, 'console.error TypeError: Failed to fetch'],
+    [thrown, 'uncaught error Uncaught Error: Request timeout after 30s'],
+    [
+      { kind: 'unhandledrejection', text: 'Request timeout' } satisfies PageError,
+      'unhandled rejection Request timeout',
+    ],
+    [failedLoad, 'failed load http://web.test/api/orders?page=2 · HTTP 500'],
+  ])('drops %o by its line as printed, %s, and keeps the entry from going stale', (error, line) => {
+    expect(judgePageErrors([error], policyOf([line]), notBroken)).toStrictEqual({
+      pageErrors: [],
+      staleExpectedPageErrors: [],
+    })
+  })
+
+  it('matches a regular expression against the printed line too, anchored at its start', () => {
+    expect(judgePageErrors([failedLoad], policyOf([/^failed load .* · HTTP 5\d\d$/]), notBroken).pageErrors).toEqual([])
+    expect(judgePageErrors([failedLoad], policyOf([/^http:\/\/web\.test\//]), notBroken).pageErrors).toEqual([])
+  })
+
+  it('matches the first line of a multi-line text as printed, and the rest only in the text', () => {
+    const stack: PageError = { kind: 'error', text: 'Uncaught Error: boom\n    at render (a.tsx:1:1)' }
+
+    expect(judgePageErrors([stack], policyOf(['uncaught error Uncaught Error: boom']), notBroken).pageErrors).toEqual(
+      [],
+    )
+    expect(judgePageErrors([stack], policyOf(['at render (a.tsx']), notBroken).pageErrors).toEqual([])
   })
 
   it('drops a page error a regular expression matches anywhere in its text', () => {

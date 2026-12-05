@@ -1,19 +1,10 @@
+import { pageErrorLineOf } from '../page-errors/page-error-line.js'
 import type { ReportPageError } from '../report/report-document.js'
 
 /**
  * How many of a snapshot's page errors the block lists.
  */
 const listedPageErrorCount = 5
-
-/**
- * The words each kind of page error is shown with.
- */
-const kindWords: Record<ReportPageError['kind'], string> = {
-  'console.error': 'console.error',
-  error: 'uncaught error',
-  unhandledrejection: 'unhandled rejection',
-  load: 'failed load',
-}
 
 /**
  * A snapshot's page errors and the story's stale expected page errors, with the name the block lists it by.
@@ -41,20 +32,6 @@ export interface NamedPageErrors {
  * @public
  */
 export type PageErrorsCommand = 'test' | 'update'
-
-/**
- * Gives a page error in one line: its kind in words, such as `uncaught error`, the first line of its text that isn't
- * blank, as a stack trace spans several, and a load's network error or HTTP status after a `·`. A text with no such line
- * leaves the kind alone.
- *
- * @public
- */
-export function pageErrorTextOf({ kind, text, loadError }: Omit<ReportPageError, 'severity'>): string {
-  const firstLine = text.split(/\r?\n/).find((line) => line.trim() !== '')
-  const status = loadError === undefined ? '' : ` · ${loadError}`
-
-  return `${[kindWords[kind], ...(firstLine === undefined ? [] : [firstLine])].join(' ')}${status}`
-}
 
 /**
  * Counts the snapshots with page errors in words, such as `3 snapshots with page errors, 2 of which fail the run`: for
@@ -120,7 +97,7 @@ function snapshotLinesOf(
   const details = [
     ...pageErrors
       .slice(0, listedPageErrorCount)
-      .map((error) => `page error (${severityOf(error, command)}): ${pageErrorTextOf(error)}`),
+      .map((error) => `page error (${severityOf(error, command)}): ${pageErrorLineOf(error)}`),
     ...(more > 0 ? [`…and ${more} more ${more === 1 ? 'page error' : 'page errors'}`] : []),
     ...staleExpectedPageErrors.map((entry) => `stale expected page error: ${entry}`),
   ]
