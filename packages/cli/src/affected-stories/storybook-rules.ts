@@ -321,6 +321,18 @@ function importPathOf(root: string, dir: string, file: string): string {
 }
 
 /**
+ * Gives the test of whether a root-relative file is one of a Storybook's stories files: whether one of its matchers
+ * tests the file's import path.
+ */
+export function storiesFileTestOf(root: string, dir: string, matchers: readonly RegExp[]): (file: string) => boolean {
+  return (file) => {
+    const importPath = importPathOf(root, dir, file)
+
+    return matchers.some((matcher) => matcher.test(importPath))
+  }
+}
+
+/**
  * Gives the test of whether a local affected run requires a Storybook whatever its stories files: a change affects it
  * as a whole by its folders alone, or a changed baseline sits in its baselines folder.
  */
@@ -356,11 +368,7 @@ export function requiredStorybookTestOf(reach: ChangeReach): (storybook: Require
       return true
     }
 
-    const isStoriesFile = (file: string): boolean => {
-      const importPath = importPathOf(reach.root, storybook.dir, file)
-
-      return matchers.some((matcher) => matcher.test(importPath))
-    }
+    const isStoriesFile = storiesFileTestOf(reach.root, storybook.dir, matchers)
 
     return isWhollyAffected(storybook, isStoriesFile) || files.some(isStoriesFile)
   }

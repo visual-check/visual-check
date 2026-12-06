@@ -121,7 +121,7 @@ function noStoryAffected(storybooks: readonly AffectedStorybookInput[]): Affecte
  * Gives the real path of a path, with symlinks resolved and, on Windows, short names expanded, so it compares with
  * git's top level. A path that can't be resolved, such as a missing one, is kept as it is.
  */
-async function realPathOf(path: string): Promise<string> {
+export async function realPathOf(path: string): Promise<string> {
   try {
     return await realpath(path)
   } catch {

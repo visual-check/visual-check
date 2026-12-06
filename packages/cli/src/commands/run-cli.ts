@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import type { ReadStoriesMatchers, TracedChanges } from '../affected-stories/affected-stories.js'
 import { type FindReachedFiles, findReachedFilesWithFallow } from '../affected-stories/fallow-graph.js'
 import { InvalidBaseError } from '../affected-stories/git-changes.js'
+import { findStorybookFilesWithFallow } from '../affected-stories/storybook-files.js'
 import { refreshSkill, skillRefreshLinesOf } from '../agent-skill/refresh-skill.js'
 import { checkBrowserPackage } from '../browser/browser-package.js'
 import type { BrowserPackage } from '../browser/read-browser-package.js'
@@ -20,7 +21,11 @@ import { defaultsPrompter } from '../init/prompter.js'
 import { createRunCommand, type RunCommand } from '../init/run-command.js'
 import { type InitResult, type InitTools, runInit } from '../init/run-init.js'
 import { plainSetupProgress, type SetupProgress } from '../init/setup-progress.js'
-import { type FindUnfollowedImports, findUnfollowedImports } from '../init/unfollowed-imports.js'
+import {
+  type FindStorybookFiles,
+  type FindUnfollowedImports,
+  findUnfollowedImports,
+} from '../init/unfollowed-imports.js'
 import type { Report } from '../report/report-document.js'
 import { clearReport, ReportError, reportFolderOf, writeReportJson } from '../report/report-folder.js'
 import { testEndLinesOf } from '../reporter/end-block.js'
@@ -187,6 +192,11 @@ export interface RunCliOptions extends PlaceBrowserOptions {
    * Fallow. A test gives a fake.
    */
   findUnfollowedImports?: FindUnfollowedImports
+  /**
+   * Asks Fallow's graph for the files the Storybooks `init` sets up reach, so its warning names only the imports in
+   * those. By default it runs Fallow and reads the stories globs with `readStoriesMatchers`. A test gives a fake.
+   */
+  findStorybookFiles?: FindStorybookFiles
   /**
    * Asks git which of the agent skill's paths it ignores, which `init` warns about. By default it runs
    * `git check-ignore`. A test gives a fake.
@@ -1056,7 +1066,13 @@ function initAdaptersOf(
   progress: SetupProgress,
 ): Pick<
   InitTools,
-  'probeDocker' | 'findLatestRelease' | 'listFiles' | 'runCommand' | 'findUnfollowedImports' | 'findIgnoredPaths'
+  | 'probeDocker'
+  | 'findLatestRelease'
+  | 'listFiles'
+  | 'runCommand'
+  | 'findUnfollowedImports'
+  | 'findStorybookFiles'
+  | 'findIgnoredPaths'
 > {
   return {
     probeDocker: cliOptions.probeDocker ?? probeDocker,
@@ -1064,6 +1080,10 @@ function initAdaptersOf(
     listFiles: cliOptions.listFiles ?? listProjectFiles,
     runCommand: cliOptions.runCommand ?? createRunCommand((text) => progress.output(text)),
     findUnfollowedImports: cliOptions.findUnfollowedImports ?? findUnfollowedImports,
+    findStorybookFiles:
+      cliOptions.findStorybookFiles ??
+      ((root, storybooks) =>
+        findStorybookFilesWithFallow(root, storybooks, cliOptions.readStoriesMatchers ?? readStoriesMatchers)),
     findIgnoredPaths: cliOptions.findIgnoredPaths ?? findIgnoredPaths,
   }
 }

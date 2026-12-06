@@ -628,6 +628,7 @@ type InitOnlyOption =
   | 'listFiles'
   | 'runCommand'
   | 'findUnfollowedImports'
+  | 'findStorybookFiles'
   | 'findIgnoredPaths'
   | 'findLatestRelease'
 

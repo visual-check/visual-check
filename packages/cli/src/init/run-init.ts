@@ -48,7 +48,14 @@ import {
 } from './setup-files.js'
 import { runStep, type SetupProgress } from './setup-progress.js'
 import { skillSetupOf } from './skill-setup.js'
-import { type FindUnfollowedImports, fallowFailureWarningOf, unfollowedImportsWarningOf } from './unfollowed-imports.js'
+import {
+  type FindStorybookFiles,
+  type FindUnfollowedImports,
+  fallowFailureWarningOf,
+  importsInFiles,
+  type UnfollowedImport,
+  unfollowedImportsWarningOf,
+} from './unfollowed-imports.js'
 import { packageManagerListOf } from './workspace.js'
 
 /**
@@ -113,9 +120,13 @@ export interface InitTools {
    */
   runCommand: RunCommand
   /**
-   * Asks Fallow for the imports the affected-stories graph can't follow.
+   * Asks Fallow for the imports the affected-stories graph can't follow, in every file of the project.
    */
   findUnfollowedImports: FindUnfollowedImports
+  /**
+   * Asks Fallow's graph for the files the Storybooks set up reach, so the warning names only the imports in those.
+   */
+  findStorybookFiles: FindStorybookFiles
   /**
    * Asks git which of the agent skill's paths it ignores.
    */
@@ -464,7 +475,7 @@ async function applySetup(cwd: string, project: DetectedProject, setup: Setup, t
   const fallowWarnings = await runStep(
     progress,
     { title: checkImportsTitle },
-    () => unfollowedImportNotesOf(project.root, tools.findUnfollowedImports),
+    () => unfollowedImportNotesOf(project.root, setup.storybooks, tools),
     (warnings) => (warnings.length > 0 ? 'warned' : 'done'),
   )
 
@@ -616,16 +627,53 @@ async function ignoredSkillNotesOf(
 }
 
 /**
- * Asks Fallow for imports the graph can't follow. Gives the warning when it finds any, the warning that it couldn't check when
- * it throws, else nothing.
+ * Asks Fallow for imports the graph can't follow, in the files the Storybooks set up reach. Gives the warning when it
+ * finds any, the warning that it couldn't check when Fallow throws, else nothing. When it can't tell which files the
+ * Storybooks reach, or there's no Storybook, it counts the imports in every file.
  */
-async function unfollowedImportNotesOf(root: string, find: FindUnfollowedImports): Promise<string[]> {
-  try {
-    const warning = unfollowedImportsWarningOf(await find(root))
+async function unfollowedImportNotesOf(
+  root: string,
+  storybooks: readonly SetUpStorybook[],
+  tools: Pick<InitTools, 'findUnfollowedImports' | 'findStorybookFiles'>,
+): Promise<string[]> {
+  let imports: UnfollowedImport[]
 
-    return warning === undefined ? [] : [warning]
+  try {
+    imports = await tools.findUnfollowedImports(root)
   } catch (error) {
     return [fallowFailureWarningOf(error)]
+  }
+
+  const warning = unfollowedImportsWarningOf(
+    await storybookImportsOf(root, storybooks, imports, tools.findStorybookFiles),
+  )
+
+  return warning === undefined ? [] : [warning]
+}
+
+/**
+ * Keeps the imports in the files the Storybooks reach. Keeps them all when there's none to keep or no Storybook, or
+ * when it can't tell which files they reach.
+ */
+async function storybookImportsOf(
+  root: string,
+  storybooks: readonly SetUpStorybook[],
+  imports: UnfollowedImport[],
+  find: FindStorybookFiles,
+): Promise<UnfollowedImport[]> {
+  if (imports.length === 0 || storybooks.length === 0) {
+    return imports
+  }
+
+  try {
+    const files = await find(
+      root,
+      storybooks.map(({ dir, configDir }) => ({ dir, configDir })),
+    )
+
+    return files === undefined ? imports : importsInFiles(imports, files)
+  } catch {
+    return imports
   }
 }
 

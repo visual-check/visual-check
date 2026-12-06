@@ -184,6 +184,10 @@ interface FakeBehaviour {
    * What Fallow finds, or what it throws. Nothing when not given.
    */
   fallow?: UnfollowedImport[] | Error
+  /**
+   * The files the Storybooks' graph reaches, or what the search rejects with. It can't tell when not given.
+   */
+  storybookFiles?: ReadonlySet<string> | Error
 }
 
 /**
@@ -206,6 +210,10 @@ interface FakeRecord {
    * The roots Fallow was asked about, in order.
    */
   fallowRoots: string[]
+  /**
+   * The calls asking which files the Storybooks' graph reaches, in order.
+   */
+  storybookFilesCalls: { root: string; storybooks: { dir: string; configDir: string }[] }[]
 }
 
 /**
@@ -309,7 +317,13 @@ export function toolsOf(
   behaviour: FakeBehaviour = {},
 ): { tools: InitTools; record: FakeRecord } {
   const recording = recordingProgress()
-  const record: FakeRecord = { commands: [], progress: recording.calls, probes: 0, fallowRoots: [] }
+  const record: FakeRecord = {
+    commands: [],
+    progress: recording.calls,
+    probes: 0,
+    fallowRoots: [],
+    storybookFilesCalls: [],
+  }
   const runCommand: RunCommand = (command, args, cwd) => {
     const exitCode = behaviour.exitCodes?.[record.commands.length] ?? 0
 
@@ -349,6 +363,13 @@ export function toolsOf(
       return behaviour.fallow instanceof Error
         ? Promise.reject(behaviour.fallow)
         : Promise.resolve(behaviour.fallow ?? [])
+    },
+    findStorybookFiles: (root, storybooks) => {
+      record.storybookFilesCalls.push({ root, storybooks: [...storybooks] })
+
+      return behaviour.storybookFiles instanceof Error
+        ? Promise.reject(behaviour.storybookFiles)
+        : Promise.resolve(behaviour.storybookFiles)
     },
     findIgnoredPaths: async () => [],
     prompter: defaultsPrompter(),

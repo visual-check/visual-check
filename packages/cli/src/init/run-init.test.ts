@@ -260,7 +260,7 @@ describe('runInit', () => {
 
       expect(await runInit(root, tools)).toEqual({ exitCode: 2, stdout: '', stderr: stderrOf(messages), messages })
       expect(snapshotFiles(root)).toEqual(before)
-      expect(record).toEqual({ commands: [], progress: [], probes: 0, fallowRoots: [] })
+      expect(record).toEqual({ commands: [], progress: [], probes: 0, fallowRoots: [], storybookFilesCalls: [] })
       expect(prompter.records).toEqual([])
     })
 
@@ -413,6 +413,103 @@ describe('runInit', () => {
       )
       expectWritten(root, result.stdout)
       expect(record.progress).toEqual(fullProgressOf('done', 'warned'))
+    })
+
+    describe("counts only the imports in the files the Storybooks' graph reaches", () => {
+      /**
+       * The warning for imports the graph can't follow, named as `names`.
+       */
+      function severalWarningOf(names: string): string {
+        return `Warning: visual-check can't follow the imports ${names}, so it can't tell which stories a change behind them affects. If they're aliases, declare them in paths in tsconfig.json. If they're packages, install them.`
+      }
+
+      /**
+       * What Fallow finds: one import in a file the Storybook reaches, one in a file it doesn't, and one in both.
+       */
+      const fallow = [
+        { specifier: 'electron', paths: ['electron/main.ts'] },
+        { specifier: '@/button', paths: ['src/button.stories.tsx'] },
+        { specifier: 'leftpad-zz', paths: ['examples/app.ts', 'src/a.js'] },
+      ]
+
+      it('warns about the reached imports, each with only its reached files', async () => {
+        const root = pnpmProject()
+        const storybookFiles = new Set(['src/button.stories.tsx', 'src/a.js'])
+        const { tools, record } = toolsOf({}, { fallow, storybookFiles })
+        const result = await runInit(root, tools)
+
+        expect(result.exitCode).toBe(0)
+        expect(result.messages).toEqual([
+          mainFileHint,
+          severalWarningOf('@/button in src/button.stories.tsx and leftpad-zz in src/a.js'),
+        ])
+        expect(record.storybookFilesCalls).toEqual([
+          { root, storybooks: [{ dir: root, configDir: join(root, '.storybook') }] },
+        ])
+        expect(record.progress).toEqual(fullProgressOf('done', 'warned'))
+      })
+
+      it('warns about nothing when the Storybooks reach none of the imports', async () => {
+        const root = pnpmProject()
+        const { tools, record } = toolsOf({}, { fallow, storybookFiles: new Set(['src/other.ts']) })
+        const result = await runInit(root, tools)
+
+        expect(result.exitCode).toBe(0)
+        expect(result.messages).toEqual([mainFileHint])
+        expect(record.progress).toEqual(fullProgressOf('done', 'done'))
+      })
+
+      it("counts every import when it can't tell which files the Storybooks reach", async () => {
+        const root = pnpmProject()
+        const result = await runInit(root, toolsOf({}, { fallow }).tools)
+
+        expect(result.messages).toEqual([
+          mainFileHint,
+          severalWarningOf(
+            'electron in electron/main.ts, @/button in src/button.stories.tsx and leftpad-zz in examples/app.ts',
+          ),
+        ])
+      })
+
+      it('counts every import when asking which files the Storybooks reach rejects', async () => {
+        const root = pnpmProject()
+        const result = await runInit(root, toolsOf({}, { fallow, storybookFiles: new Error('Graph broke.') }).tools)
+
+        expect(result.messages).toEqual([
+          mainFileHint,
+          severalWarningOf(
+            'electron in electron/main.ts, @/button in src/button.stories.tsx and leftpad-zz in examples/app.ts',
+          ),
+        ])
+      })
+
+      it('counts every import, without asking which files are reached, when init sets up no Storybook', async () => {
+        const root = pnpmProject()
+
+        writeFileSync(
+          join(root, 'visual-check.config.ts'),
+          `export default { storybooks: { shared: { dir: '../${basename(root)}-elsewhere', url: 'http://127.0.0.1:6008' } } }\n`,
+        )
+
+        const { tools, record } = toolsOf({}, { fallow, storybookFiles: new Set() })
+        const result = await runInit(root, tools)
+
+        expect(result.exitCode).toBe(0)
+        expect(result.messages.at(-1)).toBe(
+          severalWarningOf(
+            'electron in electron/main.ts, @/button in src/button.stories.tsx and leftpad-zz in examples/app.ts',
+          ),
+        )
+        expect(record.storybookFilesCalls).toEqual([])
+      })
+
+      it("doesn't ask which files the Storybooks reach when Fallow finds no import", async () => {
+        const root = pnpmProject()
+        const { tools, record } = toolsOf({}, { storybookFiles: new Set() })
+
+        expect((await runInit(root, tools)).messages).toEqual([mainFileHint])
+        expect(record.storybookFilesCalls).toEqual([])
+      })
     })
 
     it('warns when storybook add fails, and carries on', async () => {
