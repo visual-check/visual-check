@@ -104,7 +104,7 @@ To find a visual diff, join the config file's folder, `reportDir` and `images.di
 
 | Field | What it holds |
 |---|---|
-| `snapshots[].details` | A broken story's details, or `null` for any other entry. |
+| `snapshots[].details` | A broken story's details. In `test`, a flaky snapshot that passed after its [`play` threw](/docs/flaky-snapshots#when-play-throws) has its first capture's details. `null` for any other entry. |
 | `snapshots[].details.url` | For `navigated-away`, the URL the story went to. |
 | `snapshots[].details.play` | For `play-threw`, what the `play` function threw. |
 | `snapshots[].details.play.message` | The message `play` threw with. |

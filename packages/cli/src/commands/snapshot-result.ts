@@ -98,9 +98,16 @@ export interface SnapshotResult {
    */
   comparison?: ReportedComparison
   /**
-   * Why a broken snapshot's story can't be captured.
+   * Why a broken snapshot's story can't be captured or, for a `test` snapshot that passed on a retry after its story's
+   * `play` threw, why its first capture broke.
    */
   broken?: BrokenStory
+  /**
+   * How many of the snapshot's first captures don't count toward its page errors: `test`'s captures whose story's
+   * `play` threw before a retry captured the snapshot, since their page errors are those of the `play` that threw.
+   * `undefined` when every capture counts.
+   */
+  discardedLoads?: number
   /**
    * The hosts of the remote content a differing snapshot differs only inside, which its hint names.
    */
@@ -211,7 +218,8 @@ export function withNothingJudged(result: UnjudgedResult): SnapshotResult {
  * Takes a snapshot with `take`, handing it a capture that keeps the page errors and the real network requests' hosts
  * of every capture made through it, and gives the result with them judged by `policies`: every load of the snapshot,
  * each once, in the order first seen. Each capture asks to watch requests when the real network request policy checks
- * them. A broken snapshot's expected page errors don't go stale, and one that took no capture has nothing judged.
+ * them. The page errors of the result's discarded loads, its first captures, don't count. A broken snapshot's expected
+ * page errors don't go stale, and one that took no capture has nothing judged.
  */
 export async function withJudgedLoads(
   captureStory: CaptureStory,
@@ -234,9 +242,13 @@ export async function withJudgedLoads(
     return withNothingJudged(result)
   }
 
+  const countedPageErrors = pageErrors.slice(result.discardedLoads ?? 0)
+
   return {
     ...result,
-    ...judgePageErrors(eachPageErrorOnce(...pageErrors), policies.pageErrors, { broken: result.status === 'broken' }),
+    ...judgePageErrors(eachPageErrorOnce(...countedPageErrors), policies.pageErrors, {
+      broken: result.status === 'broken',
+    }),
     realRequests: judgeRealRequests(requestHosts, policies.realRequests),
   }
 }

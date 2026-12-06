@@ -164,7 +164,8 @@ function StoryExample() {
  *   the browser in its container, against Playwright's fastest, `launch` with Node in the container, at 2.96: about 11%.
  *   Playwright's `run-server`, the path with Node on the runner, made 2.71.
  * - 80 ms: #21 and ADR 0002, the median over 300 snapshots of one Storybook 10 build.
- * - 1 retry: the `retries` default (PRD 06). Only a visual diff is retried, never a broken or missing snapshot.
+ * - 1 retry: the `retries` default (PRD 06). Only a visual diff or a `play` that threw is retried, never another broken
+ *   story or a missing snapshot.
  * - 89–100%: #23, 606 HeroUI stories at `color: 0.01` with a 19-pixel budget, one under the default's 20, so the
  *   caption says "in our tests" rather than claiming the default.
  * - 259 of 260: #43, at the default tolerance: the smallest visible icon, 8 pixels wide or more, hidden in each story.

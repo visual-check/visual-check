@@ -286,6 +286,21 @@ describe('takeSnapshot', () => {
     expect(result.pageErrors).toEqual([failing(thrown), failing(missingLoad)])
   })
 
+  it('drops the page errors of the captures whose play threw once a retry captured the snapshot', async () => {
+    const playThrew: BrokenStory = { reason: 'play-threw', message: 'Boom.', errorText: 'Boom', stack: [] }
+    const captures: FakeCapture[] = [
+      { broken: playThrew, pageErrors: [thrown] },
+      { snapshot: black, pageErrors: [missingLoad] },
+    ]
+
+    expect(await takeSnapshot(snapshotOf(black), captureStoryOf(captures), testTools(2))).toMatchObject({
+      status: 'passed',
+      flaky: true,
+      attempts: 2,
+      pageErrors: [failing(missingLoad)],
+    })
+  })
+
   it('gives the page errors of a broken first capture', async () => {
     const captures = [{ broken: brokenStory, pageErrors: [thrown, missingLoad] }]
 

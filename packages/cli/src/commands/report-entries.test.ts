@@ -324,6 +324,37 @@ describe('testEntryOf', () => {
     })
   })
 
+  it("describes a flaky pass after its play threw by the first capture's broken story and details", () => {
+    const result: SnapshotResult = {
+      status: 'passed',
+      detail: '120 ms · flaky',
+      flaky: true,
+      attempts: 2,
+      pageErrors: [],
+      staleExpectedPageErrors: [],
+      realRequests: [],
+      broken: { ...brokenStory, failedLoads: [{ url: 'http://localhost:6006/a.js', error: 'net::ERR_FAILED' }] },
+      discardedLoads: 1,
+    }
+
+    expect(testEntryOf(itemOf(), result, configFolder)).toMatchObject({
+      status: 'passed',
+      reason: null,
+      message: `Passed on retry 1 after its first capture broke: ${brokenStory.message}`,
+      flaky: true,
+      details: { play: { message: 'Error: Boom', stack: ['at play (a.ts:1:1)'] } },
+      hints: [],
+    })
+  })
+
+  it('describes a flaky pass whose play threw, then differed, by the comparison that differed', () => {
+    const result: SnapshotResult = { ...flakyResult, discardedLoads: 1 }
+
+    expect(testEntryOf(itemOf(), result, configFolder).message).toBe(
+      'Passed on retry 2 after its first capture broke and a retry differed: 84 differ, 80 allowed (20 at scale 2)',
+    )
+  })
+
   it('describes a plain pass with nothing to show', () => {
     expect(
       testEntryOf(

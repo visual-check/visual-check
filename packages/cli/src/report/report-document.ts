@@ -441,7 +441,8 @@ export interface ReportEntryFields {
    */
   size: ReportSize | null
   /**
-   * A broken story's details, otherwise `null`.
+   * A broken story's details or, in `test`, the first capture's for a snapshot that passed on a retry after its
+   * story's `play` threw. Otherwise `null`.
    */
   details: ReportBrokenDetails | null
   /**

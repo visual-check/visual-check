@@ -254,11 +254,11 @@ function baselineHeadOf(storybook: ResolvedStorybook, path: string): EntryHead {
 
 /**
  * Gives a result's hints: the remote content one when it differs only inside remote content, then the failed loads one
- * when its story broke on a page that couldn't load some of Storybook's own files.
+ * when it's broken and its story broke on a page that couldn't load some of Storybook's own files.
  */
 function hintsOf(result: SnapshotResult): ReportHint[] {
   const { hintHosts } = result
-  const files = result.broken?.failedLoads ?? []
+  const files = result.status === 'broken' ? (result.broken?.failedLoads ?? []) : []
 
   return [
     ...(hintHosts === undefined
@@ -323,24 +323,34 @@ function brokenVerdictOf(result: SnapshotResult): [{ status: 'broken'; reason: R
 }
 
 /**
+ * Gives the message of a `test` snapshot that passed on a retry: after its first capture differed, after its story's
+ * `play` threw on its first capture, or after both, by the comparison that differed.
+ *
+ * @throws {Error} When the result lacks both its comparison and its broken story.
+ */
+function flakyMessageOf(result: SnapshotResult): string {
+  const retry = `Passed on retry ${result.attempts - 1}`
+
+  if (result.comparison === undefined && result.broken !== undefined) {
+    return `${retry} after its first capture broke: ${result.broken.message}`
+  }
+
+  const { message } = carried(result.comparison, result.status, 'its first comparison')
+  const before =
+    (result.discardedLoads ?? 0) > 0 ? 'its first capture broke and a retry differed' : 'its first capture differed'
+
+  return `${retry} after ${before}: ${message}`
+}
+
+/**
  * Gives a `test` result's status, reason and message.
  *
  * @throws {Error} When the result is `update`'s, or lacks what its status carries.
  */
 function testVerdictOf(result: SnapshotResult): [VerdictOf<TestReportEntry>, string] {
   switch (result.status) {
-    case 'passed': {
-      if (result.flaky !== true) {
-        return [{ status: 'passed', reason: null }, 'Passed.']
-      }
-
-      const { message } = carried(result.comparison, result.status, 'its first comparison')
-
-      return [
-        { status: 'passed', reason: null },
-        `Passed on retry ${result.attempts - 1} after its first capture differed: ${message}`,
-      ]
-    }
+    case 'passed':
+      return [{ status: 'passed', reason: null }, result.flaky === true ? flakyMessageOf(result) : 'Passed.']
 
     case 'differs': {
       const { reason, message } = carried(result.comparison, result.status, 'its comparison')
