@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.5](https://github.com/visual-check/visual-check/compare/storybook-v0.2.4...storybook-v0.2.5) (2026-12-06)
+
+
+### Bug Fixes
+
+* **cli:** match expected page errors against the printed line as well as the text ([#305](https://github.com/visual-check/visual-check/issues/305)) ([68483dd](https://github.com/visual-check/visual-check/commit/68483dd09c6be24421a35b7abd0cb0e9bb444adb))
+
 ## [0.2.4](https://github.com/visual-check/visual-check/compare/storybook-v0.2.3...storybook-v0.2.4) (2026-12-05)
 
 
