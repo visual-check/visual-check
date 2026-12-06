@@ -1,5 +1,7 @@
-# The nightly checks (docs/prd/18-repo-ci.md), too slow for every pull request. They block none: no other workflow calls
-# this one, and the only pull request that runs it is one that changes it.
+# The nightly checks (docs/prd/18-repo-ci.md), too slow for every pull request, and the test apps on main between
+# releases (docs/prd/17-test-apps.md › When they run). They block none: no other workflow calls this one, and the only
+# pull request that runs it is one that changes it. A scheduled run's failure emails only whoever last changed its cron,
+# so the Report job files it as an issue.
 name: Nightly
 
 on:
@@ -136,3 +138,52 @@ jobs:
         env:
           TEST_STORYBOOK_IMAGE: ${{ env.TEST_APPS_IMAGE }}
         run: pnpm turbo run e2e --filter @visual-check/test-storybook-10-react -- --skill-script
+
+  # Every test app on main's packed packages, through test-apps' reusable workflow from its main, as CI runs them on the
+  # release PR.
+  test-apps:
+    name: Test apps
+    needs: pack
+    uses: visual-check/test-apps/.github/workflows/test-apps.yml@main
+    with:
+      artifact: visual-check-packages
+
+  # A scheduled run that failed opens an issue, or comments on the one still open, so a failure between releases is
+  # seen before the release PR finds it. It finds that issue by its title.
+  report:
+    name: Report
+    needs: [pack, intel-mac, test-apps]
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or comment on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Nightly run failed
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          PACK: ${{ needs.pack.result }}
+          INTEL_MAC: ${{ needs.intel-mac.result }}
+          TEST_APPS: ${{ needs.test-apps.result }}
+        run: |
+          body=$(cat <<BODY
+          The nightly run on main at $SHA failed: $RUN_URL
+
+          | Job | Result |
+          | --- | --- |
+          | Pack | $PACK |
+          | Intel Mac | $INTEL_MAC |
+          | Test apps | $TEST_APPS |
+          BODY
+          )
+          number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | first | .number // empty")
+          if [[ -n $number ]]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$TITLE" --label needs-triage --body "$body"
+          fi
