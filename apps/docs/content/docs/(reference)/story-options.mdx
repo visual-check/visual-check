@@ -51,6 +51,30 @@ A story that already has other parameters keeps them: write them beside the spre
 
 A key that is left out, or set to `undefined`, doesn't change the value a less specific level set. Several keys take `null` or `false` to turn an inherited value off, as the table below says. visual-check checks the merged options before it captures anything, and an invalid one stops the run with exit code 2 and a message that names the story and the key.
 
+### Svelte CSF
+
+In a Svelte CSF stories file, a `.stories.svelte` file that Storybook reads through `@storybook/addon-svelte-csf`, the file's `parameters` go in `defineMeta` and a story's go on its `<Story>`:
+
+```svelte title="src/table.stories.svelte"
+<script module lang="ts">
+  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { visualCheck } from '../.storybook/visual-check'
+  import Table from './Table.svelte'
+
+  const { Story } = defineMeta({
+    title: 'Components/Table',
+    component: Table,
+    parameters: { ...visualCheck({ element: '.table', modes: ['dark'] }) },
+  })
+</script>
+
+<Story name="Default" />
+
+<Story name="Wide" parameters={{ ...visualCheck({ viewport: { width: 1440 } }) }} />
+```
+
+Storybook merges these parameters with `preview`'s, as it does for any stories file. Every story in this file is captured as its `.table` element, in its default capture and in the `dark` mode, and `Wide` is also captured at a width of 1440.
+
 ## Options
 
 Every option is optional. Where the default says "the config's", the story takes the config key of the same name unless one of the three levels sets its own.
