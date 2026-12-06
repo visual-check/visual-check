@@ -1567,6 +1567,36 @@ export default defineConfig({
     ])
   })
 
+  it("sets dir to a run-commands target's cwd and starts it with nx run, from a target nx.json's targetDefaults defines", async () => {
+    const root = makeProject({
+      manifest: { name: 'acme', private: true, packageManager: 'pnpm@9.12.3' },
+      files: {
+        'nx.json': JSON.stringify({
+          targetDefaults: {
+            'storybook:serve:dev': {
+              executor: 'nx:run-commands',
+              options: { cwd: '{projectRoot}', command: 'storybook dev', 'config-dir': '.storybook' },
+            },
+          },
+        }),
+        'libs/ui/project.json': JSON.stringify({
+          name: 'ui',
+          targets: { 'storybook:serve:dev': { options: { port: 6006 } } },
+        }),
+        'libs/ui/.storybook/main.ts': '',
+      },
+    })
+    const result = await runInit(root, toolsOf().tools)
+
+    expect(result.exitCode).toBe(0)
+    expect(readText(root, 'visual-check.config.ts')).toContain(
+      "    ui: { dir: 'libs/ui', url: 'http://127.0.0.1:6006' },\n",
+    )
+    expect(result.summary?.nextSteps?.steps[0]).toEqual([
+      { command: 'pnpm exec nx run ui:storybook:serve:dev', text: ['Start Storybook, and keep it running'] },
+    ])
+  })
+
   it("stops on a Storybook package's package.json it can't read, writing nothing and running nothing", async () => {
     const root = makeProject({
       manifest: { name: 'acme', private: true, packageManager: 'pnpm@9.12.3' },

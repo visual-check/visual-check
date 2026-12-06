@@ -11,6 +11,7 @@ import {
   workspaceFolderOf,
 } from './find-storybooks.js'
 import {
+  isJsonObject,
   listsDependency,
   lockfileNames,
   type Manifest,
@@ -173,6 +174,10 @@ interface StartContext {
    * The target `@nx/storybook/plugin` infers, or `undefined` when `nx.json` doesn't use it.
    */
   inferredTarget: string | undefined
+  /**
+   * The `targetDefaults` of `nx.json`, or `undefined` when it has none.
+   */
+  targetDefaults: unknown
 }
 
 /**
@@ -181,10 +186,11 @@ interface StartContext {
  * 1. its package's `storybook` script, when it runs `storybook dev` on that folder;
  * 2. the first script of its package whose `storybook dev` names that folder;
  * 3. the same two among the root's scripts, whose `-c` is relative to the root;
- * 4. Nx's `storybook` target in the package's `project.json`, or the one `@nx/storybook/plugin` infers.
+ * 4. Nx's `storybook` target in the package's `project.json`, or a `run-commands` target there whose command runs
+ *    `storybook dev` on that folder, or the target `@nx/storybook/plugin` infers.
  */
 function startOf(
-  { root, rootPackage, inferredTarget }: StartContext,
+  { root, rootPackage, inferredTarget, targetDefaults }: StartContext,
   workspacePackage: WorkspacePackage,
   projectJson: unknown,
   configDir: string,
@@ -210,6 +216,7 @@ function startOf(
     packageDir: workspacePackage.dir,
     configDir,
     inferredTarget,
+    targetDefaults,
   })
 }
 
@@ -228,7 +235,13 @@ function storybooksOf(
   const calls = packages.flatMap(({ dir, calls: packageCalls }) =>
     packageCalls.map((call) => rootRelativeCallOf(dir, call)),
   )
-  const context = { root, rootPackage, inferredTarget: nxStorybookPluginTargetOf(readJsonFile(join(root, 'nx.json'))) }
+  const nxJson = readJsonFile(join(root, 'nx.json'))
+  const context = {
+    root,
+    rootPackage,
+    inferredTarget: nxStorybookPluginTargetOf(nxJson),
+    targetDefaults: isJsonObject(nxJson) ? nxJson.targetDefaults : undefined,
+  }
   const usedNames = new Set<string>()
   const storybooks: DetectedStorybook[] = []
   const notes: Message[] = []

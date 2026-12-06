@@ -115,7 +115,7 @@ Rules for the keys:
 - **Start command,** the first that exists:
   1. the package's `storybook` script, when it runs `storybook dev`;
   2. the first script that runs `storybook dev` with a matching `-c`, in the package or at the root;
-  3. an Nx target: `storybook` in `project.json`, or the target `@nx/storybook/plugin` infers in `nx.json` (its `serveStorybookTargetName`, else `storybook`);
+  3. an Nx target: `storybook` in `project.json`, else a `run-commands` target there whose command runs `storybook dev` on that folder (with its `targetDefaults` in `nx.json` merged in, and its `port` and `config-dir` options passed on as flags), else the target `@nx/storybook/plugin` infers in `nx.json` (its `serveStorybookTargetName`, else `storybook`);
   4. otherwise `init` asks.
 
   The command runs from the workspace root:
@@ -166,7 +166,7 @@ Yarn 4 refuses a package version published less than a day ago by default (`npmM
 ## `init`: what it writes
 
 - **The config** at the workspace root, holding only what differs from the defaults.
-- **Each Storybook's `dir`** is the folder it runs in, which `index.json`'s `importPath`s are relative to: its package folder, except for a `storybook` target in `project.json`, whose executor runs Storybook in the workspace root. That one gets `dir` at the root, with `configDir` and `baselines` pointing into its project, so its baselines stay there.
+- **Each Storybook's `dir`** is the folder it runs in, which `index.json`'s `importPath`s are relative to: its package folder, except for an Nx target in `project.json`. A `run-commands` target runs Storybook in its `cwd`, else the workspace root. A `storybook` target with another executor runs it in the workspace root. One run outside its package gets `dir` there, with `configDir` and `baselines` pointing into its project, so its baselines stay there.
 - **For each Storybook:**
   - `<configDir>/visual-check.ts`, which exports `visualCheck = defineVisualCheck({ modes: {} })` and carries a commented example of a `mobile` mode at 375×667, scale 2, with touch, and a comment that shows how to spread `visualCheck` into the parameters in `preview`, which sets options for every story;
   - `<dir>/.visual-check/.gitignore`.
