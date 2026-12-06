@@ -16,7 +16,7 @@ export interface UnfollowedImport {
    */
   specifier: string
   /**
-   * The files that import it, relative to the project root.
+   * The files that import it, relative to the project root, `/`-separated like the import graph's paths.
    */
   paths: string[]
 }
@@ -30,8 +30,8 @@ export type FindUnfollowedImports = (root: string) => Promise<UnfollowedImport[]
 
 /**
  * Finds the files the import graph of the Storybooks reaches in the project at `root`, walked forward from their stories
- * files and their config folder's `preview*` and `main*` files, relative to the root, `/`-separated. Gives `undefined`
- * when it can't tell.
+ * files and their config folder's `preview*` and `main*` files, whatever the case of those names, relative to the root,
+ * `/`-separated. Gives `undefined` when it can't tell.
  *
  * @public
  */
@@ -61,8 +61,15 @@ const timeoutMs = 120_000
 export type IsInstalled = (name: string, path: string) => boolean
 
 /**
- * Reads the files from a list of the places a finding is imported. A list that's empty or holds a place without a path
- * throws.
+ * Gives a path Fallow wrote `/`-separated, as the import graph's paths are, whatever the platform's separator.
+ */
+function slashPathOf(path: string): string {
+  return path.replaceAll('\\', '/')
+}
+
+/**
+ * Reads the files from a list of the places a finding is imported, `/`-separated. A list that's empty or holds a place
+ * without a path throws.
  */
 function pathsOf(sites: unknown, finding: string): string[] {
   const paths = Array.isArray(sites) ? sites.map((site: unknown) => (isJsonObject(site) ? site.path : undefined)) : []
@@ -71,7 +78,7 @@ function pathsOf(sites: unknown, finding: string): string[] {
     throw new Error(`Fallow's output holds ${finding} without the files that import it.`)
   }
 
-  return paths
+  return paths.map(slashPathOf)
 }
 
 /**
@@ -90,15 +97,15 @@ function unlistedDependencyOf(entry: unknown, isInstalled: IsInstalled): Unfollo
 }
 
 /**
- * Reads one entry of Fallow's `unresolved_imports` array as the specifier and the file that imports it. An entry
- * without both throws.
+ * Reads one entry of Fallow's `unresolved_imports` array as the specifier and the file that imports it, `/`-separated.
+ * An entry without both throws.
  */
 function unresolvedImportOf(entry: unknown): UnfollowedImport {
   if (!isJsonObject(entry) || typeof entry.specifier !== 'string' || typeof entry.path !== 'string') {
     throw new Error("Fallow's output holds an unresolved import in a shape visual-check can't read.")
   }
 
-  return { specifier: entry.specifier, paths: [entry.path] }
+  return { specifier: entry.specifier, paths: [slashPathOf(entry.path)] }
 }
 
 /**

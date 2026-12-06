@@ -483,6 +483,26 @@ describe('runInit', () => {
         ])
       })
 
+      it('counts every import, without asking which files are reached, when init sets up no Storybook', async () => {
+        const root = pnpmProject()
+
+        writeFileSync(
+          join(root, 'visual-check.config.ts'),
+          `export default { storybooks: { shared: { dir: '../${basename(root)}-elsewhere', url: 'http://127.0.0.1:6008' } } }\n`,
+        )
+
+        const { tools, record } = toolsOf({}, { fallow, storybookFiles: new Set() })
+        const result = await runInit(root, tools)
+
+        expect(result.exitCode).toBe(0)
+        expect(result.messages.at(-1)).toBe(
+          severalWarningOf(
+            'electron in electron/main.ts, @/button in src/button.stories.tsx and leftpad-zz in examples/app.ts',
+          ),
+        )
+        expect(record.storybookFilesCalls).toEqual([])
+      })
+
       it("doesn't ask which files the Storybooks reach when Fallow finds no import", async () => {
         const root = pnpmProject()
         const { tools, record } = toolsOf({}, { storybookFiles: new Set() })

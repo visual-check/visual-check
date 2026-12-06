@@ -1,9 +1,11 @@
+import { availableParallelism } from 'node:os'
 import { posix } from 'node:path'
 import { type ReadStoriesMatchers, realPathOf } from './affected-stories.js'
 import { rootRelative } from './changed-file-rules.js'
 import { readFallowGraph } from './fallow-graph.js'
 import type { ImportGraph } from './import-graph.js'
-import { importPathOf, type RequiredStorybookInput } from './storybook-rules.js'
+import { mapWithLimit } from './limited-map.js'
+import { type RequiredStorybookInput, storiesFileTestOf } from './storybook-rules.js'
 import { filesReachedAlong } from './walk-back.js'
 
 /**
@@ -58,20 +60,14 @@ export function storybookFilesOf(
 
   for (const storybook of storybooks) {
     const configFolder = rootRelative(root, storybook.configDir) || '.'
+    const isStoriesFile = storiesFileTestOf(root, storybook.dir, storybook.storiesMatchers)
 
     for (const file of graph.files) {
       const name = posix.basename(file).toLowerCase()
       const isConfigFile =
         posix.dirname(file) === configFolder && (name.startsWith('preview') || name.startsWith('main'))
 
-      if (isConfigFile) {
-        seeds.push(file)
-        continue
-      }
-
-      const importPath = importPathOf(root, storybook.dir, file)
-
-      if (storybook.storiesMatchers.some((matcher) => matcher.test(importPath))) {
+      if (isConfigFile || isStoriesFile(file)) {
         seeds.push(file)
       }
     }
@@ -115,7 +111,7 @@ export async function findStorybookFilesWithFallow(
     })),
   )
   const [matchers, graph] = await Promise.all([
-    Promise.all(realStorybooks.map((storybook) => matchersOf(storybook, readMatchers))),
+    mapWithLimit(availableParallelism(), realStorybooks, (storybook) => matchersOf(storybook, readMatchers)),
     readFallowGraph(realRoot),
   ])
 

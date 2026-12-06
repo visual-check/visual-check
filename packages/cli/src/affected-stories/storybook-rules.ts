@@ -310,7 +310,7 @@ export interface RequiredStorybookInput {
  * Gives a root-relative file's path as Storybook writes an import path: relative to the Storybook's folder, starting
  * with `./` or `../`.
  */
-export function importPathOf(root: string, dir: string, file: string): string {
+function importPathOf(root: string, dir: string, file: string): string {
   const path = rootRelative(dir, resolve(root, file))
 
   if (path === '..' || path.startsWith('../')) {
@@ -318,6 +318,18 @@ export function importPathOf(root: string, dir: string, file: string): string {
   }
 
   return `./${path}`
+}
+
+/**
+ * Gives the test of whether a root-relative file is one of a Storybook's stories files: whether one of its matchers
+ * tests the file's import path.
+ */
+export function storiesFileTestOf(root: string, dir: string, matchers: readonly RegExp[]): (file: string) => boolean {
+  return (file) => {
+    const importPath = importPathOf(root, dir, file)
+
+    return matchers.some((matcher) => matcher.test(importPath))
+  }
 }
 
 /**
@@ -356,11 +368,7 @@ export function requiredStorybookTestOf(reach: ChangeReach): (storybook: Require
       return true
     }
 
-    const isStoriesFile = (file: string): boolean => {
-      const importPath = importPathOf(reach.root, storybook.dir, file)
-
-      return matchers.some((matcher) => matcher.test(importPath))
-    }
+    const isStoriesFile = storiesFileTestOf(reach.root, storybook.dir, matchers)
 
     return isWhollyAffected(storybook, isStoriesFile) || files.some(isStoriesFile)
   }

@@ -1,7 +1,16 @@
+import { symlinkSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { ReadStoriesMatchers } from './affected-stories.js'
+import { keepFallowOffSystemCertificates } from './fallow-project.fixture.js'
+import { makeFolder, removeRepos, writeFiles } from './git-repo.fixture.js'
 import type { ImportGraph } from './import-graph.js'
-import { filesImportedFrom, type StorybookSeedInput, storybookFilesOf } from './storybook-files.js'
+import {
+  filesImportedFrom,
+  findStorybookFilesWithFallow,
+  type StorybookSeedInput,
+  storybookFilesOf,
+} from './storybook-files.js'
 
 /**
  * The project root the tests use. Never read from disk.
@@ -145,5 +154,73 @@ describe('storybookFilesOf', () => {
     const graph = graphOf([['src/button.stories.tsx', 'src/button.tsx']])
 
     expect(storybookFilesOf(graph, root, [])).toEqual(new Set())
+  })
+})
+
+describe('findStorybookFilesWithFallow', () => {
+  /**
+   * The project's real folder.
+   */
+  let project: string
+  /**
+   * A symlink to the project, which the tests reach it through.
+   */
+  let linked: string
+
+  beforeAll(() => {
+    keepFallowOffSystemCertificates()
+    project = makeFolder()
+    writeFiles(project, {
+      'package.json': '{ "name": "storybook-files", "private": true, "type": "module" }\n',
+      '.storybook/main.ts': "export default { stories: ['../src/**/*.stories.ts'] }\n",
+      '.storybook/preview.ts': "import { theme } from '../src/theme.js'\n\nexport default { theme }\n",
+      'src/theme.ts': 'export const theme = 1\n',
+      'src/button.stories.ts': "import { Button } from './button.js'\n\nexport default { component: Button }\n",
+      'src/button.ts': 'export const Button = 2\n',
+      'electron/main.ts': "import { ipc } from './ipc.js'\n\nexport const app = ipc\n",
+      'electron/ipc.ts': 'export const ipc = 3\n',
+    })
+    linked = join(makeFolder(), 'link')
+    symlinkSync(project, linked)
+  })
+
+  afterAll(() => {
+    vi.unstubAllEnvs()
+    removeRepos()
+  })
+
+  /**
+   * The Storybook of the project, reached through the symlink.
+   */
+  const storybooks = () => [{ dir: linked, configDir: join(linked, '.storybook') }]
+
+  it('gives the files the stories files and preview reach, reading the globs from the real folders', async () => {
+    const reads: string[] = []
+    const readMatchers: ReadStoriesMatchers = async (storybook) => {
+      reads.push(storybook.dir, storybook.configDir)
+
+      return [/^\.\/src\/.*\.stories\.ts$/]
+    }
+
+    expect(await findStorybookFilesWithFallow(linked, storybooks(), readMatchers)).toEqual(
+      new Set([
+        '.storybook/main.ts',
+        '.storybook/preview.ts',
+        'src/theme.ts',
+        'src/button.stories.ts',
+        'src/button.ts',
+      ]),
+    )
+    expect(reads).toEqual([project, join(project, '.storybook')])
+  })
+
+  it("can't tell when a Storybook's globs can't be read", async () => {
+    expect(await findStorybookFilesWithFallow(linked, storybooks(), async () => undefined)).toBeUndefined()
+  })
+
+  it("can't tell when reading a Storybook's globs rejects", async () => {
+    const readMatchers: ReadStoriesMatchers = () => Promise.reject(new Error('The reader failed.'))
+
+    expect(await findStorybookFilesWithFallow(linked, storybooks(), readMatchers)).toBeUndefined()
   })
 })

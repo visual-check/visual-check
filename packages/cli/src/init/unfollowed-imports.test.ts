@@ -92,6 +92,18 @@ describe('unfollowedImportsOf', () => {
     expect(unfollowedImportsOf(document, isInstalled)).toEqual([{ specifier: 'a', paths: ['y.js'] }])
   })
 
+  it('gives the files `/`-separated when Fallow writes them with backslashes', () => {
+    const document = documentOf(
+      [{ path: 'src\\alias\\a.ts', specifier: '@/x' }],
+      [{ package_name: 'b', imported_from: [{ path: 'apps\\web\\b.ts' }] }],
+    )
+
+    expect(unfollowedImportsOf(document, installedNowhere)).toEqual([
+      { specifier: '@/x', paths: ['src/alias/a.ts'] },
+      { specifier: 'b', paths: ['apps/web/b.ts'] },
+    ])
+  })
+
   it('reads the unresolved imports that are not paths, joining the files of one specifier', () => {
     const document = documentOf(
       [
