@@ -1,0 +1,149 @@
+---
+title: Coming from Chromatic
+description: Carry the decisions in your stories' Chromatic parameters over to visual-check's options, from disabled stories and delays to modes and tolerance.
+---
+
+If your stories already set `parameters.chromatic`, they hold decisions that visual-check needs too: which stories to leave out, which ones need time before the capture, and which themes and screen sizes to capture. visual-check doesn't read `parameters.chromatic`, so without them you would find each case again when a run fails on it. This page shows the visual-check option for each Chromatic parameter, so you can carry the decisions over before your first run.
+
+Both tools can read the same stories while you move. visual-check's options go in `parameters` beside `chromatic`, through the `visualCheck(...)` helper, and neither tool reads the other's key. [Story options](/docs/story-options#where-to-set-them) explains where the helper's options go.
+
+## Each parameter and its option
+
+| Chromatic parameter | visual-check option |
+|---|---|
+| `disableSnapshot: true` | [`disable: true`](#leave-a-story-out) |
+| `delay` | A [`wait` hook](#replace-a-delay) that waits for what the delay waited for |
+| `modes` | [Modes](#modes) declared in `visual-check.ts`, then listed with `modes` |
+| `viewports` | One [mode per width](/docs/modes#moving-from-a-list-of-breakpoint-widths) |
+| `diffThreshold` | [`tolerance`](#tolerance), on its own scale |
+| `pauseAnimationAtEnd` | Nothing to set, as [Animations](#animations) explains |
+| `ignoreSelectors`, the `chromatic-ignore` class and `data-chromatic="ignore"` | [Masks](#ignored-elements) |
+
+## Leave a story out
+
+`chromatic: { disableSnapshot: true }` becomes `disable: true`, at the same level. In a stories file's default export it leaves out every story in the file, and `disable: false` on one story brings that story back:
+
+```ts title="src/live-feed.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Widgets/LiveFeed',
+  parameters: {
+    chromatic: { disableSnapshot: true },
+    ...visualCheck({ disable: true }),
+  },
+}
+
+export const Streaming = {}
+```
+
+A story that Chromatic skipped because it was flaky may not need to be left out. Try the fixes in [Flaky snapshots](/docs/flaky-snapshots#fix-a-flaky-snapshot) before you disable it, because visual-check doesn't check a disabled story at all.
+
+## Replace a delay
+
+`chromatic: { delay: 300 }` waits 300 milliseconds before the capture. visual-check has no fixed delay. A [`wait` hook](/docs/wait-hook) waits for the thing the delay was there for, such as a tooltip that opens after its enter delay, and the capture follows as soon as it appears. On a slow CI runner a fixed delay can end too early, and the hook still waits long enough.
+
+This story's `play` function hovers a button, and its tooltip opens after a delay. Chromatic waited 100 milliseconds for it. The hook waits until the tooltip is shown. It searches the whole document with `screen`, because a tooltip is often put outside the story's element:
+
+```ts title="src/pagination.stories.ts"
+import { screen } from 'storybook/test'
+import { visualCheck } from '../.storybook/visual-check'
+
+export default { title: 'Components/Pagination' }
+
+export const TooltipHover = {
+  parameters: {
+    chromatic: { delay: 100 },
+    ...visualCheck({
+      wait: async () => {
+        await screen.findByRole('tooltip', undefined, { timeout: 5000 })
+      },
+    }),
+  },
+}
+```
+
+[Focus and tooltips that arrive on a timer](/docs/wait-hook#focus-and-tooltips-that-arrive-on-a-timer) has hooks for focus that moves on a timer and for a tooltip that a web component draws in its shadow root. {/* taste-skill-ignore: shadow roots of the DOM, not a box shadow */}
+
+## Modes
+
+A Chromatic mode is a set of Storybook globals and a viewport, and so is a visual-check mode. You declare visual-check's modes once per Storybook in `visual-check.ts`, then list the ones each story is captured in. Take these Chromatic modes, which `preview` applies to every story:
+
+```ts title=".storybook/modes.ts"
+export const allModes = {
+  dark: { theme: 'dark' },
+  small: { viewport: 'small' },
+}
+```
+
+```ts title=".storybook/preview.ts"
+import { allModes } from './modes'
+
+export default {
+  parameters: {
+    chromatic: { modes: { dark: allModes.dark, small: allModes.small } },
+  },
+}
+```
+
+The same modes in visual-check put the globals under `globals` and give the viewport its size:
+
+```ts title=".storybook/visual-check.ts"
+import { defineVisualCheck } from '@visual-check/storybook'
+
+export const visualCheck = defineVisualCheck({
+  modes: {
+    dark: { globals: { theme: 'dark' } },
+    small: { viewport: { width: 320, height: 568, deviceScaleFactor: 2, touch: true } },
+  },
+})
+```
+
+```ts title=".storybook/preview.ts"
+import { visualCheck } from './visual-check'
+
+export default {
+  parameters: { ...visualCheck({ modes: ['dark', 'small'] }) },
+}
+```
+
+Four things work differently from Chromatic:
+
+- **Named viewports.** Chromatic resizes the capture to a viewport that a mode names, such as `'small'` from your Storybook's viewport options. visual-check doesn't read Storybook's viewport global, so give the mode the width and height of that viewport. A phone's viewport also takes `deviceScaleFactor: 2` and `touch: true`, as [Phone modes at scale 2](/docs/modes#phone-modes-at-scale-2) explains.
+- **Globals that hold an object.** A visual-check mode sets globals whose values are a string, a number or `true` or `false`. A Chromatic mode that sets Storybook's `backgrounds` global, as in `backgrounds: { value: '#161616' }`, holds an object, so it has no direct match. Declare a global of your own, such as `theme`, in `initialGlobals` in `preview`, make the decorator that reads `backgrounds` read it as well, and set that global in the mode. [Rules for a mode's globals](/docs/modes#rules-for-a-modes-globals) lists what a global may hold.
+- **The default capture.** When a story has Chromatic modes, Chromatic takes one snapshot per mode and none without one. visual-check also keeps the story's default capture, at the config's viewport. To capture only the modes, as before, add `defaultCapture: false` beside `modes`, as [The default capture](/docs/modes#the-default-capture) explains.
+- **Lists replace.** Chromatic adds a story's modes to the ones `preview` and its stories file apply, and `disable: true` on a mode removes it. In visual-check the most specific `modes` list wins and replaces the others, so a story that adds a mode lists the inherited ones as well, and a story that drops one lists the rest.
+
+## Tolerance
+
+`diffThreshold` sets how far a pixel's colour may move before Chromatic counts it as changed. visual-check's [`tolerance`](/docs/tolerance) has two parts. `color` decides whether a pixel changed, and `pixels` sets how many changed pixels a snapshot may have and still pass. The two tools measure on different scales, and Chromatic also leaves anti-aliased pixels out, which visual-check [counts](/docs/tolerance#why-anti-aliased-pixels-count). Don't copy the number into `color`.
+
+Start with the default, `{ color: 0.01, pixels: 20 }`. A story that needed a higher `diffThreshold` usually needs a higher `pixels` in visual-check, as in `tolerance: { pixels: '0.1%' }`. [Why a lower `color` isn't stricter](/docs/tolerance#why-a-lower-color-isnt-stricter) explains why `pixels` is the part to raise.
+
+## Animations
+
+Chromatic pauses CSS animations at their end unless `pauseAnimationAtEnd` is `false`. visual-check always shows every animation and transition that has an end as if it had finished, and puts looping animations and videos on their first frame, so `pauseAnimationAtEnd` has nothing to carry over. A story that set it to `false` to show the first frame is captured at the end. [Animations](/docs/animations#what-happens-at-capture) describes what visual-check does at capture.
+
+## Ignored elements
+
+Chromatic leaves the box of each element that has the `chromatic-ignore` class, the `data-chromatic="ignore"` attribute or a selector in `ignoreSelectors` out of the comparison. A visual-check mask paints a solid box over the elements its selector matches, in the baseline and in the snapshot, so their content doesn't count. In both tools, a change to the element's size or position still shows.
+
+Give each mask a name and the selector you ignored in Chromatic. This `preview` masks every element with the class or the attribute, in every story:
+
+```ts title=".storybook/preview.ts"
+import { visualCheck } from './visual-check'
+
+export default {
+  parameters: {
+    ...visualCheck({
+      masks: { ignored: { selector: '.chromatic-ignore, [data-chromatic="ignore"]' } },
+    }),
+  },
+}
+```
+
+A story with `ignoreSelectors: ['.timestamp']` gets a mask of its own, such as `masks: { timestamp: { selector: '.timestamp' } }`, which adds to the masks it inherits. Story options explains [how masks merge](/docs/story-options#how-levels-merge).
+
+## Baselines
+
+visual-check keeps its baselines as PNG files in your repository, so the baselines Chromatic holds don't come across. Once the options are in place, `npm run visual:update` captures every story and writes its baselines. [Baselines](/docs/baselines) explains how to review and commit them.

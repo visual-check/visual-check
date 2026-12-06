@@ -16,6 +16,7 @@
     "grid-stories",
     "animations",
     "wait-hook",
+    "chromatic",
     "---Keep snapshots stable---",
     "remote-content",
     "flaky-snapshots",
