@@ -1,0 +1,123 @@
+---
+title: Coming from addon-vitest
+description: Run your Vitest setup file's test-only setup in preview for visual-check, give queries more time, and leave out plays that only Vitest can run.
+---
+
+If your Storybook runs its stories as tests through `@storybook/addon-vitest`, its `.storybook/vitest.setup.ts` may do more than call `setProjectAnnotations`. Projects use it to turn off animation libraries such as framer-motion and react-spring, to set CSS transitions to zero, to wait until MSW's service worker controls the page, or to import lazy modules ahead of time. Vitest runs that file before your stories, and visual-check never runs it, because visual-check loads each story in Storybook's own preview, which reads only `.storybook/preview`.
+
+Without that setup, a `play` function that relies on it fails, and the story is broken with the reason `play-threw`. A story that keeps moving can also be broken with the reason `changed-after-capture` in `update`. This page shows how to run the same setup in `preview` when visual-check loads the story, how to give queries in `play` more time while visual-check captures many stories at once, and which plays only Vitest can run.
+
+## Run the setup in preview
+
+Move the test-only setup out of `vitest.setup.ts` into a function of its own, in a file beside it. Bring all of it, because your `play` functions were written against what it does:
+
+```ts title=".storybook/test-setup.ts"
+import { Globals } from '@react-spring/web'
+import { MotionGlobalConfig } from 'framer-motion'
+
+export async function setUpForTests() {
+  MotionGlobalConfig.skipAnimations = true
+  Globals.assign({ skipAnimation: true })
+  await import('../src/pages/settings-page')
+}
+```
+
+The Vitest setup file calls it before every test file, as it ran the setup before:
+
+```ts title=".storybook/vitest.setup.ts"
+import { setProjectAnnotations } from '@storybook/react-vite'
+import { beforeAll } from 'vitest'
+import * as preview from './preview'
+import { setUpForTests } from './test-setup'
+
+beforeAll(setUpForTests)
+setProjectAnnotations([preview])
+```
+
+`preview` calls it from `beforeAll`, which Storybook runs and waits for before it renders the first story. It calls it only when the page's user agent contains `StorybookTestRunner`, which visual-check adds to every page's user agent. The setup then runs when visual-check loads your stories, and stays out of Storybook when you browse them. Under Vitest the user agent doesn't contain it, so the setup still runs once there, from the setup file:
+
+```ts title=".storybook/preview.ts"
+import type { Preview } from '@storybook/react-vite'
+import { setUpForTests } from './test-setup'
+
+const isVisualCheck = navigator.userAgent.includes('StorybookTestRunner')
+
+const preview: Preview = {
+  async beforeAll() {
+    if (isVisualCheck) {
+      await setUpForTests()
+    }
+  },
+}
+
+export default preview
+```
+
+Storybook's older test runner, `@storybook/test-runner`, adds `StorybookTestRunner` to the user agent too, so the setup runs there as well. The `__vitest_browser__` global can't tell Vitest and visual-check apart, because visual-check sets it in every page.
+
+visual-check already brings CSS animations and transitions to their end before it captures, as [Animations](/docs/animations) explains. It can't end motion that a script drives, such as framer-motion's and react-spring's, which is why turning those libraries off matters most.
+
+## Give queries more time
+
+visual-check captures several stories at once, one in each [worker](/docs/config#speed), so a story can render more slowly than it does under Vitest. A `findBy…` query or `waitFor` in `play` gives up after one second by default, so a play that passes under Vitest can fail at random with `play-threw`. Give them more time with `configure` from `storybook/test`, in the same `beforeAll`:
+
+```ts title=".storybook/preview.ts"
+import type { Preview } from '@storybook/react-vite'
+import { configure } from 'storybook/test' // [!code ++]
+import { setUpForTests } from './test-setup'
+
+const isVisualCheck = navigator.userAgent.includes('StorybookTestRunner')
+
+const preview: Preview = {
+  async beforeAll() {
+    if (isVisualCheck) {
+      configure({ asyncUtilTimeout: 5000 }) // [!code ++]
+      await setUpForTests()
+    }
+  },
+}
+
+export default preview
+```
+
+The limit applies to every query in every `play` function that visual-check runs, and Vitest keeps its own. The time `play` takes counts toward the story's `readyTimeout`, 10 seconds by default, so keep the limit below it. A query that never finds its element then fails with its own message instead of running the story out of time.
+
+## Plays that only Vitest can run
+
+Some `play` functions rely on what only Vitest's browser mode gives them. They fail with `play-threw` under visual-check, and in any browser that loads your static build:
+
+- a play that imports from `vitest/browser`, such as `page` or its `userEvent`;
+- a play that calls React's `act`;
+- a story that measures rendering with React's `Profiler`;
+- an assertion on a `:hover` style. Vitest's `userEvent` moves the browser's own pointer, so CSS sees the hover, while `userEvent.hover` from `storybook/test` only sends the events and `:hover` rules never apply.
+
+Leave such a story out of visual-check with `disable: true`, as [Leave a story out](/docs/story-options#leave-a-story-out) explains. Vitest still runs it:
+
+```ts title="src/chart.stories.tsx"
+import { visualCheck } from '../.storybook/visual-check'
+
+export const RenderCount = {
+  parameters: {
+    ...visualCheck({ disable: true }),
+  },
+}
+```
+
+When only one assertion needs Vitest, such as a check on a `:hover` style, you can keep the story's snapshot and skip that assertion when visual-check runs the play:
+
+```ts title="src/save-button.stories.tsx"
+import { expect } from 'storybook/test'
+
+export const Hovered = {
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Save' })
+    await userEvent.hover(button)
+
+    if (!navigator.userAgent.includes('StorybookTestRunner')) {
+      await expect(button).toHaveStyle({ backgroundColor: 'rgb(0, 80, 200)' })
+    }
+  },
+}
+```
+
+To check how the hovered button looks, a [grid story](/docs/grid-stories#forced-states) can force `:hover` and show it beside the button's other states.
