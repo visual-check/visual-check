@@ -97,7 +97,7 @@ Content a story's page shows, or lets you scroll to, that its capture would cut:
 _Avoid_: Clipping, cut-off, bleed, spill
 
 **Flaky snapshot**:
-A snapshot whose captures didn't agree within one run but settled on another try, so it still passed, was kept or was written.
+A snapshot whose captures didn't agree within one run, or whose story's `play` threw on a `test` capture, but settled on another try, so it still passed, was kept or was written.
 _Avoid_: Unstable snapshot, intermittent, passed on recapture
 
 **Console message**:
