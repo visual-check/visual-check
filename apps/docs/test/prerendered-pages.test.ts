@@ -135,7 +135,7 @@ const pages: PageExpectation[] = [
     file: 'docs/affected-stories.html',
     title: `Affected stories · ${siteName}`,
     description:
-      "How a run picks the stories your changes can affect, why a preview that imports a library's barrel selects every story, and how to narrow it.",
+      "How a run picks the stories your changes can affect, why a preview that imports a library's barrel selects every story, and how to narrow or widen it.",
     canonical: `${siteUrl}/docs/affected-stories`,
     indexed: true,
     jsonLdTypes: [],
