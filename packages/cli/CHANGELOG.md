@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.2.5](https://github.com/visual-check/visual-check/compare/cli-v0.2.4...cli-v0.2.5) (2026-12-06)
+
+
+### Features
+
+* **cli:** init starts a Storybook through an Nx run-commands target that runs storybook dev ([#310](https://github.com/visual-check/visual-check/issues/310)) ([7e7acdd](https://github.com/visual-check/visual-check/commit/7e7acdd6ff2491792008cb72517bab8ef39cb75f)), closes [#297](https://github.com/visual-check/visual-check/issues/297)
+
+
+### Bug Fixes
+
+* **cli:** count only imports the chosen storybooks reach in init's can't-follow-imports warning ([#309](https://github.com/visual-check/visual-check/issues/309)) ([ee08e95](https://github.com/visual-check/visual-check/commit/ee08e9521b1b0fc3d1b439a7dbb266096b6f66af)), closes [#283](https://github.com/visual-check/visual-check/issues/283) [#287](https://github.com/visual-check/visual-check/issues/287)
+* **cli:** give each stories file its own readyTimeout when reading options ([#308](https://github.com/visual-check/visual-check/issues/308)) ([e4a64c0](https://github.com/visual-check/visual-check/commit/e4a64c0e6a4b2f01f23f7bc3d2da84bcce6692ee))
+* **cli:** install on yarn 4 before 4.17.1 ([#299](https://github.com/visual-check/visual-check/issues/299)) ([587bef6](https://github.com/visual-check/visual-check/commit/587bef6ad1db21be90a247f1bff06ea7bfe655df))
+* **cli:** keep remote content hosts on a story update breaks ([#301](https://github.com/visual-check/visual-check/issues/301)) ([ef4592f](https://github.com/visual-check/visual-check/commit/ef4592f22206774966425dc3f14e4b88f8b1762b))
+* **cli:** keep the agent skill when .claude/skills links to .agents/skills ([#303](https://github.com/visual-check/visual-check/issues/303)) ([f3a58cf](https://github.com/visual-check/visual-check/commit/f3a58cf9b799bbbc5abe6e3c1b256e806546974c))
+* **cli:** match expected page errors against the printed line as well as the text ([#305](https://github.com/visual-check/visual-check/issues/305)) ([68483dd](https://github.com/visual-check/visual-check/commit/68483dd09c6be24421a35b7abd0cb0e9bb444adb))
+* **cli:** run a storybook binary the package gets only through another dependency by its path under Yarn 2+ ([#307](https://github.com/visual-check/visual-check/issues/307)) ([bfd9522](https://github.com/visual-check/visual-check/commit/bfd95225e398496df7e30ec36659364d55d518cc))
+* **cli:** start a Storybook with no start script in its package's folder ([#304](https://github.com/visual-check/visual-check/issues/304)) ([5a10b0a](https://github.com/visual-check/visual-check/commit/5a10b0a3e856d9b4273bf943f29eca6ae9fc9403)), closes [#279](https://github.com/visual-check/visual-check/issues/279)
+* **cli:** take a remote frame still showing its initial about:blank as remote content ([#302](https://github.com/visual-check/visual-check/issues/302)) ([ce531c4](https://github.com/visual-check/visual-check/commit/ce531c46e25bc72b5e3e6c36644b850a822fe8a2))
+
 ## [0.2.4](https://github.com/visual-check/visual-check/compare/cli-v0.2.3...cli-v0.2.4) (2026-12-05)
 
 
