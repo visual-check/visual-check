@@ -55,10 +55,10 @@ export type StorybookStart =
        */
       port: number | undefined
       /**
-       * Whether `@nx/storybook/plugin` infers the target, which runs `storybook dev` in the project folder. A target in
-       * `project.json` runs its executor in the workspace root.
+       * The folder the target runs Storybook in, relative to the workspace root: the project folder for the target
+       * `@nx/storybook/plugin` infers, the workspace root for an executor target in `project.json`.
        */
-      inferred: boolean
+      dir: string
     }
 
 /**
@@ -158,20 +158,20 @@ export function nxStartOf(input: NxStartInput): StorybookStart | undefined {
     const served = typeof options.configDir === 'string' ? tidyFolder(options.configDir) : ownConfigDir
 
     if (served === configDir) {
-      return { kind: 'nx', project, target: 'storybook', port: portOf(options.port), inferred: false }
+      return { kind: 'nx', project, target: 'storybook', port: portOf(options.port), dir: '.' }
     }
   }
 
   const isProject = isJsonObject(projectJson) || hasManifest
 
   return inferredTarget !== undefined && isProject && configDir === ownConfigDir
-    ? { kind: 'nx', project, target: inferredTarget, port: undefined, inferred: true }
+    ? { kind: 'nx', project, target: inferredTarget, port: undefined, dir: packageDir }
     : undefined
 }
 
 /**
- * Returns the absolute folder a Storybook runs in, which `index.json`'s `importPath`s are relative to: the workspace
- * root for a `project.json` target, whose executor runs Storybook there, else its package folder.
+ * Returns the absolute folder a Storybook runs in, which `index.json`'s `importPath`s are relative to: the folder its
+ * Nx target runs Storybook in, else its package folder.
  */
 export function runDirOf(
   storybook: {
@@ -186,7 +186,7 @@ export function runDirOf(
   },
   root: string,
 ): string {
-  return storybook.start?.kind === 'nx' && !storybook.start.inferred ? root : storybook.packageDir
+  return storybook.start?.kind === 'nx' ? join(root, storybook.start.dir) : storybook.packageDir
 }
 
 /**

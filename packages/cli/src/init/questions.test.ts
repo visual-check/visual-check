@@ -242,7 +242,7 @@ describe('askQuestions', () => {
   })
 
   it('hints at an Nx target that sets no port, and suggests the default port', async () => {
-    const start = { kind: 'nx' as const, project: 'ui', target: 'sb', port: undefined, inferred: true }
+    const start = { kind: 'nx' as const, project: 'ui', target: 'sb', port: undefined, dir: 'libs/ui' }
     const { answers, records } = await ask(['', '', '', '', '', false], {
       project: { storybooks: [storybookOf({ start })] },
     })
@@ -518,9 +518,7 @@ describe('askQuestions', () => {
   it("starts a Storybook with Nx's target, and suggests the URL on its port", async () => {
     const { answers } = await askQuestions({
       project: projectOf({
-        storybooks: [
-          storybookOf({ start: { kind: 'nx', project: 'ui', target: 'storybook', port: 4400, inferred: false } }),
-        ],
+        storybooks: [storybookOf({ start: { kind: 'nx', project: 'ui', target: 'storybook', port: 4400, dir: '.' } })],
       }),
       prompter: defaultsPrompter(),
     })

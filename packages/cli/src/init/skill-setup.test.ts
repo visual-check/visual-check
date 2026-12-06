@@ -60,7 +60,7 @@ describe('skillSetupOf', () => {
   })
 
   it('runs an Nx target from the root', () => {
-    const start = { kind: 'nx', project: 'web', target: 'storybook', port: 4400, inferred: false } as const
+    const start = { kind: 'nx', project: 'web', target: 'storybook', port: 4400, dir: '.' } as const
     const project = projectOf({ storybooks: [storybookOf({ configDir: 'apps/web/.storybook', start })] })
     const setup = skillSetupOf({ project, packageManager: 'pnpm', storybooks: [webOf()] })
 

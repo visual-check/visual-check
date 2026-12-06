@@ -194,7 +194,7 @@ describe('existingStorybooksOf with an Nx start', () => {
       storybooks: [
         storybookOf({
           configDir: 'libs/ui/.storybook',
-          start: { kind: 'nx', project: 'ui', target: 'storybook', port: 4400, inferred: false },
+          start: { kind: 'nx', project: 'ui', target: 'storybook', port: 4400, dir: '.' },
         }),
       ],
     })
