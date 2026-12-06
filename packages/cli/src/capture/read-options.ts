@@ -1,6 +1,7 @@
 import {
   type FileOptions,
   type OptionsRead,
+  optionsReadDurationMs,
   optionsReadExpression,
   readOptionsAnswer,
   type StoriesFile,
@@ -257,9 +258,9 @@ function evaluationProblem(error: unknown, request: OptionsRequest, readyTimeout
 
 /**
  * Loads the preview on an open page and reads the options in it. The preview gets the whole readyTimeout to become
- * ready and the files get the whole of it to load, and the driver allows the margin more for the page's answer. When
- * `mayReload` and the preview reloads itself before it loads, it gives `'reloaded'`, so the caller loads it again on a
- * fresh page. Rejects only with a `BrowserExitedError`.
+ * ready and each file gets the whole of it to load, counted from when its load starts, and the driver waits as long as
+ * that can take, plus the margin, for the page's answer. When `mayReload` and the preview reloads itself before it
+ * loads, it gives `'reloaded'`, so the caller loads it again on a fresh page. Rejects only with a `BrowserExitedError`.
  */
 async function readOnPage(
   page: Page,
@@ -286,7 +287,10 @@ async function readOnPage(
   }
 
   try {
-    const answer = await page.evaluate(optionsReadExpression(files, readyTimeoutMs), 2 * readyTimeoutMs + waitMarginMs)
+    const answer = await page.evaluate(
+      optionsReadExpression(files, readyTimeoutMs),
+      optionsReadDurationMs(files.length, readyTimeoutMs) + waitMarginMs,
+    )
 
     return describeRead(readOptionsAnswer(answer), request, readyTimeoutMs)
   } catch (error) {

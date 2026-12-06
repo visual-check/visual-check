@@ -22,6 +22,15 @@ const previewGlobal = '__STORYBOOK_PREVIEW__'
 const testModuleGlobal = '__STORYBOOK_MODULE_TEST__'
 
 /**
+ * How many stories files the options read loads at once. Each file's time limit starts when its load starts, so a
+ * Storybook with many files never shares one time limit across all of them, and a file that hangs holds up only its
+ * own place.
+ *
+ * @public
+ */
+export const concurrentFileLoads = 16
+
+/**
  * A function the adapter's script keeps in the page, for an expression to call.
  */
 type StateFunction = 'waitForStory' | 'readOptions' | 'runWait'
@@ -171,9 +180,9 @@ const pauseSheetPattern = new RegExp(
  *   through. Where the page has no `Node` or `HTMLStyleElement` it does nothing;
  * - gives `waitForStory`, which the story wait expression calls;
  * - gives `readOptions`, which the options read expression calls with stories files and a time limit. It waits for
- *   the latest preview to become ready or fail, then calls its `loadStory` for every story of every file: all files at
- *   once, each within its own time limit, counted from then. A file that fails or runs out of time never stops
- *   another. It answers with each story's `parameters.visualCheck`, encoded by `optionsEncoderSource` so it crosses
+ *   the latest preview to become ready or fail, then calls its `loadStory` for every story of every file: up to
+ *   `concurrentFileLoads` files at once, each within its own time limit, counted from when its stories start loading.
+ *   A file that fails or runs out of time never stops another. It answers with each story's `parameters.visualCheck`, encoded by `optionsEncoderSource` so it crosses
  *   as JSON, and the own enumerable string keys of its `storyGlobals`, the globals it or its meta pins, none when they
  *   can't be read; or with why each other file didn't load, on one line. It answers too with the globals the
  *   Storybook declares: the string names its story store's `userGlobals.allowedGlobalNames` holds, or `null` when
@@ -604,6 +613,21 @@ export const storybookPageScript = `(() => {
     )
   })
 
+  // Loads the files at most ${concurrentFileLoads} at a time, each within its own time limit, counted from when it starts.
+  const readFiles = async (preview, files, timeoutMs) => {
+    const answers = []
+    let next = 0
+    const readNext = async () => {
+      while (next < files.length) {
+        const index = next
+        next += 1
+        answers[index] = await readFile(preview, files[index], timeoutMs)
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(${concurrentFileLoads}, files.length) }, readNext))
+    return answers
+  }
+
   const readOptions = async (files, timeoutMs) => {
     const settled = await settledPreview(timeoutMs)
     if (settled.outcome !== 'ready') {
@@ -615,7 +639,7 @@ export const storybookPageScript = `(() => {
     return {
       outcome: 'read',
       declaredGlobals: declaredGlobalsOf(settled.preview),
-      files: await Promise.all(files.map((file) => readFile(settled.preview, file, timeoutMs))),
+      files: await readFiles(settled.preview, files, timeoutMs),
     }
   }
 

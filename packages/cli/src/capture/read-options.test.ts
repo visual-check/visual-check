@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { optionsReadAnswer } from '../storybook/options-read.fixture.js'
 import { optionsReadExpression, type StoriesFile } from '../storybook/options-read.js'
+import { concurrentFileLoads } from '../storybook/preview-script.js'
 import { minimumText, newestSupportedMajor } from '../storybook/storybook-version.js'
 import { type CaptureSettings, pageSetupOf } from './capture-session.js'
 import { BrowserExitedError, PageNavigatedAwayError, PageTimeoutError } from './driver/driver.js'
@@ -76,6 +77,16 @@ describe('readStoryOptions', () => {
     expect(driver.calls.map(({ method }) => method)).toEqual(['goto', 'evaluate', 'close'])
     expect(driver.calls[0]?.args).toEqual([request.previewUrl, 15_000])
     expect(driver.calls[1]?.args).toEqual([optionsReadExpression(files, 15_000), 31_000])
+  })
+
+  it("gives the read of many files readyTimeout for the preview and again for each round of files, and the page's margin", async () => {
+    const many = Array.from({ length: concurrentFileLoads + 1 }, (_, index) => ({
+      importPath: `./src/file-${index}.stories.ts`,
+      storyIds: [],
+    }))
+    const { driver } = await readWith({}, { ...request, files: many })
+
+    expect(driver.calls[1]?.args).toEqual([optionsReadExpression(many, 15_000), 46_000])
   })
 
   it('gives every file loaded, and nothing else read, by default', async () => {

@@ -12,7 +12,13 @@ import {
   finishedAnswer,
   timedOutAnswer,
 } from './preview-script.fixture.js'
-import { parkedByStorybookSource, readStoryWait, storybookPageScript, storyWaitExpression } from './preview-script.js'
+import {
+  concurrentFileLoads,
+  parkedByStorybookSource,
+  readStoryWait,
+  storybookPageScript,
+  storyWaitExpression,
+} from './preview-script.js'
 import { waitHookExpression } from './wait-hook.js'
 
 /**
@@ -916,6 +922,23 @@ function never(): Promise<never> {
   return new Promise(() => undefined)
 }
 
+/**
+ * `count` stories files of one story each.
+ */
+function manyFiles(count: number): StoriesFile[] {
+  return Array.from({ length: count }, (_, index) => ({
+    importPath: `./file-${index}.stories.tsx`,
+    storyIds: [`file-${index}--default`],
+  }))
+}
+
+/**
+ * The one story of a file `manyFiles` made.
+ */
+function storyOf(file: StoriesFile | undefined): string {
+  return file?.storyIds[0] ?? ''
+}
+
 describe('the options read', () => {
   it('reads the options of every story of each stories file, in the order given', async () => {
     const page = openPage()
@@ -1122,7 +1145,7 @@ describe('the options read', () => {
     expect(await readOptions(page, [buttonFile])).toEqual({ outcome: 'unsupported' })
   })
 
-  it('loads every stories file at once, so a slow file delays no other', async () => {
+  it('loads files side by side, so a slow file delays no other', async () => {
     const page = openPage()
     const preview = new FakePreview({
       'card--default': () => later(500, { parameters: { visualCheck: 'card--default' } }),
@@ -1136,6 +1159,79 @@ describe('the options read', () => {
     expect(preview.requested).toEqual(['card--default', 'card--wide', 'button--primary'])
     await vi.advanceTimersByTimeAsync(500)
     expect(await read).toEqual(loadedAnswer(cardFile, buttonFile))
+  })
+
+  it(`loads at most ${concurrentFileLoads} files at once, and starts the next file as soon as one settles`, async () => {
+    const page = openPage()
+    const files = manyFiles(concurrentFileLoads + 2)
+    const msOf = (index: number): number => [300, 500][index] ?? 800
+    const preview = new FakePreview(
+      Object.fromEntries(
+        files.map((file, index) => [
+          storyOf(file),
+          () => later(msOf(index), { parameters: { visualCheck: storyOf(file) } }),
+        ]),
+      ),
+    )
+
+    page.setGlobal('__STORYBOOK_PREVIEW__', preview)
+
+    const read = readOptions(page, files)
+
+    await vi.advanceTimersByTimeAsync(0)
+    expect(preview.requested).toEqual(files.slice(0, concurrentFileLoads).map(storyOf))
+    await vi.advanceTimersByTimeAsync(300)
+    expect(preview.requested).toEqual(files.slice(0, concurrentFileLoads + 1).map(storyOf))
+    await vi.advanceTimersByTimeAsync(200)
+    expect(preview.requested).toEqual(files.map(storyOf))
+    await vi.advanceTimersByTimeAsync(800)
+    expect(await read).toEqual(loadedAnswer(...files))
+  })
+
+  it("starts a file's time limit when its load starts, so files that share one main thread don't run out of time together", async () => {
+    const page = openPage()
+    const files = manyFiles(3 * concurrentFileLoads)
+    let busyUntil = performance.now()
+    const preview = new FakePreview(
+      Object.fromEntries(
+        files.map((file) => [
+          storyOf(file),
+          () => {
+            busyUntil = Math.max(performance.now(), busyUntil) + 50
+
+            return later(busyUntil - performance.now(), { parameters: { visualCheck: storyOf(file) } })
+          },
+        ]),
+      ),
+    )
+
+    page.setGlobal('__STORYBOOK_PREVIEW__', preview)
+
+    const read = readOptions(page, files)
+
+    await vi.advanceTimersByTimeAsync(50 * files.length)
+    expect(await read).toEqual(loadedAnswer(...files))
+  })
+
+  it('gives a file that waited behind files that never load its own whole time limit', async () => {
+    const page = openPage()
+    const files = manyFiles(concurrentFileLoads + 1)
+    const preview = new FakePreview(Object.fromEntries(files.map((file) => [storyOf(file), never])))
+
+    page.setGlobal('__STORYBOOK_PREVIEW__', preview)
+
+    const read = readOptions(page, files)
+
+    await vi.advanceTimersByTimeAsync(999)
+    expect(preview.requested).toEqual(files.slice(0, concurrentFileLoads).map(storyOf))
+    await vi.advanceTimersByTimeAsync(1)
+    expect(preview.requested).toEqual(files.map(storyOf))
+    await vi.advanceTimersByTimeAsync(999)
+    expect(await settledYet(read)).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await read).toEqual(
+      optionsReadAnswer(files.map(({ importPath }) => ({ importPath, outcome: 'timed-out' as const }))),
+    )
   })
 
   it('makes a file failed with its first rejection on one line, and leaves the other files loaded', async () => {
