@@ -81,7 +81,7 @@ export default {
 
 Some components move the focus, or open a tooltip or a popover, on a timer after they render. A coachmark may focus its close button 100 milliseconds after it opens, and a tooltip opens after its enter delay once a `play` function hovers its button. visual-check captures the story as soon as it's ready, which can be before or after the timer fires, so the focus ring or the tooltip is in the snapshot on one run and missing on the next. A hook that waits for the focus, or for the tooltip, makes the story the same on every run.
 
-If you're moving from Chromatic, this hook takes the place of a story's `chromatic: { delay }`. It waits for what the delay waited for, and no longer.
+If you're moving from Chromatic, this hook takes the place of a story's `chromatic: { delay }`, as [Coming from Chromatic](/docs/chromatic#replace-a-delay) shows for its other parameters too. It waits for what the delay waited for, and no longer.
 
 ### Wait for the focus
 

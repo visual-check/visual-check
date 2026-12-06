@@ -185,6 +185,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/chromatic',
+    file: 'docs/chromatic.html',
+    title: `Coming from Chromatic · ${siteName}`,
+    description:
+      "Carry the decisions in your stories' Chromatic parameters over to visual-check's options, from disabled stories and delays to modes and tolerance.",
+    canonical: `${siteUrl}/docs/chromatic`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/docs/remote-content',
     file: 'docs/remote-content.html',
     title: `Remote content · ${siteName}`,
@@ -385,6 +396,7 @@ const sidebar: SidebarTab[] = [
           '/docs/grid-stories',
           '/docs/animations',
           '/docs/wait-hook',
+          '/docs/chromatic',
         ],
       },
       {
