@@ -77,6 +77,87 @@ export default {
 
 `waitForRequests()` resolves once no request has been open for 500 milliseconds. A mock that never answers would keep it waiting, so it also resolves after 5 seconds at most, without an error. To change either time, pass it in milliseconds, as in `waitForRequests({ quietMs: 1000, maxMs: 8000 })`.
 
+## Focus and tooltips that arrive on a timer
+
+Some components move the focus, or open a tooltip or a popover, on a timer after they render. A coachmark may focus its close button 100 milliseconds after it opens, and a tooltip opens after its enter delay once a `play` function hovers its button. visual-check captures the story as soon as it's ready, which can be before or after the timer fires, so the focus ring or the tooltip is in the snapshot on one run and missing on the next. A hook that waits for the focus, or for the tooltip, makes the story the same on every run.
+
+If you're moving from Chromatic, this hook takes the place of a story's `chromatic: { delay }`. It waits for what the delay waited for, and no longer.
+
+### Wait for the focus
+
+This hook waits until the coachmark's close button has the focus. It checks every 20 milliseconds, and after 2 seconds it throws, so the story is broken with the reason [`wait-threw`](/docs/broken-stories) and a message that names the cause:
+
+```ts title="src/coachmark.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default { title: 'Coachmark' }
+
+export const Open = {
+  parameters: {
+    ...visualCheck({
+      wait: async () => {
+        for (let tries = 0; tries < 100; tries += 1) {
+          let focused = document.activeElement
+          while (focused?.shadowRoot?.activeElement) {
+            focused = focused.shadowRoot.activeElement
+          }
+          if (focused?.matches('button[aria-label="Close"]')) {
+            return
+          }
+          await new Promise((resolve) => setTimeout(resolve, 20))
+        }
+        throw new Error('The close button never took the focus')
+      },
+    }),
+  },
+}
+```
+
+The `while` loop matters for web components. When the focus is inside a shadow root, `document.activeElement` is the outermost shadow host, such as the coachmark itself, and each shadow root's own `activeElement` leads one level further in. The loop follows them down to the element that has the focus. In a component without shadow roots, it stops at once.
+
+### Wait for a tooltip
+
+This hook waits until a tooltip is shown. It uses `screen` from `storybook/test`, which searches the whole document. A tooltip is often portaled outside the story's element, where `canvas` doesn't look. `findByRole` skips hidden elements, so a tooltip that is in the page but not open yet doesn't count:
+
+```ts title="src/pagination.stories.ts"
+import { screen } from 'storybook/test'
+import { visualCheck } from '../.storybook/visual-check'
+
+export default { title: 'Pagination' }
+
+export const TooltipHover = {
+  // The play function hovers the next button, as before.
+  parameters: {
+    ...visualCheck({
+      wait: async () => {
+        await screen.findByRole('tooltip', undefined, { timeout: 5000 })
+      },
+    }),
+  },
+}
+```
+
+Testing Library's queries don't look inside shadow roots. For a tooltip that a web component draws in its shadow root, check for it in a loop, as the focus hook above does.
+
+### When two focus moves race
+
+Some components move the focus twice after they render, on two timers. A tearsheet may focus its first field while its header focuses the close button, and either one can come last. There is no settled state to wait for, so the hook waits until both timers have fired and then moves the focus itself:
+
+```ts
+export const Default = {
+  parameters: {
+    ...visualCheck({
+      wait: async ({ canvasElement }) => {
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        canvasElement.querySelector<HTMLElement>('#name')?.focus()
+      },
+    }),
+  },
+}
+```
+
+Wait longer than the component's slowest timer. The snapshot then always shows the first field focused, even though in Storybook either element can end up with the focus.
+
 ## How long it can take
 
 The time the hook takes counts toward the story's `readyTimeout`, which is 10 seconds by default and covers everything before the capture, as [Speed](/docs/config#speed) explains. A story whose hook waits on slow data can set its own limit, in milliseconds. It replaces the config's limit for that story only. Keep it above the hook's `maxMs`, or the story times out first. This story imports `waitForRequests` and `visualCheck` as the examples above do:
