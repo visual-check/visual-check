@@ -629,16 +629,41 @@ jobs:
       - run: node packages/repo-checks/src/check-lockstep.ts
 
   # The packages a project installs, packed from this commit, and the browser image built from it, which the test apps
-  # run on.
+  # run on. Only release-please's PR needs them.
   pack:
     name: Pack
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-please--')
     uses: ./.github/workflows/pack.yml
 
-  # The test apps (docs/prd/17-test-apps.md) on this commit's packed packages, through test-apps' reusable workflow. It
-  # runs test-apps' main, so a change there shows up here before release day.
+  # The test apps (docs/prd/17-test-apps.md › When they run) on this commit's packed packages, through test-apps'
+  # reusable workflow, on release-please's PR only: they gate the release, and the nightly workflow runs them on main
+  # between releases. It runs test-apps' main, so a change there shows up here before release day.
   test-apps:
     name: Test apps
     needs: pack
     uses: visual-check/test-apps/.github/workflows/test-apps.yml@main
     with:
       artifact: visual-check-packages
+
+  # The check main's branch rules require. A skipped reusable workflow leaves none of its own jobs' checks, so this job
+  # always runs: it passes on any other PR, where the test apps are skipped, and on release-please's PR only when every
+  # test-apps job passed.
+  test-apps-gate:
+    name: Test apps gate
+    needs: [pack, test-apps]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the test apps passed
+        env:
+          RELEASE_PR: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-please--') }}
+          PACK: ${{ needs.pack.result }}
+          TEST_APPS: ${{ needs.test-apps.result }}
+        run: |
+          if [[ $RELEASE_PR != true ]]; then
+            echo "::notice::Not release-please's PR, so the test apps don't run here. The nightly workflow runs them on main."
+          elif [[ $PACK != success || $TEST_APPS != success ]]; then
+            echo "::error::On release-please's PR the test apps must pass: Pack was $PACK, and Test apps $TEST_APPS."
+            exit 1
+          fi

@@ -25,11 +25,12 @@ What waits for a visual-check major:
 
 The tool is release-please, in manifest mode. Its linked-versions plugin keeps the group on one version in one release PR. It never publishes to npm, so the steps below are the workflow's own.
 
-1. Merging the release PR sets the new version, the changelogs and the tags.
-2. The workflow packs the three packages once.
-3. It runs the test apps on those files, through test-apps' reusable workflow.
-4. Only when every job passes, it publishes those same files to npm.
-5. It then publishes the GitHub releases, which stay drafts until npm has the packages.
+1. CI runs on the release PR, test apps included, and main's branch rules hold it until they pass.
+2. Merging the release PR sets the new version, the changelogs and the tags.
+3. The workflow packs the three packages once.
+4. It runs the test apps on those files, through test-apps' reusable workflow.
+5. Only when every job passes, it publishes those same files to npm.
+6. It then publishes the GitHub releases, which stay drafts until npm has the packages.
 
 Rules:
 
@@ -103,7 +104,7 @@ If Google objects to shipping its headless shell inside the image, the fallback 
   - `group-pull-request-title-pattern` repeats that title, without which release-please makes no release from the merged PR (googleapis/release-please#2306). `separate-pull-requests` stays on, the setting the group's release PR title was checked with;
   - the group starts at 0.1.0. There is no `bootstrap-sha`, so 0.1.0's changelog lists every `feat` and `fix` since the repository's first commit. A `bootstrap-sha` after the last `feat` would leave release-please no user-facing commit, and no release PR. While at `0.x`, a breaking change bumps the minor, and a `feat` or a `fix` the patch (`bump-minor-pre-major`, `bump-patch-for-minor-pre-major`), so a caret range on `0.x` never takes a breaking change. The highest bump in the group wins;
   - GitHub releases are created as drafts, and their tags are created at once, because GitHub makes a draft's tag only on publishing and release-please finds the last release by its tag;
-  - the release PR is opened with the workflow's own token, so no workflow runs on it. The release run checks the lockstep versions and release-please's config on the tagged commit before it packs, and that the CLI's version there is the one release-please released. "Allow GitHub Actions to create and approve pull requests" is on;
+  - the release PR is opened as a GitHub App installed on this repository only, with Contents, Issues and Pull requests read and write, so CI runs on it (#318). Its client ID and private key are the secrets `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY` of the `release` environment, which only main can use. Without them the release run stops with an error naming them. The release run still checks the lockstep versions and release-please's config on the tagged commit before it packs, and that the CLI's version there is the one release-please released;
   - the run packs the tagged commit with the pack workflow CI uses, so the test apps and npm get one artifact. Pack and publish print each tarball's SHA-256;
   - publishing waits for every test-apps job. It publishes the CLI, then the storybook helper, then the addon, with `npm publish <file> --access public --provenance` and the job's OIDC token (npm 11.5.1 or later). Each package names this repository, which npm's provenance check needs. A version already on npm is skipped, so re-running a run's failed jobs is safe while its artifact lasts, 3 days. Re-running all jobs releases nothing;
   - then the GitHub releases are published, the CLI's marked latest;

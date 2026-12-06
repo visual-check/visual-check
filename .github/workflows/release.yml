@@ -34,29 +34,51 @@ defaults:
 
 jobs:
   # release-please, set up by release-please-config.json and .release-please-manifest.json. It reads the repository
-  # through the API, so it needs no checkout. It opens its PR with this workflow's token, so no workflow runs on that
-  # PR.
+  # through the API, so it needs no checkout. It opens its PR as a GitHub App, since a PR opened with this workflow's own
+  # token starts no workflow: so CI, with the test apps, runs on the release PR, and main's branch rules hold it until
+  # they pass. Only main may use the release environment, which holds the App's secrets.
   release-please:
     name: Release PR
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+    environment: release
     outputs:
       # The group's components release together, so the CLI's outputs stand for the group's.
       released: ${{ steps.release.outputs['packages/cli--release_created'] }}
       sha: ${{ steps.release.outputs['packages/cli--sha'] }}
       version: ${{ steps.release.outputs['packages/cli--version'] }}
     steps:
+      # Without the secrets the App's token action fails with no hint of which secrets are missing, or where.
+      - name: Check the App's secrets
+        env:
+          CLIENT_ID: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+        run: |
+          missing=()
+          [[ -n $CLIENT_ID ]] || missing+=(RELEASE_APP_CLIENT_ID)
+          [[ -n $PRIVATE_KEY ]] || missing+=(RELEASE_APP_PRIVATE_KEY)
+          if (( ${#missing[@]} > 0 )); then
+            echo "::error::The release environment has no ${missing[*]}. release-please opens its PR as a GitHub App, with Contents, Issues and Pull requests read and write on this repository (docs/prd/19-release.md)."
+            exit 1
+          fi
+      - name: Mint the App's token
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
+        with:
+          token: ${{ steps.token.outputs.token }}
 
   # What this run packs and publishes. On a push, only a release of the lockstep group, at the commit release-please
-  # tagged, which may be older than this push. Otherwise the checked-out commit, as a dry run. No workflow ran on the
-  # release PR, so the lockstep check runs here, on the commit to publish.
+  # tagged, which may be older than this push. Otherwise the checked-out commit, as a dry run. CI ran on the release PR,
+  # and the lockstep check runs again here, on the exact commit to publish.
   plan:
     name: Plan
     needs: release-please
@@ -120,7 +142,8 @@ jobs:
     with:
       ref: ${{ needs.plan.outputs.ref }}
 
-  # The test apps on those files, through test-apps' reusable workflow from its main, as CI runs them.
+  # The test apps on those files, through test-apps' reusable workflow from its main, as CI runs them on the release
+  # PR: a last check on the exact tagged commit and the files npm gets.
   test-apps:
     name: Test apps
     needs: pack
