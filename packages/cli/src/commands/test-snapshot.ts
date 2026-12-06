@@ -25,7 +25,8 @@ export interface TestTools {
    */
   visualDiff: VisualDiff
   /**
-   * How many more times a snapshot that differs is captured before it fails: the config's `retries`.
+   * How many more times a snapshot that differs, or whose story's `play` threw, is captured before it fails: the
+   * config's `retries`.
    */
   retries: number
   /**
@@ -178,6 +179,30 @@ async function retryOf(retries: number, attempt: () => Promise<Attempt>): Promis
 }
 
 /**
+ * Captures a snapshot whose story's `play` threw again, up to `retries` times, by calling `attempt` for each retry. It
+ * stops at the first retry that captures the snapshot, giving it with how many retries are left, or at the first that
+ * breaks for another reason. Gives `undefined` when no retry captured the snapshot.
+ */
+async function recoverOf(
+  retries: number,
+  attempt: () => Promise<Attempt>,
+): Promise<{ recovered: ComparedCapture; retriesLeft: number } | undefined> {
+  for (let retry = 0; retry < retries; retry += 1) {
+    const next = await attempt()
+
+    if (!('broken' in next)) {
+      return { recovered: next, retriesLeft: retries - retry - 1 }
+    }
+
+    if (next.broken.reason !== 'play-threw') {
+      return undefined
+    }
+  }
+
+  return undefined
+}
+
+/**
  * Gives the hosts of the remote content that holds a retry's differing pixels, each once, in the order of its boxes,
  * when every differing pixel lies inside that remote content. Gives `undefined` when there was no retry, when it's
  * broken or differs in size, when its remote content is unknown, or when a differing pixel lies outside it.
@@ -247,6 +272,66 @@ async function testMissing(
 }
 
 /**
+ * Gives the result of a snapshot's first capture that was captured, or of the retry that took the place of a first
+ * capture whose story's `play` threw. A capture that passes passes. One that differs has its baseline, snapshot and
+ * visual diff written at once, then `retryAll` captures it again: the first retry that passes makes it pass, flaky,
+ * and otherwise it differs with this capture's message, naming the hosts of the remote content its last retry differs
+ * only inside, for a hint. `attempts` gives how many captures were asked for, read once the retries are done.
+ *
+ * @throws {ReportError} When an image can't be written.
+ */
+async function judgeCaptured(
+  item: SnapshotToCapture,
+  baseline: Uint8Array,
+  { capture, elapsedMs, result }: ComparedCapture,
+  retryAll: () => Promise<Retries>,
+  attempts: () => number,
+  { writeImages }: TestTools,
+): Promise<UnjudgedResult> {
+  if (result.outcome !== 'differs') {
+    return {
+      status: 'passed',
+      detail: `${elapsedMs} ms`,
+      attempts: attempts(),
+      completingMs: capture.completingMs,
+      console: capture.console,
+    }
+  }
+
+  const images = await writeImages(item, {
+    baseline,
+    snapshot: capture.snapshot,
+    diff: result.diff,
+  })
+  const listed = { comparison: reportedComparisonOf(result), console: capture.console, images }
+  const retried = await retryAll()
+
+  if ('failed' in retried) {
+    const hosts = result.reason === 'pixels' ? remoteHostsOf(retried.failed) : undefined
+
+    return {
+      status: 'differs',
+      detail: `differs: ${result.message}`,
+      attempts: attempts(),
+      completingMs: capture.completingMs,
+      ...listed,
+      ...(hosts === undefined ? {} : { hintHosts: hosts }),
+    }
+  }
+
+  const { passed } = retried
+
+  return {
+    status: 'passed',
+    detail: `${passed.elapsedMs} ms · flaky`,
+    attempts: attempts(),
+    completingMs: passed.capture.completingMs,
+    flaky: true,
+    ...listed,
+  }
+}
+
+/**
  * Tests one snapshot: a missing baseline is reported without a capture, or with one when `captureMissing` says so,
  * never retried, and a snapshot passes when it differs from its baseline by no more than the story's tolerance. One
  * that differs beyond it, or in size, has its baseline, snapshot and visual diff written at once, then is captured
@@ -254,13 +339,21 @@ async function testMissing(
  * first retry that passes makes the snapshot pass, flaky. A retry that comes back broken stops the retries. When no
  * retry passes, the snapshot differs with its first capture's message, and the report keeps that capture's images. When
  * both the first capture and the last retry differ by pixels, and every differing pixel of the last retry lies inside
- * its remote content, give or take the device scale factor rounded up, the result names those hosts, for a hint. A
- * broken first capture isn't retried. The first capture asks for an image of the story's page should it break; retries
- * don't, since a broken retry keeps the first capture's images. A broken first capture that came with an image of its
- * page has it written as its snapshot. It asks for a capture only once it has read the baseline. A pass's time is the
- * passing capture's alone: it leaves out the browser's launch and the comparison. The result counts the captures it
- * asked for and carries what the report lists: the first capture's console messages and, for a snapshot that differs or
- * passed only on a retry, its comparison and images, and the hosts a hint names.
+ * its remote content, give or take the device scale factor rounded up, the result names those hosts, for a hint.
+ *
+ * A first capture broken because the story's `play` threw is captured again too, from the same `retries`, while each
+ * retry's `play` throws. The first retry that captures the snapshot takes its place: a pass makes the snapshot pass,
+ * flaky, listed with the first capture's broken story, console messages and image, and one that differs is retried
+ * with the retries left, as a first capture that differs is. The page errors of the captures whose `play` threw then
+ * don't count. When no retry captures the snapshot, it's broken with the first capture's broken story. A first capture
+ * broken for any other reason isn't retried.
+ *
+ * The first capture asks for an image of the story's page should it break; retries don't, since a broken retry keeps
+ * the first capture's images. A broken first capture that came with an image of its page has it written as its
+ * snapshot. It asks for a capture only once it has read the baseline. A pass's time is the passing capture's alone: it
+ * leaves out the browser's launch and the comparison. The result counts the captures it asked for and carries what the
+ * report lists: the first capture's console messages and, for a snapshot that differs or passed only on a retry, its
+ * comparison and images, and the hosts a hint names.
  *
  * @throws {BaselineError} When the baseline can't be read or decoded.
  * @throws {ReportError} When an image can't be written.
@@ -286,53 +379,53 @@ export async function testSnapshot(
 
     return attemptOf(item, captureStory, visualDiff, { bytes, path }, options)
   }
+  const retry = (): Promise<Attempt> => attempt({ findRemoteContent: true, imageWhenBroken: false })
   const first = await attempt({ findRemoteContent: false, imageWhenBroken: true })
 
-  if ('broken' in first) {
-    return await brokenFirstResultOf(item, first, writeImages)
+  if (!('broken' in first)) {
+    return await judgeCaptured(
+      item,
+      bytes,
+      first,
+      () => retryOf(retries, retry),
+      () => attempts,
+      tools,
+    )
   }
 
-  const { capture, elapsedMs, result } = first
+  const recovery = first.broken.reason === 'play-threw' ? await recoverOf(retries, retry) : undefined
 
-  if (result.outcome !== 'differs') {
+  if (recovery === undefined) {
+    return { ...(await brokenFirstResultOf(item, first, writeImages)), attempts }
+  }
+
+  // The captures whose `play` threw are every capture but the one that recovered, so far.
+  const discardedLoads = attempts - 1
+  const { recovered, retriesLeft } = recovery
+
+  if (recovered.result.outcome !== 'differs') {
+    const brokenResult = await brokenFirstResultOf(item, first, writeImages)
+
     return {
+      ...brokenResult,
       status: 'passed',
-      detail: `${elapsedMs} ms`,
+      detail: `${recovered.elapsedMs} ms · flaky`,
       attempts,
-      completingMs: capture.completingMs,
-      console: capture.console,
+      completingMs: recovered.capture.completingMs,
+      flaky: true,
+      discardedLoads,
     }
   }
-
-  const images = await writeImages(item, {
-    baseline: bytes,
-    snapshot: capture.snapshot,
-    diff: result.diff,
-  })
-  const listed = { comparison: reportedComparisonOf(result), console: capture.console, images }
-  const retried = await retryOf(retries, () => attempt({ findRemoteContent: true, imageWhenBroken: false }))
-
-  if ('failed' in retried) {
-    const hosts = result.reason === 'pixels' ? remoteHostsOf(retried.failed) : undefined
-
-    return {
-      status: 'differs',
-      detail: `differs: ${result.message}`,
-      attempts,
-      completingMs: capture.completingMs,
-      ...listed,
-      ...(hosts === undefined ? {} : { hintHosts: hosts }),
-    }
-  }
-
-  const { passed } = retried
 
   return {
-    status: 'passed',
-    detail: `${passed.elapsedMs} ms · flaky`,
-    attempts,
-    completingMs: passed.capture.completingMs,
-    flaky: true,
-    ...listed,
+    ...(await judgeCaptured(
+      item,
+      bytes,
+      recovered,
+      () => retryOf(retriesLeft, retry),
+      () => attempts,
+      tools,
+    )),
+    discardedLoads,
   }
 }
