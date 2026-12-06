@@ -15,7 +15,7 @@ In `update`, nothing is written for a broken story. Its old baseline stays, and 
 |---|---|---|
 | `load-failed` | The story's stories file failed to load, or didn't load within the config's `readyTimeout`. Every story in the file is broken. | Read [A stories file that fails to load](#a-stories-file-that-fails-to-load). |
 | `error` | Storybook showed its error display, the story threw, or a step of the capture failed. | Open the story in Storybook. The message says which step failed and why. |
-| `play-threw` | The story's `play` function threw, or left errors no one handled. | Fix `play` or the error it ran into. The report shows the error and the first lines of its stack. |
+| `play-threw` | The story's `play` function threw, or left errors no one handled. | Fix `play` or the error it ran into. The report shows the error and the first lines of its stack. If your stories also run through addon-vitest, read [Coming from addon-vitest](/docs/addon-vitest). |
 | `timeout` | The story wasn't ready within its `readyTimeout`, 10 seconds by default. | The message says what visual-check was still waiting for. When it's the `wait` hook, give the story its own [`readyTimeout`](/docs/wait-hook#how-long-it-can-take). |
 | `fonts-not-loaded` | A font was still loading when the time ran out. The message names each one. | Make sure each named font can load where visual-check runs, such as in CI or Docker. |
 | `wait-threw` | The story's [`wait` hook](/docs/wait-hook) threw or rejected. | Fix the hook. `waitForRequests()` throws when `preview` doesn't call `watchRequests()`. |
