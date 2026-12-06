@@ -35,6 +35,7 @@ function inputOf(overrides: Partial<NxStartInput>): NxStartInput {
     packageDir: 'libs/ui',
     configDir: 'libs/ui/.storybook',
     inferredTarget: undefined,
+    targetDefaults: undefined,
     ...overrides,
   }
 }
@@ -46,7 +47,7 @@ describe('nxStartOf', () => {
       project: 'ui-lib',
       target: 'storybook',
       port: 4400,
-      inferred: false,
+      dir: '.',
     })
   })
 
@@ -95,12 +96,12 @@ describe('nxStartOf', () => {
       project: 'ui',
       target: 'storybook',
       port: undefined,
-      inferred: false,
+      dir: '.',
     })
   })
 
   it("infers the plugin's target for a project's .storybook", () => {
-    const inferred = { kind: 'nx', project: 'ui', target: 'sb', port: undefined, inferred: true }
+    const inferred = { kind: 'nx', project: 'ui', target: 'sb', port: undefined, dir: 'libs/ui' }
 
     expect(nxStartOf(inputOf({ projectJson: { name: 'ui' }, inferredTarget: 'sb' }))).toEqual(inferred)
     expect(nxStartOf(inputOf({ hasManifest: true, packageName: 'ui', inferredTarget: 'sb' }))).toEqual(inferred)
@@ -117,8 +118,102 @@ describe('nxStartOf', () => {
     expect(nxStartOf(inputOf({ projectJson: projectJson({ port: 4400 }), inferredTarget: 'sb' }))).toMatchObject({
       target: 'storybook',
       port: 4400,
-      inferred: false,
+      dir: '.',
     })
+  })
+})
+
+describe('nxStartOf for a run-commands target', () => {
+  /**
+   * A `project.json` named `ui` whose only target, `name`, is `target`.
+   */
+  function targetJson(name: string, target: Record<string, unknown>): Record<string, unknown> {
+    return { name: 'ui', targets: { [name]: target } }
+  }
+
+  /**
+   * The `storybook:serve:dev` target as `nx.json`'s `targetDefaults` defines it, running `storybook dev` in the project
+   * folder.
+   */
+  const targetDefaults = {
+    'storybook:serve:dev': {
+      executor: 'nx:run-commands',
+      options: { cwd: '{projectRoot}', command: 'storybook dev', 'config-dir': '.storybook' },
+    },
+  }
+
+  it('takes a target that targetDefaults defines, with the port its own options set, run in its cwd', () => {
+    const json = targetJson('storybook:serve:dev', { options: { port: 6006 } })
+
+    expect(nxStartOf(inputOf({ projectJson: json, targetDefaults }))).toEqual({
+      kind: 'nx',
+      project: 'ui',
+      target: 'storybook:serve:dev',
+      port: 6006,
+      dir: 'libs/ui',
+    })
+  })
+
+  it.each<[string, Record<string, unknown>, Partial<StorybookStart>]>([
+    [
+      'a command, in the workspace root',
+      { command: 'storybook dev -c libs/ui/.storybook' },
+      { port: undefined, dir: '.' },
+    ],
+    [
+      'options.command, with the port its args fill in',
+      {
+        executor: 'nx:run-commands',
+        options: { command: 'npx storybook dev -p {args.port}', cwd: 'libs/ui', port: 4400 },
+      },
+      { port: 4400, dir: 'libs/ui' },
+    ],
+    [
+      'options.commands',
+      {
+        executor: '@nx/workspace:run-commands',
+        options: { cwd: '{workspaceRoot}/libs/ui', commands: ['tsc -w', { command: 'storybook dev -p 6007' }] },
+      },
+      { port: 6007, dir: 'libs/ui' },
+    ],
+  ])('runs %s', (_, target, start) => {
+    expect(nxStartOf(inputOf({ projectJson: targetJson('sb', target) }))).toMatchObject({ target: 'sb', ...start })
+  })
+
+  it.each<[string, Record<string, unknown>]>([
+    ['runs storybook build', { command: 'storybook build', options: { cwd: '{projectRoot}' } }],
+    ['runs storybook dev on another config folder', { command: 'storybook dev -c docs', options: { cwd: 'libs/ui' } }],
+    ['runs storybook dev in another folder', { command: 'storybook dev' }],
+    ['runs no storybook', { command: 'vite', options: { cwd: '{projectRoot}' } }],
+    ['has another executor', { executor: '@nx/vite:dev-server', options: { command: 'storybook dev' } }],
+  ])('takes no target that %s', (_, target) => {
+    expect(nxStartOf(inputOf({ projectJson: targetJson('sb', target) }))).toBeUndefined()
+  })
+
+  it("doesn't pass the port option on when forwardAllArgs is off", () => {
+    const options = { command: 'storybook dev', cwd: '{projectRoot}', port: 6006, forwardAllArgs: false }
+
+    expect(
+      nxStartOf(inputOf({ projectJson: targetJson('sb', { executor: 'nx:run-commands', options }) })),
+    ).toMatchObject({ port: undefined })
+  })
+
+  it('takes no targetDefaults of another executor, or for a target project.json lacks', () => {
+    const json = targetJson('storybook:serve:dev', { executor: '@nx/vite:dev-server' })
+
+    expect(nxStartOf(inputOf({ projectJson: json, targetDefaults }))).toBeUndefined()
+    expect(nxStartOf(inputOf({ projectJson: { name: 'ui' }, targetDefaults }))).toBeUndefined()
+  })
+
+  it('takes the storybook target over another that starts the same Storybook', () => {
+    const json = {
+      targets: {
+        dev: { command: 'storybook dev -p 6007', options: { cwd: '{projectRoot}' } },
+        storybook: { command: 'storybook dev -p 6008', options: { cwd: '{projectRoot}' } },
+      },
+    }
+
+    expect(nxStartOf(inputOf({ projectJson: json }))).toMatchObject({ target: 'storybook', port: 6008 })
   })
 })
 
@@ -152,13 +247,19 @@ describe('runDirOf', () => {
   const packageDir = '/r/apps/ui'
 
   it('runs a Storybook a project.json target starts in the workspace root, where its executor runs', () => {
-    const start = { kind: 'nx', project: 'ui', target: 'storybook', port: 4400, inferred: false } as const
+    const start = { kind: 'nx', project: 'ui', target: 'storybook', port: 4400, dir: '.' } as const
 
     expect(runDirOf({ packageDir, start }, '/r')).toBe('/r')
   })
 
+  it('runs a Storybook a run-commands target starts in its cwd', () => {
+    const start = { kind: 'nx', project: 'ui', target: 'sb', port: undefined, dir: 'apps/ui/docs' } as const
+
+    expect(runDirOf({ packageDir, start }, '/r')).toBe('/r/apps/ui/docs')
+  })
+
   it.each<[string, StorybookStart | undefined]>([
-    ['an inferred Nx target', { kind: 'nx', project: 'ui', target: 'storybook', port: undefined, inferred: true }],
+    ['an inferred Nx target', { kind: 'nx', project: 'ui', target: 'storybook', port: undefined, dir: 'apps/ui' }],
     [
       'a script',
       {
@@ -179,7 +280,7 @@ describe('portOfStart', () => {
     const call = { script: 'sb', subcommand: 'dev' as const, configDir: undefined, port: 6007 }
 
     expect(portOfStart({ kind: 'script', call, packageDir: '/project', packageName: undefined })).toBe(6007)
-    expect(portOfStart({ kind: 'nx', project: 'ui', target: 'storybook', port: 4400, inferred: false })).toBe(4400)
+    expect(portOfStart({ kind: 'nx', project: 'ui', target: 'storybook', port: 4400, dir: '.' })).toBe(4400)
     expect(portOfStart(undefined)).toBeUndefined()
   })
 })
@@ -224,8 +325,8 @@ describe('startCommandOf', () => {
 
   it.each<[StorybookStart, string]>([
     [startIn('/p', 'app'), 'npm run sb'],
-    [{ kind: 'nx', project: 'ui', target: 'storybook', port: undefined, inferred: false }, 'npx nx run ui:storybook'],
-    [{ kind: 'nx', project: 'ui', target: 'sb', port: undefined, inferred: true }, 'npx nx run ui:sb'],
+    [{ kind: 'nx', project: 'ui', target: 'storybook', port: undefined, dir: '.' }, 'npx nx run ui:storybook'],
+    [{ kind: 'nx', project: 'ui', target: 'sb', port: undefined, dir: 'libs/ui' }, 'npx nx run ui:sb'],
   ])('words %j under npm', (start, command) => {
     expect(startCommandOf(start, 'npm', workspaceOf(true))).toBe(command)
   })
@@ -234,7 +335,7 @@ describe('startCommandOf', () => {
     [false, 'npx --no-install nx run ui:storybook'],
     [true, 'yarn exec nx run ui:storybook'],
   ])('runs an Nx target through the nx binary under Yarn, Yarn 2 or later: %s', (yarnBerry, command) => {
-    const start: StorybookStart = { kind: 'nx', project: 'ui', target: 'storybook', port: undefined, inferred: false }
+    const start: StorybookStart = { kind: 'nx', project: 'ui', target: 'storybook', port: undefined, dir: '.' }
 
     expect(startCommandOf(start, 'yarn', { ...workspaceOf(true), yarnBerry })).toBe(command)
   })

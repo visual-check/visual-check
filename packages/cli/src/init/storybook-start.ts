@@ -11,7 +11,13 @@ import {
   runScriptCommandOf,
   storybookCommandOf,
 } from './package-manager.js'
-import { defaultConfigDir, type StorybookCall, tidyFolder } from './storybook-scripts.js'
+import {
+  callConfigDir,
+  defaultConfigDir,
+  type StorybookCall,
+  storybookCallsOf,
+  tidyFolder,
+} from './storybook-scripts.js'
 import { packageManagerListOf, type Workspace } from './workspace.js'
 
 /**
@@ -38,7 +44,8 @@ export type StorybookStart =
     }
   | {
       /**
-       * An Nx target starts it: the `storybook` target of its `project.json`, or the one `@nx/storybook/plugin` infers.
+       * An Nx target starts it: the `storybook` target of its `project.json`, a `run-commands` target there whose
+       * command runs `storybook dev`, or the one `@nx/storybook/plugin` infers.
        */
       kind: 'nx'
       /**
@@ -55,10 +62,11 @@ export type StorybookStart =
        */
       port: number | undefined
       /**
-       * Whether `@nx/storybook/plugin` infers the target, which runs `storybook dev` in the project folder. A target in
-       * `project.json` runs its executor in the workspace root.
+       * The folder the target runs Storybook in, relative to the workspace root: the project folder for the target
+       * `@nx/storybook/plugin` infers, the workspace root for an executor target in `project.json`, and the `cwd` of a
+       * `run-commands` target.
        */
-      inferred: boolean
+      dir: string
     }
 
 /**
@@ -101,6 +109,10 @@ export interface NxStartInput {
    * `nx.json` doesn't use the plugin.
    */
   inferredTarget: string | undefined
+  /**
+   * The `targetDefaults` of the parsed `nx.json`, or `undefined` when it has none.
+   */
+  targetDefaults: unknown
 }
 
 /**
@@ -136,11 +148,143 @@ export function nxProjectNameOf(projectJson: unknown): string | undefined {
 }
 
 /**
+ * The executors that run a target's shell commands.
+ */
+const runCommandsExecutors = new Set(['nx:run-commands', '@nx/workspace:run-commands', '@nrwl/workspace:run-commands'])
+
+/**
+ * Returns a `project.json` target with the `targetDefaults` entry of its name merged under it, as Nx reads it: the
+ * target's own fields and options win. A target naming another executor than its defaults takes none of them.
+ */
+function withTargetDefaults(target: Record<string, unknown>, defaults: unknown): Record<string, unknown> {
+  if (!isJsonObject(defaults) || (target.executor !== undefined && target.executor !== defaults.executor)) {
+    return target
+  }
+
+  const options = {
+    ...(isJsonObject(defaults.options) ? defaults.options : {}),
+    ...(isJsonObject(target.options) ? target.options : {}),
+  }
+
+  return { ...defaults, ...target, options }
+}
+
+/**
+ * Returns the text of an option Nx passes on as a command-line value: a string, number or boolean.
+ */
+function optionTextOf(value: unknown): string | undefined {
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+    ? String(value)
+    : undefined
+}
+
+/**
+ * Returns the commands a `run-commands` target runs, or none for a target with another executor: its `command`, or
+ * its `options.command`, or each of its `options.commands`. Each `{args.<option>}` takes the option's value, and the
+ * target's `port` and `config-dir` options follow as flags, as Nx passes them on.
+ */
+function runCommandsOf(target: Record<string, unknown>, options: Record<string, unknown>): string[] {
+  const command = target.command ?? options.command
+  const isRunCommands =
+    typeof target.executor === 'string' ? runCommandsExecutors.has(target.executor) : command !== undefined
+
+  if (!isRunCommands) {
+    return []
+  }
+
+  const listed = Array.isArray(options.commands)
+    ? options.commands.map((entry) => (isJsonObject(entry) ? entry.command : entry))
+    : [command]
+  const flags = (['port', 'config-dir'] as const).flatMap((name) => {
+    const value = optionTextOf(options[name])
+
+    return value === undefined || options.forwardAllArgs === false ? [] : [`--${name}=${value}`]
+  })
+
+  return listed
+    .filter((entry): entry is string => typeof entry === 'string')
+    .map((entry) =>
+      [
+        entry.replace(/\{args\.([\w-]+)\}/g, (match, name: string) => optionTextOf(options[name]) ?? match),
+        ...flags,
+      ].join(' '),
+    )
+}
+
+/**
+ * Returns the folder a `run-commands` target runs in, relative to the workspace root: its `cwd` option, with
+ * `{projectRoot}` and `{workspaceRoot}` filled in, else the workspace root.
+ */
+function runCommandsDirOf(options: Record<string, unknown>, packageDir: string): string {
+  const cwd = typeof options.cwd === 'string' ? options.cwd : '.'
+
+  return tidyFolder(cwd.replaceAll('{projectRoot}', packageDir).replaceAll('{workspaceRoot}', '.'))
+}
+
+/**
+ * Returns how one `project.json` target, merged with its `targetDefaults`, starts the Storybook in `configDir`, or
+ * `undefined` when it doesn't.
+ *
+ * - A `run-commands` target starts the config folder its `storybook dev` call names, relative to its `cwd`. Its port
+ *   is the call's.
+ * - The `storybook` target with another executor starts the config folder its `configDir` option names, relative to the
+ *   workspace root as Nx reads it, else the package's `.storybook`. Its port is its `port` option.
+ */
+function targetStartOf(
+  name: string,
+  target: Record<string, unknown>,
+  { packageDir, configDir }: Pick<NxStartInput, 'packageDir' | 'configDir'>,
+  project: string,
+): Extract<StorybookStart, { kind: 'nx' }> | undefined {
+  const options = isJsonObject(target.options) ? target.options : {}
+  const commands = runCommandsOf(target, options)
+
+  if (commands.length > 0) {
+    const dir = runCommandsDirOf(options, packageDir)
+    const call = storybookCallsOf(Object.fromEntries(commands.entries())).find(
+      (found) => found.subcommand === 'dev' && tidyFolder(posix.join(dir, callConfigDir(found))) === configDir,
+    )
+
+    return call === undefined ? undefined : { kind: 'nx', project, target: name, port: call.port, dir }
+  }
+
+  const served =
+    typeof options.configDir === 'string' ? tidyFolder(options.configDir) : posix.join(packageDir, defaultConfigDir)
+
+  return name === 'storybook' && served === configDir
+    ? { kind: 'nx', project, target: name, port: portOf(options.port), dir: '.' }
+    : undefined
+}
+
+/**
+ * Finds the target in `project.json` that starts the Storybook in `configDir`, as `targetStartOf` reads each: the
+ * `storybook` target first, then the others in order.
+ */
+function projectJsonStartOf(input: NxStartInput, project: string): Extract<StorybookStart, { kind: 'nx' }> | undefined {
+  const { projectJson, targetDefaults } = input
+  const targets = isJsonObject(projectJson) && isJsonObject(projectJson.targets) ? projectJson.targets : {}
+  const names = Object.keys(targets).sort((a, b) => Number(b === 'storybook') - Number(a === 'storybook'))
+
+  for (const name of names) {
+    const own = targets[name]
+    const target = isJsonObject(own)
+      ? withTargetDefaults(own, isJsonObject(targetDefaults) ? targetDefaults[name] : undefined)
+      : undefined
+    const start = target === undefined ? undefined : targetStartOf(name, target, input, project)
+
+    if (start !== undefined) {
+      return start
+    }
+  }
+
+  return undefined
+}
+
+/**
  * Finds how Nx starts the Storybook in a package's config folder. Nx's project is `project.json`'s `name`, else the
  * `package.json`'s, else the folder's name.
  *
- * - The `storybook` target in `project.json` starts the config folder its `configDir` option names, relative to the
- *   workspace root as Nx reads it, else the package's `.storybook`. Its port is its `port` option.
+ * - A target in `project.json` that starts it, as `projectJsonStartOf` finds.
  * - Else, with `@nx/storybook/plugin` in `nx.json`, the target it infers starts the `.storybook` of a package that
  *   holds a `project.json` or a `package.json`. It sets no port.
  *
@@ -149,29 +293,22 @@ export function nxProjectNameOf(projectJson: unknown): string | undefined {
 export function nxStartOf(input: NxStartInput): StorybookStart | undefined {
   const { projectJson, packageName, hasManifest, folderName, packageDir, configDir, inferredTarget } = input
   const project = nxProjectNameOf(projectJson) ?? packageName ?? folderName
-  const targets = isJsonObject(projectJson) ? projectJson.targets : undefined
-  const target = isJsonObject(targets) ? targets.storybook : undefined
-  const ownConfigDir = posix.join(packageDir, defaultConfigDir)
+  const ownTarget = projectJsonStartOf(input, project)
 
-  if (isJsonObject(target)) {
-    const options = isJsonObject(target.options) ? target.options : {}
-    const served = typeof options.configDir === 'string' ? tidyFolder(options.configDir) : ownConfigDir
-
-    if (served === configDir) {
-      return { kind: 'nx', project, target: 'storybook', port: portOf(options.port), inferred: false }
-    }
+  if (ownTarget !== undefined) {
+    return ownTarget
   }
 
   const isProject = isJsonObject(projectJson) || hasManifest
 
-  return inferredTarget !== undefined && isProject && configDir === ownConfigDir
-    ? { kind: 'nx', project, target: inferredTarget, port: undefined, inferred: true }
+  return inferredTarget !== undefined && isProject && configDir === posix.join(packageDir, defaultConfigDir)
+    ? { kind: 'nx', project, target: inferredTarget, port: undefined, dir: packageDir }
     : undefined
 }
 
 /**
- * Returns the absolute folder a Storybook runs in, which `index.json`'s `importPath`s are relative to: the workspace
- * root for a `project.json` target, whose executor runs Storybook there, else its package folder.
+ * Returns the absolute folder a Storybook runs in, which `index.json`'s `importPath`s are relative to: the folder its
+ * Nx target runs Storybook in, else its package folder.
  */
 export function runDirOf(
   storybook: {
@@ -186,7 +323,7 @@ export function runDirOf(
   },
   root: string,
 ): string {
-  return storybook.start?.kind === 'nx' && !storybook.start.inferred ? root : storybook.packageDir
+  return storybook.start?.kind === 'nx' ? join(root, storybook.start.dir) : storybook.packageDir
 }
 
 /**
