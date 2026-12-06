@@ -196,6 +196,17 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/addon-vitest',
+    file: 'docs/addon-vitest.html',
+    title: `Coming from addon-vitest · ${siteName}`,
+    description:
+      "Run your Vitest setup file's test-only setup in preview for visual-check, give queries more time, and leave out plays that only Vitest can run.",
+    canonical: `${siteUrl}/docs/addon-vitest`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/docs/remote-content',
     file: 'docs/remote-content.html',
     title: `Remote content · ${siteName}`,
@@ -397,6 +408,7 @@ const sidebar: SidebarTab[] = [
           '/docs/animations',
           '/docs/wait-hook',
           '/docs/chromatic',
+          '/docs/addon-vitest',
         ],
       },
       {

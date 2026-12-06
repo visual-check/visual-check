@@ -17,6 +17,7 @@
     "animations",
     "wait-hook",
     "chromatic",
+    "addon-vitest",
     "---Keep snapshots stable---",
     "remote-content",
     "flaky-snapshots",
