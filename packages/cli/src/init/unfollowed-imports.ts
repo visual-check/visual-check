@@ -29,6 +29,18 @@ export interface UnfollowedImport {
 export type FindUnfollowedImports = (root: string) => Promise<UnfollowedImport[]>
 
 /**
+ * Finds the files the import graph of the Storybooks reaches in the project at `root`, walked forward from their stories
+ * files and their config folder's `preview*` and `main*` files, relative to the root, `/`-separated. Gives `undefined`
+ * when it can't tell.
+ *
+ * @public
+ */
+export type FindStorybookFiles = (
+  root: string,
+  storybooks: readonly { dir: string; configDir: string }[],
+) => Promise<ReadonlySet<string> | undefined>
+
+/**
  * `execFile` that returns a promise.
  */
 const execFileAsync = promisify(execFile)
@@ -302,6 +314,15 @@ function importNamesOf(imports: readonly UnfollowedImport[]): string {
   }
 
   return `${names.slice(0, namedImportCount).join(', ')} and ${names.length - namedImportCount} more`
+}
+
+/**
+ * Keeps, of each import, the files in `files`, and drops the imports left with none, in order.
+ */
+export function importsInFiles(imports: readonly UnfollowedImport[], files: ReadonlySet<string>): UnfollowedImport[] {
+  return imports
+    .map(({ specifier, paths }) => ({ specifier, paths: paths.filter((path) => files.has(path)) }))
+    .filter(({ paths }) => paths.length > 0)
 }
 
 /**

@@ -222,7 +222,7 @@ It warns and still writes when:
 - two Storybooks share a port;
 - a URL's port doesn't match its start command;
 - git ignores the agent skill's folder or its link: it names each path and the rule that ignores it, and leaves `.gitignore` alone;
-- Fallow finds imports the affected-stories graph can't follow: a non-relative import it can't resolve, such as a `viteFinal` alias missing from `tsconfig` paths, or a package that isn't installed in `node_modules` in the importing file's folder or one above it. A package the workspace root lists and hoists, or a linked workspace package, isn't one. The warning names the first three imports with the file each is in, counts the rest, and says to declare an alias in `tsconfig` paths or install a package;
+- Fallow finds imports the affected-stories graph can't follow: a non-relative import it can't resolve, such as a `viteFinal` alias missing from `tsconfig` paths, or a package that isn't installed in `node_modules` in the importing file's folder or one above it. A package the workspace root lists and hoists, or a linked workspace package, isn't one. It counts only imports in files the chosen Storybooks' import graph reaches, following imports from their stories files and the `preview` and `main` files in their config folder, so an app or a Storybook that wasn't chosen adds none. When it can't tell which files those are, because a Storybook's stories globs can't be read or the graph fails, it counts every import. The warning names the first three imports with the file each is in, counts the rest, and says to declare an alias in `tsconfig` paths or install a package;
 - `storybook add` fails, or succeeds and `main.*` doesn't name the addon.
 
 ## `init`: closing message

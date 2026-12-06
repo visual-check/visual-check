@@ -310,7 +310,7 @@ export interface RequiredStorybookInput {
  * Gives a root-relative file's path as Storybook writes an import path: relative to the Storybook's folder, starting
  * with `./` or `../`.
  */
-function importPathOf(root: string, dir: string, file: string): string {
+export function importPathOf(root: string, dir: string, file: string): string {
   const path = rootRelative(dir, resolve(root, file))
 
   if (path === '..' || path.startsWith('../')) {

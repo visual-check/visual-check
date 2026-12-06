@@ -7,6 +7,7 @@ import {
   fallowFailureOf,
   fallowFailureWarningOf,
   findUnfollowedImports,
+  importsInFiles,
   isInstalledIn,
   type UnfollowedImport,
   unfollowedImportsOf,
@@ -233,6 +234,40 @@ describe('unfollowedImportsWarningOf', () => {
 
   it('names the first three of five imports, and counts the rest', () => {
     expect(unfollowedImportsWarningOf(imports(5))).toBe(severalWarningOf('a in a.js, b in b.js, c in c.js and 2 more'))
+  })
+})
+
+describe('importsInFiles', () => {
+  it('keeps the imports whose files are all in the set', () => {
+    const imports = [
+      { specifier: '@/a', paths: ['src/a.ts'] },
+      { specifier: 'b', paths: ['src/b.ts'] },
+    ]
+
+    expect(importsInFiles(imports, new Set(['src/a.ts', 'src/b.ts']))).toEqual(imports)
+  })
+
+  it('keeps only the files in the set', () => {
+    const imports = [{ specifier: '@/a', paths: ['electron/x.ts', 'src/a.ts', 'examples/y.ts'] }]
+
+    expect(importsInFiles(imports, new Set(['src/a.ts']))).toEqual([{ specifier: '@/a', paths: ['src/a.ts'] }])
+  })
+
+  it('drops an import with no file in the set, and keeps the others in order', () => {
+    const imports = [
+      { specifier: 'c', paths: ['src/c.ts'] },
+      { specifier: 'electron', paths: ['electron/main.ts'] },
+      { specifier: 'a', paths: ['src/a.ts'] },
+    ]
+
+    expect(importsInFiles(imports, new Set(['src/a.ts', 'src/c.ts']))).toEqual([
+      { specifier: 'c', paths: ['src/c.ts'] },
+      { specifier: 'a', paths: ['src/a.ts'] },
+    ])
+  })
+
+  it('gives none for an empty set', () => {
+    expect(importsInFiles([{ specifier: 'a', paths: ['a.ts'] }], new Set())).toEqual([])
   })
 })
 

@@ -192,6 +192,7 @@ function initFakes(): RunCliOptions {
       return 0
     },
     findUnfollowedImports: async () => [],
+    findStorybookFiles: async () => undefined,
     findIgnoredPaths: async () => [],
   }
 }
