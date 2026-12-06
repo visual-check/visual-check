@@ -1,6 +1,6 @@
 ---
 title: Affected stories
-description: How a run picks the stories your changes can affect, why a preview that imports a library's barrel selects every story, and how to narrow it.
+description: How a run picks the stories your changes can affect, why a preview that imports a library's barrel selects every story, and how to narrow or widen it.
 ---
 
 On your machine, `test` and `update` check only the stories that your changes can affect. In CI they check every story, unless you pass `--affected` or turn on the GitHub Action's [`affected` input](/docs/ci#check-only-the-affected-stories). A [sharded run](/docs/ci#split-the-stories-across-shards) always checks every story, because the shards have to agree on how they split the stories files. A selected story is checked in every mode, and whenever visual-check can't work out which stories a change reaches, it checks them all.
@@ -19,10 +19,10 @@ Some changes select every story of a Storybook, because they can change how all 
 
 - a change to Storybook's `preview` or `main` file, or a change whose walk reaches one of them;
 - in an Angular Storybook, a change to a global stylesheet or script that its Storybook target in `angular.json` or `project.json` lists in `styles` or `scripts`, a change whose walk reaches one, such as a file it `@import`s, or a change to that `angular.json` or `project.json`;
-- a change to visual-check's config file, a lockfile or `pnpm-workspace.yaml`, which selects every story of every Storybook;
+- a change to visual-check's config file, a lockfile, `pnpm-workspace.yaml` or a file that [`affected.selectAll`](#a-change-the-import-graph-cant-see) lists, which selects every story of every Storybook;
 - a change to a package's `package.json`, `tsconfig`, bundler or CSS config, or `.env` file, which selects every story of the Storybooks whose graph reaches that package.
 
-A file that no story imports and no rule names, such as a README, selects no story.
+A file that no story imports and no rule names, such as a README, selects no story. The run finds changes with git, so a file that `.gitignore` excludes, such as a generated stylesheet, never counts as changed.
 
 ## Why a change can select more stories than it reaches
 
@@ -71,6 +71,27 @@ export default defineConfig({
 ```
 
 If neither fits, accept the larger selection, or check every story with `--all` and let the run take longer. A story selected without need passes, because nothing it shows has changed.
+
+## A change the import graph can't see
+
+Some files change how stories render without any file importing them. The sources of a generated stylesheet, the inputs of a code generator and files a story loads at runtime are all outside the import graph, so a change to one of them selects no story. If the generated file is gitignored, a change to it doesn't count either, because the run never sees it change.
+
+In the podman-desktop trial, the Storybook's `preview` imports a stylesheet that a script generates from a TypeScript file of colors. A change to one color changed 2 snapshots, but `--affected` said that the changed file affects no story, because nothing imports that TypeScript file on the way to a story.
+
+List such files in [`affected.selectAll`](/docs/config#affected-stories). A changed file that matches it selects every story of every Storybook:
+
+```ts title="visual-check.config.ts"
+import { defineConfig } from '@visual-check/cli'
+
+export default defineConfig({
+  storybooks: { web: { url: 'http://127.0.0.1:6006' } },
+  affected: {
+    selectAll: ['src/theme/colors.ts', 'scripts/generate-stylesheet.ts'],
+  },
+})
+```
+
+List the files the generated one is made from and the script that makes it, not the generated file itself. A file that matches `affected.ignore` selects no story, even when it matches `affected.selectAll` too.
 
 ## A change to a Svelte library that selects no story
 
