@@ -6,6 +6,7 @@ import type { ResolvedStorybook } from '../config/resolve-config.js'
 import type { StorybookBaselines } from './consistency-check.js'
 import type { SnapshotToCapture } from './plan-snapshots.js'
 import {
+  excludedFilesOf,
   type RunFindings,
   reportSelectionOf,
   type TestErrorReportFacts,
@@ -43,6 +44,7 @@ function projectFolder(): { project: string; storybook: ResolvedStorybook } {
       configDir: join(project, '.storybook'),
       baselines: join(project, 'baselines'),
       url: 'http://web.test',
+      exclude: [],
     },
   }
 }
@@ -82,6 +84,7 @@ function factsOf(project: string, storybook: ResolvedStorybook, findings: RunFin
     shard: undefined,
     selection: { by: 'all', base: null, changedFiles: null, fallback: null },
     storybooks: [storybook],
+    excluded: [],
     exitCode: 1,
     findings,
   }
@@ -97,6 +100,24 @@ function noOrphans(storybook: ResolvedStorybook): StorybookBaselines[] {
 function findingsOf(findings: Pick<RunFindings, 'items' | 'results' | 'baselines'>): RunFindings {
   return { ...findings, deleted: [], warnings: [] }
 }
+
+describe('excludedFilesOf', () => {
+  const storyIn = (id: string, importPath: string) => ({ id, title: id, name: id, importPath })
+
+  it('gives each excluded stories file once, with its count of stories, in the order given then index order', () => {
+    expect(
+      excludedFilesOf([
+        { storybook: { name: 'web' }, excluded: [storyIn('b', './b.stories.tsx'), storyIn('a', './a.stories.tsx')] },
+        { storybook: { name: 'docs' }, excluded: [] },
+        { storybook: { name: 'shop' }, excluded: [storyIn('c', './c.stories.tsx'), storyIn('d', './c.stories.tsx')] },
+      ]),
+    ).toEqual([
+      { storybook: 'web', importPath: './b.stories.tsx', stories: 1 },
+      { storybook: 'web', importPath: './a.stories.tsx', stories: 1 },
+      { storybook: 'shop', importPath: './c.stories.tsx', stories: 2 },
+    ])
+  })
+})
 
 describe('testReportFor', () => {
   it('counts plain passes without listing them, and lists the rest in planned order', async () => {
@@ -223,6 +244,7 @@ describe('testErrorReportOf', () => {
         { name: 'docs', url: 'http://docs.test' },
         { name: 'web', url: 'http://web.test' },
       ],
+      excluded: [],
       counts: { passed: 0, flaky: 0, differs: 0, broken: 0, missing: 0, orphan: 0 },
       snapshots: [],
       warnings: [],
@@ -251,6 +273,7 @@ const updateStorybook: ResolvedStorybook = {
   configDir: '/project/.storybook',
   baselines: '/project/baselines',
   url: 'http://web.test',
+  exclude: [],
 }
 
 /**
@@ -262,6 +285,7 @@ function updateFactsOf(findings: Partial<RunFindings>): UpdateReportFacts {
     configPath: '/project/visual-check.config.mjs',
     selection: { by: 'all', base: null, changedFiles: null, fallback: null },
     storybooks: [updateStorybook],
+    excluded: [],
     exitCode: 1,
     findings: { items: [], results: [], baselines: [], deleted: [], warnings: [], ...findings },
   }
@@ -412,6 +436,7 @@ describe('updateErrorReportOf', () => {
         { name: 'docs', url: 'http://docs.test' },
         { name: 'web', url: 'http://web.test' },
       ],
+      excluded: [],
       counts: { written: 0, deleted: 0, kept: 0, broken: 0, flaky: 0 },
       snapshots: [],
       warnings: [],

@@ -109,6 +109,11 @@ Every story's merged options are checked before any capture. Each of these exits
 
 - `disable: true` at any level skips a story or a file. `disable: false` brings one story of a disabled file back.
 - A disabled story's baselines become orphans, and `update` deletes them. So does the default capture's baseline of a story with `defaultCapture: false`.
+- `disable` is read from the stories file, so it can't leave out a file that fails to load. The config's `storybooks.<name>.exclude` does ([ADR 0004](../adr/0004-per-story-options-in-storybook-parameters.md), [#295](https://github.com/visual-check/visual-check/issues/295)):
+  - globs of stories files, relative to the Storybook's `dir`, matched against `index.json`'s `importPath` as `path.matchesGlob` matches. A leading `./` on either side doesn't count. No story IDs;
+  - an excluded file is never loaded, its stories are never selected, captured or counted as missing, and a baseline that could be one of its stories' is no orphan, so `update` keeps it;
+  - a glob that matches no stories file is a warning on stderr, never an error, so a renamed or fixed file doesn't break the run;
+  - each Storybook that leaves stories out gets a note after the header counting its excluded files and stories, and the report lists each excluded file in `excluded`.
 
 ## Masks
 

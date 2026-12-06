@@ -24,6 +24,7 @@ function storybookOf(name: string): ResolvedStorybook {
     configDir: join(dir, '.storybook'),
     baselines: join(dir, '.visual-check', 'baselines'),
     url: `http://${name}.test`,
+    exclude: [],
   }
 }
 

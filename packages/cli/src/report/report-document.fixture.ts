@@ -88,6 +88,7 @@ export function testReportWith(entries: TestReportEntry[], overrides: Partial<Te
     selection: { by: 'all', base: null, changedFiles: null, fallback: null },
     reportDir,
     storybooks: [{ name: 'web', url: 'http://localhost:6006' }],
+    excluded: [],
     counts: testCountsOf(entries),
     snapshots: entries,
     warnings: [],

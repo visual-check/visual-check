@@ -270,9 +270,23 @@ describe('storybooks', () => {
 describe('storybooks.<name>', () => {
   it('reports an unknown key', () => {
     expect(issuesOf({ storybooks: { web: { urll: url } } })).toEqual([
-      'storybooks.web.urll: unknown key. Known keys: url, dir, configDir, baselines.',
+      'storybooks.web.urll: unknown key. Known keys: url, dir, configDir, baselines, exclude.',
       "storybooks.web.url: required. Set the URL the Storybook answers at, such as 'http://127.0.0.1:6006'.",
     ])
+  })
+
+  it('accepts exclude globs', () => {
+    expectValid({ storybooks: { web: { url, exclude: ['src/broken.stories.tsx', 'src/workflow/**'] } } })
+  })
+
+  it('rejects an exclude that is not an array of non-empty strings, or a { local, ci } pair', () => {
+    expect(issuesOf({ storybooks: { web: { url, exclude: 'src/a.stories.tsx' } } })).toEqual([
+      wrongValue('storybooks.web.exclude'),
+    ])
+    expect(issuesOf({ storybooks: { web: { url, exclude: ['a', ''] } } })).toEqual([
+      wrongValue('storybooks.web.exclude[1]'),
+    ])
+    expect(issuesOf({ storybooks: { web: { url, exclude: { local: ['a'] } } } })).toHaveLength(1)
   })
 
   it('requires url', () => {

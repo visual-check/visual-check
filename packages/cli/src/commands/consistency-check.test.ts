@@ -39,7 +39,7 @@ afterEach(() => {
  * Builds a Storybook whose baselines are in the given folder.
  */
 function storybookOf(name: string, baselines: string): ResolvedStorybook {
-  return { name, dir: `/${name}`, configDir: `/${name}/.storybook`, baselines, url: `http://${name}.test` }
+  return { name, dir: `/${name}`, configDir: `/${name}/.storybook`, baselines, url: `http://${name}.test`, exclude: [] }
 }
 
 /**
@@ -162,6 +162,26 @@ describe('checkConsistency', () => {
     const check = await checkConsistency([storybook], [brokenOf(storybook, 'broken'), snapshotOf(storybook, 'kept')])
 
     expect(check.storybooks[0]?.orphans).toEqual([join(folder, 'broken-other.png'), join(folder, 'other.png')])
+  })
+
+  it('never calls a baseline an orphan that could belong to a story exclude leaves out, nor calls it missing', async () => {
+    const folder = createFolder()
+    const storybook = storybookOf('web', folder)
+    const other = storybookOf('docs', createFolder())
+
+    writeBaselines(folder, ['excluded.png', 'excluded.dark.png', 'excluded-other.png', 'kept.png'])
+
+    const check = await checkConsistency(
+      [storybook],
+      [snapshotOf(storybook, 'kept')],
+      new Map([
+        [storybook, ['excluded']],
+        [other, ['kept']],
+      ]),
+    )
+
+    expect(check.storybooks[0]?.orphans).toEqual([join(folder, 'excluded-other.png')])
+    expect([...check.missing]).toEqual([])
   })
 
   it('leaves out a file that does not end in .png', async () => {

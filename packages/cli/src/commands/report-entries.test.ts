@@ -30,6 +30,7 @@ const storybook: ResolvedStorybook = {
   configDir: '/project/web/.storybook',
   baselines: '/project/web/baselines',
   url: 'http://web.test',
+  exclude: [],
 }
 
 const story = { id: 'button--primary', title: 'Button', name: 'Primary', importPath: './Button.stories.tsx' }

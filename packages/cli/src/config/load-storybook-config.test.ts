@@ -80,6 +80,7 @@ describe('loadStorybookConfig and the Storybook', () => {
       configDir: join(root, 'apps/docs/.storybook'),
       baselines: join(root, 'apps/docs/.visual-check/baselines'),
       url: ownUrl,
+      exclude: [],
     })
     expect(config.storybooks).toStrictEqual([storybook])
     expect(config.path).toBe(join(root, 'visual-check.config.ts'))

@@ -1,5 +1,10 @@
 import type { ResolvedStorybook } from '../config/resolve-config.js'
-import { type ConsistencyCheck, checkConsistency, type StorybookBaselines } from './consistency-check.js'
+import {
+  type ConsistencyCheck,
+  checkConsistency,
+  type ExcludedStoryIds,
+  type StorybookBaselines,
+} from './consistency-check.js'
 import { consistencyOutputOf } from './consistency-output.js'
 import type { PlannedSnapshot } from './plan-snapshots.js'
 import type { RunFindings } from './run-report.js'
@@ -32,6 +37,10 @@ export interface TestPlanOptions {
    * The Storybooks in the run, in config order, whose baselines folders the check lists.
    */
   storybooks: readonly ResolvedStorybook[]
+  /**
+   * The IDs of the stories each Storybook's `exclude` globs leave out, whose baselines the check keeps.
+   */
+  excludedStoryIds: ExcludedStoryIds
 }
 
 /**
@@ -91,7 +100,8 @@ function testSnapshotsOf(planned: readonly PlannedSnapshot[], check: Consistency
  * lists each Storybook's baselines folder, where only `.png` files count, without decoding any. It covers every planned
  * snapshot, selected or not. Its findings are each snapshot whose baseline is missing, each story whose stories file
  * failed to load, and each orphan: a baseline no planned snapshot calls for, apart from any that could belong to a
- * story whose stories file didn't load, and any the file system takes for an expected baseline.
+ * story whose stories file didn't load or that `exclude` leaves out, and any the file system takes for an expected
+ * baseline.
  *
  * Locally, `test` also takes every snapshot outside the selection that is a finding, so its missing or broken line is
  * printed and counted, the header included; a missing one is still never captured. Its orphans, in config order then
@@ -121,7 +131,7 @@ export async function testPlanOf(options: TestPlanOptions, planned: PlannedSnaps
     return { taken: planned.filter((item) => item.selected || 'broken' in item), baselines: [] }
   }
 
-  const check = await checkConsistency(options.storybooks, planned)
+  const check = await checkConsistency(options.storybooks, planned, options.excludedStoryIds)
   const output = consistencyOutputOf({ version: options.version, cwd: options.cwd, planned, check })
   const findings = {
     items: output.items,

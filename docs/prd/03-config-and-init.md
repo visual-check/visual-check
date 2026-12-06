@@ -34,6 +34,7 @@ export default defineConfig({
 | `storybooks.<name>.configDir` | `.storybook`, inside `dir`                           |                                                                                                                                                                                                                                             |
 | `storybooks.<name>.url`       | None, required                                       | One value or `{ local, ci }`. No user name or password: visual-check sends no login                                                                                                                                                         |
 | `storybooks.<name>.baselines` | `<dir>/.visual-check/baselines`                      | The only folder a project can move in v1                                                                                                                                                                                                    |
+| `storybooks.<name>.exclude`   | `[]`                                                 | Globs of stories files, relative to `dir`, matched against `index.json`'s `importPath` before anything loads ([Leaving stories out](07-per-story-options.md#leaving-stories-out)). `*` and `**` skip names that start with `.`              |
 | `platform`                    | `'linux/amd64'`                                      | Or `'linux/arm64'` or `'host'` ([Browser and platform](05-browser-and-platform.md))                                                                                                                                                         |
 | `image`                       | The browser package's image                          | A custom image must be built `FROM` it                                                                                                                                                                                                      |
 | `tolerance`                   | `{ color: 0.01, pixels: 20 }`                        | [Visual diff](09-visual-diff.md)                                                                                                                                                                                                            |
@@ -54,7 +55,7 @@ export default defineConfig({
 
 Rules for the keys:
 
-- **Paths:** a Storybook's `dir` is relative to the config file's folder. Its `configDir` and `baselines` are relative to `dir`. Absolute paths work everywhere.
+- **Paths:** a Storybook's `dir` is relative to the config file's folder. Its `configDir`, `baselines` and `exclude` globs are relative to `dir`. Absolute paths work everywhere.
 - **Storybook names** take lowercase letters, digits and `-`. Every entry of `storybooks` runs unless `--storybook` narrows the run.
 - **Project-wide keys:** everything outside `storybooks` applies to the whole project. One Storybook's own tolerance, viewport, `pageErrors` or `realRequests` goes in that Storybook's `preview`.
 - **Modes** are declared per Storybook in `<configDir>/visual-check.ts`, never in the config.

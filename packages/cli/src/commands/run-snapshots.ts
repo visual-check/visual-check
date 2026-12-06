@@ -14,7 +14,7 @@ import { testPathWarningOf } from '../storybook/test-path.js'
 import { createVisualDiff } from '../visual-diff/visual-diff.js'
 import type { BrowserPlace } from './browser-route.js'
 import { captureSettingsOf } from './capture-settings.js'
-import { hasOrphans, type StorybookBaselines } from './consistency-check.js'
+import { type ExcludedStoryIds, hasOrphans, type StorybookBaselines } from './consistency-check.js'
 import type { LaunchBrowser } from './launch-browser.js'
 import { networkWarningsOf, warningsTextOf } from './network-warning.js'
 import { type PlannedSnapshot, planSnapshots, type SnapshotToCapture } from './plan-snapshots.js'
@@ -51,9 +51,15 @@ export interface StorybookSelection {
    */
   stories: Story[]
   /**
-   * Every story its `index.json` lists, whose options the run reads and checks whatever the selection.
+   * Every story its `index.json` lists, whose options the run reads and checks whatever the selection, apart from
+   * those its `exclude` globs leave out.
    */
   allStories: Story[]
+  /**
+   * The stories its `exclude` globs leave out, in index order. They are never loaded or captured, and their baselines
+   * are kept.
+   */
+  excluded: Story[]
 }
 
 /**
@@ -377,6 +383,10 @@ function exitCodeOf(
  * `update` a baseline can't be read or decoded.
  */
 async function takingOf(run: SnapshotRun, tools: SnapshotTools, planned: PlannedSnapshot[]): Promise<Taking> {
+  const excludedStoryIds: ExcludedStoryIds = new Map(
+    run.selections.map(({ storybook, excluded }) => [storybook, excluded.map(({ id }) => id)]),
+  )
+
   if (tools.command === 'test') {
     return await testPlanOf(
       {
@@ -386,13 +396,14 @@ async function takingOf(run: SnapshotRun, tools: SnapshotTools, planned: Planned
         consistencyOnly: run.consistencyOnly,
         sharded: run.shard !== undefined,
         storybooks: run.selections.map(({ storybook }) => storybook),
+        excludedStoryIds,
       },
       planned,
     )
   }
 
   const storybooks = run.selections.map(({ storybook }) => storybook)
-  const update = await planUpdate(storybooks, planned, tools.visualDiff, run.workers)
+  const update = await planUpdate(storybooks, planned, tools.visualDiff, run.workers, excludedStoryIds)
 
   return { taken: update.snapshots, baselines: update.orphans }
 }

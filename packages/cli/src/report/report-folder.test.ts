@@ -223,6 +223,7 @@ describe('report.json', () => {
     selection: { by: 'all', base: null, changedFiles: null, fallback: null },
     reportDir: '.visual-check/report',
     storybooks: [],
+    excluded: [],
     counts: emptyTestCounts(),
     snapshots: [],
     error: { message: 'No Storybook.', storybooks: [] },

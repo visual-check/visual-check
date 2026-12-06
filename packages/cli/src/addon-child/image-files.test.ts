@@ -55,6 +55,7 @@ function storybookIn(dir: string, name = 'web'): ResolvedStorybook {
     configDir: join(dir, '.storybook'),
     baselines: join(dir, '.visual-check', 'baselines'),
     url: 'http://127.0.0.1:6006',
+    exclude: [],
   }
 }
 

@@ -5,7 +5,7 @@ import type { ResolvedStorybook } from '../config/resolve-config.js'
 import { displayPathOf } from '../report/display-path.js'
 import { countsLineOf } from '../reporter/counts-line.js'
 import type { VisualDiff } from '../visual-diff/visual-diff.js'
-import { checkConsistency, type StorybookBaselines } from './consistency-check.js'
+import { checkConsistency, type ExcludedStoryIds, type StorybookBaselines } from './consistency-check.js'
 import type { PlannedSnapshot } from './plan-snapshots.js'
 
 /**
@@ -109,8 +109,8 @@ async function checkBaselinesDecode(
  * `concurrency` at once. It goes one Storybook at a time so that a Storybook's undecodable baseline is reported before
  * the next one's folder that can't be listed. It takes every selected snapshot, and every snapshot outside the
  * selection that has no baseline, a broken one included, in the planned order. The orphans are the baselines no planned
- * snapshot calls for, selected or not, apart from any that could belong to a story whose stories file didn't load, and
- * any the file system takes for an expected baseline.
+ * snapshot calls for, selected or not, apart from any that could belong to a story whose stories file didn't load or
+ * that `exclude` leaves out, and any the file system takes for an expected baseline.
  *
  * @throws {BaselineError} When a folder can't be listed, or a baseline can't be read or decoded, for the first such
  * one in config order, then file name order. Or when a baseline's path can't be looked at, for one of the paths that
@@ -121,13 +121,14 @@ export async function planUpdate(
   planned: readonly PlannedSnapshot[],
   visualDiff: VisualDiff,
   concurrency: number,
+  excludedStoryIds: ExcludedStoryIds = new Map(),
 ): Promise<UpdatePlan> {
   const orphans: StorybookBaselines[] = []
   const missing = new Set<PlannedSnapshot>()
 
   for (const storybook of storybooks) {
     const own = planned.filter((snapshot) => snapshot.storybook === storybook)
-    const check = await checkConsistency([storybook], own)
+    const check = await checkConsistency([storybook], own, excludedStoryIds)
 
     await checkBaselinesDecode(
       check.storybooks.flatMap(({ paths }) => paths),

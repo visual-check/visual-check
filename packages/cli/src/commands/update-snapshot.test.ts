@@ -335,7 +335,14 @@ function snapshotOf(baseline?: Uint8Array, tolerance: Required<Tolerance> = defa
 
   return {
     item: {
-      storybook: { name: 'web', dir: '/web', configDir: '/web/.storybook', baselines: folder, url: 'http://web.test' },
+      storybook: {
+        name: 'web',
+        dir: '/web',
+        configDir: '/web/.storybook',
+        baselines: folder,
+        url: 'http://web.test',
+        exclude: [],
+      },
       story: { id: 'a', title: 'Title', name: 'Name', importPath: './a.stories.tsx' },
       mode: undefined,
       key: 'a',

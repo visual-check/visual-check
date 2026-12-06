@@ -36,6 +36,7 @@ describe('the report types exported from the package entry', () => {
       | 'selection'
       | 'reportDir'
       | 'storybooks'
+      | 'excluded'
       | 'counts'
       | 'snapshots'
       | 'warnings'

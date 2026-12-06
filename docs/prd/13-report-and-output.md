@@ -76,6 +76,7 @@ Top level:
 | `selection`       | How stories were picked: `{ by, base, changedFiles, fallback }`, where `by` is `"affected"`, `"all"` or `"filter"` ([Affected stories](11-affected-stories.md)) |
 | `reportDir`       | Relative to the config folder, or `null` when the folder isn't written: no config found, or the folder itself failed                                            |
 | `storybooks`      | `[{ name, url }]`. In a local affected run, only its required Storybooks ([Affected stories](11-affected-stories.md#required-storybooks))                       |
+| `excluded`        | `[{ storybook, importPath, stories }]`: each stories file a Storybook's `exclude` leaves out, with how many stories it holds. Empty on exit 2                   |
 | `counts`          | For `test`: `{ passed, flaky, differs, broken, missing, orphan }`. For `update`: `{ written, deleted, kept, broken, flaky }`                                    |
 | `snapshots`       | The entries                                                                                                                                                     |
 | `warnings`        | From `update`: `{ kind: "real-requests" \| "remote-content", host, stories, message }`                                                                          |

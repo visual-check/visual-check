@@ -4,6 +4,7 @@ import type { ResolvedStorybook } from '../config/resolve-config.js'
 import {
   emptyTestCounts,
   emptyUpdateCounts,
+  type ReportExcludedFile,
   type ReportSelection,
   type ReportShard,
   type ReportStorybook,
@@ -17,6 +18,7 @@ import {
 } from '../report/report-document.js'
 import { copyBaselineToReport, reportFolderOf } from '../report/report-folder.js'
 import type { Shard } from '../sharding/shard.js'
+import type { Story } from '../storybook/read-stories.js'
 import type { StorybookBaselines } from './consistency-check.js'
 import type { Selection } from './parse-command-line.js'
 import type { PlannedSnapshot } from './plan-snapshots.js'
@@ -88,6 +90,10 @@ export interface TestReportFacts {
    */
   storybooks: readonly ResolvedStorybook[]
   /**
+   * The stories files the Storybooks' `exclude` globs leave out, in config order then index order.
+   */
+  excluded: readonly ReportExcludedFile[]
+  /**
    * The run's exit code.
    */
   exitCode: number
@@ -106,6 +112,24 @@ export function reportSelectionOf(selection: Selection): ReportSelection {
   const by = selection.kind === 'filter' || selection.kind === 'affected' ? selection.kind : 'all'
 
   return { by, base: null, changedFiles: null, fallback: null }
+}
+
+/**
+ * Gives the stories files each Storybook's `exclude` globs leave out, in the order given then index order, each with
+ * how many stories it holds.
+ */
+export function excludedFilesOf(
+  storybooks: readonly { storybook: { name: string }; excluded: readonly Story[] }[],
+): ReportExcludedFile[] {
+  return storybooks.flatMap(({ storybook, excluded }) => {
+    const counts = new Map<string, number>()
+
+    for (const { importPath } of excluded) {
+      counts.set(importPath, (counts.get(importPath) ?? 0) + 1)
+    }
+
+    return [...counts].map(([importPath, stories]) => ({ storybook: storybook.name, importPath, stories }))
+  })
 }
 
 /**
@@ -181,6 +205,7 @@ export async function testReportFor(facts: TestReportFacts): Promise<TestReport>
     selection: facts.selection,
     reportDir,
     storybooks: facts.storybooks.map(({ name, url }) => ({ name, url })),
+    excluded: [...facts.excluded],
     counts: testCountsOf(results, orphans.length),
     snapshots: [...entries, ...orphans],
     error: null,
@@ -238,6 +263,7 @@ export function testErrorReportOf(facts: TestErrorReportFacts): TestReport {
     selection: facts.selection,
     reportDir: facts.written ? reportDir : null,
     storybooks: facts.storybooks.map(({ name, url }) => ({ name, url })),
+    excluded: [],
     counts: emptyTestCounts(),
     snapshots: [],
     error: {
@@ -269,6 +295,7 @@ export function updateReportFor(facts: UpdateReportFacts): UpdateReport {
     selection: facts.selection,
     reportDir,
     storybooks: facts.storybooks.map(({ name, url }) => ({ name, url })),
+    excluded: [...facts.excluded],
     counts: updateCountsOf(results, deleted.length),
     snapshots: [...entries, ...deleted],
     warnings: findings.warnings,
@@ -292,6 +319,7 @@ export function updateErrorReportOf(facts: UpdateErrorReportFacts): UpdateReport
     selection: facts.selection,
     reportDir: facts.written ? reportDir : null,
     storybooks: facts.storybooks.map(({ name, url }) => ({ name, url })),
+    excluded: [],
     counts: emptyUpdateCounts(),
     snapshots: [],
     warnings: [],

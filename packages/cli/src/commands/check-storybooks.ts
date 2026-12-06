@@ -1,3 +1,4 @@
+import { excludeStories } from '../storybook/excluded-stories.js'
 import { checkStoryPage, readStories, type Story } from '../storybook/read-stories.js'
 import { StorybookError, StorybookUnreachableError } from '../storybook/storybook-error.js'
 import { checkStorybookVersion } from '../storybook/storybook-version.js'
@@ -18,6 +19,10 @@ interface StorybookInRun {
    * Where the running Storybook is served.
    */
   url: string
+  /**
+   * The globs of the stories files to leave out, relative to `dir`.
+   */
+  exclude: readonly string[]
 }
 
 /**
@@ -33,9 +38,13 @@ interface CheckedStorybook<T extends StorybookInRun> {
    */
   version: string | undefined
   /**
-   * Its stories, from `index.json`.
+   * Its stories, from `index.json`, apart from those its `exclude` globs leave out.
    */
   stories: Story[]
+  /**
+   * The stories its `exclude` globs leave out, in index order.
+   */
+  excluded: Story[]
 }
 
 /**
@@ -61,34 +70,48 @@ interface UnreachableStorybook {
 }
 
 /**
- * What checking one Storybook gave: the version warning if it has one, and either the checked Storybook or the problem
- * that stops the run.
+ * What checking one Storybook gave: its warnings, about its version and its `exclude` globs that match nothing, and
+ * either the checked Storybook or the problem that stops the run.
  */
-type StorybookOutcome<T extends StorybookInRun> = { warning: string | undefined } & (
+type StorybookOutcome<T extends StorybookInRun> = { warnings: string[] } & (
   | CheckedStorybook<T>
   | { storybook: T; problem: string; unreachable: boolean }
 )
 
 /**
- * Checks one Storybook's version, then reads its stories, then checks that its story page doesn't redirect. A version
- * that is too old is the Storybook's problem, and its `index.json` isn't read. A Storybook's own error becomes a problem; any other error is thrown.
+ * Gives the warning for each of a Storybook's `exclude` globs that matches no stories file.
+ */
+function unmatchedWarningsOf(name: string, unmatched: readonly string[]): string[] {
+  return unmatched.map(
+    (glob) => `storybooks.${name}.exclude: ${JSON.stringify(glob)} matches no stories file in Storybook ${name}.`,
+  )
+}
+
+/**
+ * Checks one Storybook's version, then reads its stories and leaves out those its `exclude` globs match, then checks
+ * that its story page doesn't redirect. A version that is too old is the Storybook's problem, and its `index.json`
+ * isn't read. A glob that matches no stories file is a warning. A Storybook's own error becomes a problem; any other
+ * error is thrown.
  */
 async function checkOneStorybook<T extends StorybookInRun>(storybook: T, cwd: string): Promise<StorybookOutcome<T>> {
-  let warning: string | undefined
+  const warnings: string[] = []
 
   try {
     const check = checkStorybookVersion(storybook, cwd)
 
-    warning = check.warning
+    if (check.warning !== undefined) {
+      warnings.push(check.warning)
+    }
 
-    const stories = await readStories(storybook, cwd)
+    const { kept, excluded, unmatched } = excludeStories(await readStories(storybook, cwd), storybook.exclude)
 
+    warnings.push(...unmatchedWarningsOf(storybook.name, unmatched))
     await checkStoryPage(storybook)
 
-    return { storybook, version: check.version, stories, warning }
+    return { storybook, version: check.version, stories: kept, excluded, warnings }
   } catch (error) {
     if (error instanceof StorybookError) {
-      return { storybook, problem: error.message, unreachable: error instanceof StorybookUnreachableError, warning }
+      return { storybook, problem: error.message, unreachable: error instanceof StorybookUnreachableError, warnings }
     }
 
     throw error
@@ -96,11 +119,11 @@ async function checkOneStorybook<T extends StorybookInRun>(storybook: T, cwd: st
 }
 
 /**
- * Checks every Storybook in the run: the version of its installed `storybook`, then its stories from `index.json`, then
- * that its story page doesn't redirect. Each Storybook that passes comes back with its version and stories. Every
- * Storybook is checked, and every problem is reported, in config order, with the Storybooks where nothing answers, by
- * name and URL. With several Storybooks in the run and one of them unreachable, the problems end with a line that
- * suggests `--storybook`.
+ * Checks every Storybook in the run: the version of its installed `storybook`, then its stories from `index.json`,
+ * apart from those its `exclude` globs leave out, then that its story page doesn't redirect. Each Storybook that
+ * passes comes back with its version, its stories and the stories it leaves out. Every Storybook is checked, and
+ * every problem is reported, in config order, with the Storybooks where nothing answers, by name and URL. With several
+ * Storybooks in the run and one of them unreachable, the problems end with a line that suggests `--storybook`.
  *
  * @throws {Error} When a check fails in a way that isn't a Storybook's problem.
  */
@@ -109,14 +132,14 @@ export async function checkStorybooks<T extends StorybookInRun>(
   cwd: string,
 ): Promise<StorybookChecks<T>> {
   const outcomes = await Promise.all(storybooks.map((storybook) => checkOneStorybook(storybook, cwd)))
-  const warnings = outcomes.flatMap((outcome) => outcome.warning ?? [])
+  const warnings = outcomes.flatMap((outcome) => outcome.warnings)
   const failed = outcomes.filter((outcome) => 'problem' in outcome)
 
   if (failed.length === 0) {
     return {
       storybooks: outcomes
         .filter((outcome) => 'stories' in outcome)
-        .map(({ storybook, version, stories }) => ({ storybook, version, stories })),
+        .map(({ storybook, version, stories, excluded }) => ({ storybook, version, stories, excluded })),
       warnings,
     }
   }

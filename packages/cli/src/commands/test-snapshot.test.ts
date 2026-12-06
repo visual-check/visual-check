@@ -116,7 +116,14 @@ function setupOf(baseline: Uint8Array | undefined, retries: number): TestSetup {
 
   return {
     item: {
-      storybook: { name: 'web', dir: '/web', configDir: '/web/.storybook', baselines: folder, url: 'http://web.test' },
+      storybook: {
+        name: 'web',
+        dir: '/web',
+        configDir: '/web/.storybook',
+        baselines: folder,
+        url: 'http://web.test',
+        exclude: [],
+      },
       story: { id: 'a', title: 'Title', name: 'Name', importPath: './a.stories.tsx' },
       mode: undefined,
       key: 'a',

@@ -51,6 +51,7 @@ describe('resolveConfig defaults', () => {
           configDir: '/repo/.storybook',
           baselines: '/repo/.visual-check/baselines',
           url,
+          exclude: [],
         },
       ],
       baselinesFolders: ['/repo/.visual-check/baselines'],
@@ -226,7 +227,7 @@ describe('resolveConfig paths', () => {
   /**
    * The first resolved Storybook of a config with one Storybook.
    */
-  function only(settings: Partial<Pick<StorybookSettings, 'dir' | 'configDir' | 'baselines'>>) {
+  function only(settings: Partial<Pick<StorybookSettings, 'dir' | 'configDir' | 'baselines' | 'exclude'>>) {
     return resolve({ storybooks: { web: { url, ...settings } } }).storybooks[0]
   }
 
@@ -235,6 +236,13 @@ describe('resolveConfig paths', () => {
       dir: '/repo/apps/web',
       configDir: '/repo/apps/web/.storybook',
       baselines: '/repo/apps/web/.visual-check/baselines',
+    })
+  })
+
+  it('keeps exclude globs as written, relative to dir', () => {
+    expect(only({ dir: 'apps/web', exclude: ['./src/broken.stories.tsx'] })).toMatchObject({
+      dir: '/repo/apps/web',
+      exclude: ['./src/broken.stories.tsx'],
     })
   })
 
