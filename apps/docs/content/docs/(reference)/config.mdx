@@ -45,6 +45,7 @@ Each Storybook in `storybooks` takes these keys:
 | `dir` | The config file's folder | The folder Storybook runs in. |
 | `configDir` | `.storybook` in `dir` | Storybook's config folder. |
 | `baselines` | `.visual-check/baselines` in `dir` | The folder that holds the Storybook's baselines. It's the only visual-check folder you can move. Two Storybooks can't share one. |
+| `exclude` | `[]` | Globs of stories files to leave out, relative to `dir`, such as `'src/workflow/**'`. visual-check never loads them, and keeps their baselines. Use it for [a stories file that fails to load](/docs/broken-stories#a-stories-file-that-fails-to-load). |
 
 A run covers every Storybook in `storybooks`. To run one of them, pass its name with `--storybook`, as in `npm run visual:check -- --storybook web`.
 

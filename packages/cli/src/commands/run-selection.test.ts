@@ -8,6 +8,7 @@ import type { Story } from '../storybook/read-stories.js'
 import {
   effectiveSelectionOf,
   emptySelectionNotesOf,
+  excludedNotesOf,
   fallbackWarningOf,
   leftOutNotesOf,
   workOutRequiredStorybooks,
@@ -23,6 +24,7 @@ const storybook: ResolvedStorybook = {
   configDir: '/project/.storybook',
   baselines: '/project/.visual-check/baselines',
   url: 'http://web.test',
+  exclude: [],
 }
 
 /**
@@ -85,7 +87,7 @@ describe('emptySelectionNotesOf', () => {
   /**
    * What a run that selected nothing takes in the one Storybook.
    */
-  const nothing = [{ storybook, version: '10.0.0', stories: [], allStories: stories }]
+  const nothing = [{ storybook, version: '10.0.0', stories: [], allStories: stories, excluded: [] }]
   /**
    * The SHA of the base.
    */
@@ -111,7 +113,7 @@ describe('emptySelectionNotesOf', () => {
 
   it('gives no note when a Storybook has a selected story', () => {
     const other = { ...storybook, name: 'docs' }
-    const selections = [...nothing, { storybook: other, version: '10.0.0', stories, allStories: stories }]
+    const selections = [...nothing, { storybook: other, version: '10.0.0', stories, allStories: stories, excluded: [] }]
 
     expect(emptySelectionNotesOf({ base, changedFiles: 3, fallback: null }, selections)).toEqual([])
   })
@@ -150,18 +152,42 @@ const graphNeverAsked: FindReachedFiles = () => Promise.reject(new Error('The ru
  */
 const globsNeverRead: ReadStoriesMatchers = () => Promise.reject(new Error('The run read the stories globs.'))
 
+describe('excludedNotesOf', () => {
+  const storyIn = (id: string, importPath: string) => ({ id, title: id, name: id, importPath })
+
+  it('notes nothing for a Storybook that excludes nothing', () => {
+    expect(excludedNotesOf([{ storybook: { name: 'web' }, excluded: [] }])).toEqual([])
+  })
+
+  it('counts the stories files and stories each Storybook leaves out, in the order given', () => {
+    expect(
+      excludedNotesOf([
+        { storybook: { name: 'web' }, excluded: [storyIn('a', './a.stories.tsx')] },
+        { storybook: { name: 'docs' }, excluded: [] },
+        {
+          storybook: { name: 'shop' },
+          excluded: [storyIn('b', './b.stories.tsx'), storyIn('c', './c.stories.tsx'), storyIn('d', './c.stories.tsx')],
+        },
+      ]),
+    ).toEqual([
+      'storybooks.web.exclude leaves out 1 stories file with 1 story. Their baselines are kept.',
+      'storybooks.shop.exclude leaves out 2 stories files with 3 stories. Their baselines are kept.',
+    ])
+  })
+})
+
 describe('workOutRunSelection', () => {
   /**
    * The input of a run that traced no changes and leaves no Storybook out.
    */
   const input = {
-    storybooks: [{ storybook, version: '10.0.0', stories }],
+    storybooks: [{ storybook, version: '10.0.0', stories, excluded: [] }],
     required: { traced: undefined, leftOut: [] },
   }
 
   it('keeps every story for all, working nothing out', async () => {
     expect(await workOutRunSelection({ ...input, selection: { kind: 'all' } })).toEqual({
-      selections: [{ storybook, version: '10.0.0', stories, allStories: stories }],
+      selections: [{ storybook, version: '10.0.0', stories, allStories: stories, excluded: [] }],
       report: { by: 'all', base: null, changedFiles: null, fallback: null },
       warning: '',
       notes: [],
@@ -208,6 +234,7 @@ describe('workOutRequiredStorybooks', () => {
       configDir: join(repo, 'apps', name, '.storybook'),
       baselines: join(repo, 'apps', name, '.visual-check/baselines'),
       url: `http://${name}.test`,
+      exclude: [],
     }))
     const reads: string[] = []
     const readStoriesMatchers: ReadStoriesMatchers = async ({ dir }) => {
@@ -344,7 +371,7 @@ describe('workOutRunSelection for affected', () => {
 
     return await workOutRunSelection({
       selection: { kind: 'affected' },
-      storybooks: [{ storybook: run.storybook, version: '10.0.0', stories }],
+      storybooks: [{ storybook: run.storybook, version: '10.0.0', stories, excluded: [] }],
       required: { traced, leftOut: options.leftOut ?? [] },
     })
   }

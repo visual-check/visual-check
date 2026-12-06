@@ -137,6 +137,7 @@ const checkStorybook = noPair(
       dir: oneValue(nonEmptyString),
       configDir: oneValue(nonEmptyString),
       baselines: oneValue(nonEmptyString),
+      exclude: arrayOf(nonEmptyString, "an array of globs, such as ['src/broken.stories.tsx']"),
     } satisfies Record<keyof StorybookSettings, Check>,
     `{ url: '${exampleUrl}' }`,
   ),

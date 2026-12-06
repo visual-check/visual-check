@@ -47,6 +47,20 @@ A file that takes longer than the config's `readyTimeout` to load is `load-faile
 
 While a file fails to load, `update` keeps its baselines rather than deleting them as left over from removed stories. The check in CI fails until the file loads again.
 
+When you can't fix the file yet, for example because it only breaks in the static build visual-check checks, leave it out with the Storybook's `exclude` in the config. `disable: true` can't help here, because visual-check reads it from the file that doesn't load.
+
+```ts title="visual-check.config.ts"
+import { defineConfig } from '@visual-check/cli'
+
+export default defineConfig({
+  storybooks: {
+    web: { url: 'http://127.0.0.1:6006', exclude: ['src/workflow/edit-action.stories.tsx'] },
+  },
+})
+```
+
+Each glob is relative to the Storybook's `dir` and matches the stories file paths in Storybook's `index.json`. visual-check never loads an excluded file and keeps its baselines, so nothing has to be written again once you take it out of `exclude`. Each run notes how many files and stories `exclude` leaves out, and the report lists them in `excluded`. A glob that matches no stories file gets a warning, so remove it once the file is fixed.
+
 ## A story that navigates away
 
 When a story's page goes to another page, usually because `play` clicked a link, visual-check captures the story again on a fresh page, up to two more times. If it still navigates away, the story is broken with the reason `navigated-away`, and the message names where it went:

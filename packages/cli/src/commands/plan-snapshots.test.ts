@@ -19,6 +19,7 @@ function storybookOf(name: string): ResolvedStorybook {
     configDir: `/${name}/.storybook`,
     baselines: `/${name}/baselines`,
     url: `http://${name}.test`,
+    exclude: [],
   }
 }
 

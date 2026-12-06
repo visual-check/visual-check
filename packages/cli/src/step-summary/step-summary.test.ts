@@ -50,6 +50,7 @@ function updateReportWith(entries: UpdateReportEntry[], counts: Partial<UpdateRe
     selection: { by: 'all', base: null, changedFiles: null, fallback: null },
     reportDir: '.visual-check/report',
     storybooks: [{ name: 'web', url: 'http://localhost:6006' }],
+    excluded: [],
     counts: { ...emptyUpdateCounts(), ...counts },
     snapshots: entries,
     warnings: [],

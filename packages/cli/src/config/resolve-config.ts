@@ -39,6 +39,10 @@ export interface ResolvedStorybook {
    * Where the running Storybook is served, for the current environment.
    */
   url: string
+  /**
+   * The globs of the stories files to leave out, relative to `dir`, as written.
+   */
+  exclude: string[]
 }
 
 /**
@@ -266,6 +270,7 @@ function resolveStorybook(name: string, settings: StorybookSettings, options: Re
     configDir: configDirOf(settings, options.path),
     baselines: settings.baselines === undefined ? defaultBaselinesIn(dir) : resolve(dir, settings.baselines),
     url: urlSideOf(settings, options.ci),
+    exclude: [...(settings.exclude ?? [])],
   }
 }
 

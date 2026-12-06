@@ -58,6 +58,27 @@ export interface ReportStorybook {
 }
 
 /**
+ * A stories file a Storybook's `exclude` globs leave out: its stories are never loaded or captured, and their
+ * baselines are kept.
+ *
+ * @public
+ */
+export interface ReportExcludedFile {
+  /**
+   * The Storybook's name.
+   */
+  storybook: string
+  /**
+   * The stories file, as `index.json` gives it.
+   */
+  importPath: string
+  /**
+   * How many stories `index.json` lists in it.
+   */
+  stories: number
+}
+
+/**
  * The shard a `test` run covered.
  *
  * @public
@@ -747,6 +768,10 @@ export interface TestReport {
    */
   storybooks: ReportStorybook[]
   /**
+   * The stories files the Storybooks' `exclude` globs leave out, in config order then index order. Empty on exit 2.
+   */
+  excluded: ReportExcludedFile[]
+  /**
    * The counts.
    */
   counts: TestReportCounts
@@ -808,6 +833,10 @@ export interface UpdateReport {
    */
   storybooks: ReportStorybook[]
   /**
+   * The stories files the Storybooks' `exclude` globs leave out, in config order then index order. Empty on exit 2.
+   */
+  excluded: ReportExcludedFile[]
+  /**
    * The counts.
    */
   counts: UpdateReportCounts
@@ -862,6 +891,7 @@ export function testReportOf(input: TestReportInput): TestReport {
     selection: input.selection,
     reportDir: input.reportDir,
     storybooks: input.storybooks,
+    excluded: input.excluded,
     counts: input.counts,
     snapshots: input.snapshots,
     warnings: [],
@@ -885,6 +915,7 @@ export function updateReportOf(input: UpdateReportInput): UpdateReport {
     selection: input.selection,
     reportDir: input.reportDir,
     storybooks: input.storybooks,
+    excluded: input.excluded,
     counts: input.counts,
     snapshots: input.snapshots,
     warnings: input.warnings,

@@ -24,6 +24,7 @@ describe('runOutputOf', () => {
     selection: { by: 'all', base: null, changedFiles: null, fallback: null },
     reportDir: '.visual-check/report',
     storybooks: [{ name: 'web', url: 'http://localhost:6006' }],
+    excluded: [],
     counts: emptyTestCounts(),
     snapshots: [],
     error: null,

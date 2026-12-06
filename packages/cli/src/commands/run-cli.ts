@@ -41,7 +41,7 @@ import { localUpdateOf } from './local-update.js'
 import { parseCommandLine, type RunOptions, UsageError } from './parse-command-line.js'
 import { type BrowserPlacement, type PlaceBrowserOptions, placeBrowser, workerCountOf } from './place-browser.js'
 import { type RunOutput, reportLineOf, runOutputOf } from './run-output.js'
-import { type TestReportFacts, testReportFor, updateReportFor } from './run-report.js'
+import { excludedFilesOf, type TestReportFacts, testReportFor, updateReportFor } from './run-report.js'
 import {
   effectiveSelectionOf,
   type RequiredStorybooks,
@@ -646,9 +646,10 @@ interface CheckedRun {
    */
   placement: BrowserPlacement
   /**
-   * Each Storybook the run requires, in config order, with its version and stories.
+   * Each Storybook the run requires, in config order, with its version, its stories and the stories its `exclude`
+   * globs leave out.
    */
-  storybooks: { storybook: ResolvedStorybook; version: string | undefined; stories: Story[] }[]
+  storybooks: { storybook: ResolvedStorybook; version: string | undefined; stories: Story[]; excluded: Story[] }[]
   /**
    * The warnings the checks printed, each on its own line.
    */
@@ -764,6 +765,7 @@ async function selectedOutcomeOf(
     configPath: config.path,
     selection: selection.report,
     storybooks: checked.storybooks.map(({ storybook }) => storybook),
+    excluded: excludedFilesOf(checked.storybooks),
     exitCode: result.exitCode,
     findings: result.findings,
   }

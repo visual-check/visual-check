@@ -104,6 +104,13 @@ export interface StorybookSettings {
    * works too.
    */
   baselines?: string
+  /**
+   * Globs of stories files to leave out, relative to `dir`, matched against the stories file paths in `index.json`
+   * before any of them is loaded. An excluded file's stories are never loaded or captured, and their baselines are
+   * kept. Meant for a stories file that can't load, where `disable: true` can't help. `*` and `**` skip names that
+   * start with `.`. Defaults to `[]`.
+   */
+  exclude?: string[]
 }
 
 /**

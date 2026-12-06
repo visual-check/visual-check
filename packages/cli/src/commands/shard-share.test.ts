@@ -42,7 +42,7 @@ function storybookOf(root: string, name: string, baselines: readonly string[] = 
     writeFileSync(join(folder, `${stem}.png`), '')
   }
 
-  return { name, dir, configDir: join(dir, '.storybook'), baselines: folder, url: `http://${name}.test` }
+  return { name, dir, configDir: join(dir, '.storybook'), baselines: folder, url: `http://${name}.test`, exclude: [] }
 }
 
 /**

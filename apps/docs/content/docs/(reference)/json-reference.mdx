@@ -49,6 +49,10 @@ To find a visual diff, join the config file's folder, `reportDir` and `images.di
 | `storybooks` | The Storybooks of the run. A local run of affected stories lists only the Storybooks it needed. |
 | `storybooks[].name` | The Storybook's name. |
 | `storybooks[].url` | The Storybook's URL. |
+| `excluded` | The stories files a Storybook's [`exclude`](/docs/config#storybooks) leaves out, never loaded or captured. Empty when the run exits 2. |
+| `excluded[].storybook` | The Storybook's name. |
+| `excluded[].importPath` | The stories file, as Storybook's `index.json` gives it. |
+| `excluded[].stories` | How many stories it holds. |
 | `counts` | How many snapshots ended each way. |
 | `counts.passed` | How many snapshots passed, flaky ones included. Only `test` sets it. |
 | `counts.flaky` | In `test`, how many snapshots passed on a retry. In `update`, how many snapshots had loads that disagreed, as [In update](/docs/flaky-snapshots#in-update) explains. |

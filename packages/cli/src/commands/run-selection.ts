@@ -59,9 +59,13 @@ interface IndexedStorybook {
    */
   version: string | undefined
   /**
-   * Every story its `index.json` lists, whatever the selection.
+   * Every story its `index.json` lists, whatever the selection, apart from those its `exclude` globs leave out.
    */
   stories: Story[]
+  /**
+   * The stories its `exclude` globs leave out, in index order.
+   */
+  excluded: Story[]
 }
 
 /**
@@ -170,8 +174,8 @@ export interface RunSelection {
    */
   warning: string
   /**
-   * The notes printed after the header: that no story is affected, with a hint at `--all`, then the Storybooks the
-   * run leaves out, or none.
+   * The notes printed after the header: the stories each Storybook's `exclude` leaves out, then that no story is
+   * affected, with a hint at `--all`, then the Storybooks the run leaves out, or none.
    */
   notes: string[]
 }
@@ -253,6 +257,34 @@ export function leftOutNotesOf(leftOut: readonly { name: string }[]): string[] {
 }
 
 /**
+ * Counts a noun: `1 story`, `2 stories`.
+ */
+function countOf(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`
+}
+
+/**
+ * Gives a note for each Storybook whose `exclude` globs leave stories out, in the order given: how many stories files
+ * and stories they leave out, and that their baselines are kept.
+ */
+export function excludedNotesOf(
+  storybooks: readonly { storybook: { name: string }; excluded: readonly Story[] }[],
+): string[] {
+  return storybooks.flatMap(({ storybook, excluded }) => {
+    if (excluded.length === 0) {
+      return []
+    }
+
+    const files = new Set(excluded.map(({ importPath }) => importPath)).size
+
+    return [
+      `storybooks.${storybook.name}.exclude leaves out ${countOf(files, 'stories file', 'stories files')} with ` +
+        `${countOf(excluded.length, 'story', 'stories')}. Their baselines are kept.`,
+    ]
+  })
+}
+
+/**
  * Works out the Storybooks a run requires, before any of them is reached. A run that doesn't cover the affected
  * stories, or does in CI, requires every Storybook in it. A local affected run traces the changed files since the
  * base once, then requires only the Storybooks `requiredStorybooksIn` says, reading their stories globs with
@@ -296,8 +328,8 @@ export async function workOutRequiredStorybooks(input: RequiredStorybooksInput):
  * ID it matches. `affected` reads the traced changes with the config file's `affected` globs, and keeps the affected
  * stories: the stories of the affected stories files and the stories of the changed baselines, or every story of a
  * Storybook a change reaches as a whole; when that can't be worked out, it keeps every story, with a warning that
- * says why. An affected run that keeps no story at all gets a note that hints at `--all`, and one that leaves
- * Storybooks out a note that names them.
+ * says why. Each Storybook whose `exclude` globs leave stories out gets a note that counts them. An affected run that
+ * keeps no story at all gets a note that hints at `--all`, and one that leaves Storybooks out a note that names them.
  */
 export async function workOutRunSelection(input: RunSelectionInput): Promise<RunSelection> {
   const { selection, storybooks } = input
@@ -314,7 +346,7 @@ export async function workOutRunSelection(input: RunSelectionInput): Promise<Run
       })),
       report: reportSelectionOf(selection),
       warning: '',
-      notes: [],
+      notes: excludedNotesOf(storybooks),
     }
   }
 
@@ -338,6 +370,6 @@ export async function workOutRunSelection(input: RunSelectionInput): Promise<Run
     selections,
     report: { by: 'affected', base: traced.base, changedFiles: traced.changedFiles, fallback: traced.fallback },
     warning: fallbackWarningOf(traced.fallback),
-    notes: [...emptySelectionNotesOf(traced, selections), ...leftOutNotesOf(leftOut)],
+    notes: [...excludedNotesOf(storybooks), ...emptySelectionNotesOf(traced, selections), ...leftOutNotesOf(leftOut)],
   }
 }
