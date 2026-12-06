@@ -6,6 +6,7 @@ Every option a project sets for a Storybook, a stories file or a story lives in 
 
 - Knowing the baseline set (missing baselines, orphans, `test --consistency`) takes a browser page that imports every stories file, not just `index.json`. It still captures nothing. On a dev server, even an `--affected` run compiles every stories file once per server.
 - `extract()`, which Chromatic uses, lost because it loads every file in one `Promise.all`, so one stories file that fails to load would stop every run. Loaded one at a time, such a file makes its stories broken stories and fails the consistency check ([Reading per-story options](https://github.com/visual-check/visual-check/issues/46)).
+- Parameters live in the stories file, so a file that can't load can't be left out through `disable`. The config's `storybooks.<name>.exclude` is the one exception to this decision: globs of stories files, read from `index.json` before anything loads, that leave whole files out. It takes no story IDs, since a story inside a file that loads has `disable`. An excluded file's baselines are kept, as for a file that fails to load ([#295](https://github.com/visual-check/visual-check/issues/295)).
 - `loadStory` and the preview store are Storybook internals. The adapter absorbs changes to them.
 - visual-check reads no tags, not even Storybook's `!test`.
 - Moving options out of parameters later would break every project's stories.
