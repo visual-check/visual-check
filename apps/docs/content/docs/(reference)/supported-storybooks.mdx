@@ -5,6 +5,10 @@ description: Which Storybook versions visual-check supports and when one is drop
 
 visual-check supports Storybook %storybookVersions%. The [Storybook addon](/docs/storybook-addon) needs Storybook %addonStorybookVersions%.
 
+## Frameworks
+
+visual-check captures each story on the page where Storybook renders it, so it works with any framework Storybook supports, such as React, Vue, Angular and Svelte. Stories written in Svelte CSF set their options as [Story options](/docs/story-options#svelte-csf) shows. The helpers for [grid stories](/docs/grid-stories#write-a-grid-story) have entries for React, Vue and Angular, and one for Storybook's html and web-components renderers.
+
 ## When a version is dropped
 
 A Storybook major version stays supported while Storybook still ships fixes for it. Storybook fixes its latest major, and ships security fixes for the two majors before it. So Storybook 9 gets fixes until Storybook 12 is stable, and visual-check supports it at least that long. After that, visual-check drops it only in one of its own major releases.
