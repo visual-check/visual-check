@@ -51,8 +51,10 @@ The public repo `visual-check/test-apps` proves that the packages about to be pu
 
 ## When they run
 
-- **On every PR of this repo,** through test-apps' reusable workflow, so breakage shows before release day.
+- **On release-please's PR,** through test-apps' reusable workflow, which must pass before the PR merges and anything is tagged. On any other PR of this repo the job is skipped, and the check main requires passes.
+- **Nightly, on main,** with main's packed packages, so breakage shows between releases. A failed run opens an issue, or comments on the one still open.
 - **Before every publish.** The release workflow packs the files, runs the test apps on them, and publishes those same files only when every job passes ([Release process](19-release.md)).
+- **On test-apps' own PRs and main,** through its own CI, so a new app proves itself on its PR.
 - **On every browser bump's PR,** with the new browser package and the image merging publishes. When the bump moves pixels, they run from the test-apps branch named like the bump's: the reusable workflow checks out a branch named like the caller's when there is one.
 
 ## What this covers for other areas
@@ -68,6 +70,7 @@ The public repo `visual-check/test-apps` proves that the packages about to be pu
 - Decided in the mantine field trial (#227) and its triage (#243): mantine joins, with `@mantine/core`'s stories only.
 - Decided in the spartan field trial (#228) and its triage (#248): spartan joins, with every story, its config as `init` writes it, and an affected run after a global stylesheet change.
 - Decided in the primer/react field trial (#229) and its triage (#268): primer/react joins, with every story and no workarounds for the bugs the trial found.
+- Decided while scoping the carbon field trial (#290) and building it (#318): carbon's build made running every app on every PR too slow, so the test apps move off ordinary PRs to release-please's PR, with a nightly run on main. release-please opens its PR as a GitHub App so CI runs on it.
 - Decided while building the browser package release (#95): the reusable workflow checks out the test-apps branch named like the caller's when one exists, and passes it to the Action's reusable workflow through its `ref` input. Update baselines takes `visual-check-ref`, the visual-check branch whose packages and image it runs.
 
 [33]: https://github.com/visual-check/visual-check/issues/33

@@ -2,7 +2,7 @@
 
 Part of the [v1 PRD](README.md). Terms come from the [glossary](../../GLOSSARY.md).
 
-This repo's CI checks the code, runs the built CLI against the repo's own small Storybooks, and calls the test apps on every PR. Runner minutes aren't a constraint: the repos are public, so hosted runners are free.
+This repo's CI checks the code, runs the built CLI against the repo's own small Storybooks, and calls the test apps on release-please's PR and nightly. Runner minutes aren't a constraint: the repos are public, so hosted runners are free.
 
 ## On every PR
 
@@ -12,7 +12,7 @@ This repo's CI checks the code, runs the built CLI against the repo's own small 
 | Node 22              | Linux, Node 22       | Unit tests and one end-to-end run, because 22 is the minimum                                                                                                                                                                                                                                        |
 | Own Storybooks       | Linux                | The built CLI against this repo's test Storybooks, and on 10 the addon's end-to-end check (below)                                                                                                                                                                                                   |
 | Setup                | Linux                | `init` under each package manager, and on a monorepo (below)                                                                                                                                                                                                                                        |
-| Test apps            | Linux and Windows    | test-apps' reusable workflow, on the packed packages ([Test apps](17-test-apps.md))                                                                                                                                                                                                                 |
+| Test apps            | Linux and Windows    | test-apps' reusable workflow, on the packed packages, on release-please's PR only ([Test apps](17-test-apps.md)). The Test apps gate job, which main's branch rules require, fails there unless they passed, and passes on any other PR                                                             |
 | macOS without Docker | macOS, Apple Silicon | `init`, affected stories, baseline files, the skill script's own tests, starting and stopping Storybook, the no-Docker error, one `host` capture, and the addon's end-to-end check with `host`                                                                                                      |
 | Ubuntu `host`        | Linux                | One `host` capture, where Chromium's sandbox can't start and visual-check relaunches without it                                                                                                                                                                                                     |
 | Windows skill script | Windows              | The skill script's and the agent skill's own tests, then, with the browser on the host and no Docker: the script starts and stops Storybook, reuses one already running, stops at a port mismatch, starts only the Storybook a change reaches, and an interrupt mid-run stops Storybook and the CLI |
@@ -31,6 +31,8 @@ This repo's CI checks the code, runs the built CLI against the repo's own small 
 Nightly, and not blocking:
 
 - An Intel Mac runs the browser container through Colima. One small test app, react-inspector, covers the proxy, and the skill script's end-to-end cases on this repo's own test Storybook cover process cleanup. It's 6–8 times slower than Linux, so the app runs with 2 workers and gives each story 60 s to be ready. GitHub retires the macOS 15 Intel runner in August 2027. It has announced no firm date for macOS 26, which this uses.
+- Every test app, on main's packed packages, through test-apps' reusable workflow.
+- A scheduled run that fails opens the issue "Nightly run failed", or comments on it while it's open, since a scheduled run's failure emails only whoever last changed its cron.
 - A pull request that changes the nightly workflow runs it too.
 
 A pull request that changes the release workflow, or the pack workflow it calls, runs the release workflow as a dry run ([Release process](19-release.md)).
