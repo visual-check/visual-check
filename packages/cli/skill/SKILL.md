@@ -25,7 +25,7 @@ node .agents/skills/visual-check/scripts/run.mjs test
 
 - `test` with no flag covers the affected stories: the ones the changed files can alter.
 - Add `--all`, `--filter <regex>` or `--storybook <name>` only when asked. `--all` covers every story, `--filter` the stories whose ID matches, and `--storybook` narrows the run to one Storybook.
-- Run `update` (`node .agents/skills/visual-check/scripts/run.mjs update`) only when the user asks for it. It writes missing and failing baselines and deletes orphans. Never run it to make a failure pass.
+- Run `update` (`node .agents/skills/visual-check/scripts/run.mjs update`) only when the user asks for it. It writes missing and failing baselines and deletes orphans. `--affected` and `--filter` narrow only the failing baselines: it still writes every missing baseline. Never run it to make a failure pass.
 - The script adds `--reporter json`. Don't pass another reporter.
 
 The script prints the run's JSON report on stdout, and its own lines and the CLI's progress on stderr. It exits with the run's code: 0 when everything passes, 1 for a problem in the project, 2 for a tool, config or environment failure.
