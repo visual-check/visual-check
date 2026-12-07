@@ -75,6 +75,39 @@ In a Svelte CSF stories file, a `.stories.svelte` file that Storybook reads thro
 
 Storybook merges these parameters with `preview`'s, as it does for any stories file. Every story in this file is captured as its `.table` element, in its default capture and in the `dark` mode, and `Wide` is also captured at a width of 1440.
 
+### Stories in workspace packages
+
+When one Storybook shows stories that live in the packages of a monorepo, a stories file in a package imports the same helper from the Storybook's config folder, however deep the path, such as `'../../../.storybook/visual-check'`. Storybook compiles stories files itself, so the import works in Storybook and in visual-check. Don't declare the modes again inside a package: a Storybook declares its modes once.
+
+A package that builds itself with `tsc` can't compile that import, because the config folder is outside the package's project. The build fails with `error TS6307` or `error TS6059` and can leave compiled copies of `visual-check.ts` in the config folder. Stories aren't part of what a package ships, so leave them out of its build, and type-check them with `tsc --noEmit` on a config that includes them:
+
+```json title="packages/ui/tsconfig.build.json"
+{
+  "extends": "./tsconfig.json",
+  "include": ["src"],
+  "exclude": ["src/**/*.stories.*"]
+}
+```
+
+If the monorepo also rejects an import that leaves its package, as `turbo boundaries` does, move `visual-check.ts` into a workspace package of its own, which lists `@visual-check/storybook` in its `devDependencies` at the version the rest of the project uses:
+
+```json title="packages/storybook-config/package.json"
+{
+  "name": "@acme/storybook-config",
+  "private": true,
+  "type": "module",
+  "exports": { "./visual-check": "./visual-check.ts" }
+}
+```
+
+Add that package to the `devDependencies` of each package that holds stories, and of the one that holds the Storybook, then import the helper by its name in `preview` and in every stories file:
+
+```ts title="packages/ui/src/button.stories.ts"
+import { visualCheck } from '@acme/storybook-config/visual-check'
+```
+
+The file works as it did in the config folder. Where an error message names `<configDir>/visual-check.ts`, it means this file.
+
 ## Options
 
 Every option is optional. Where the default says "the config's", the story takes the config key of the same name unless one of the three levels sets its own.
