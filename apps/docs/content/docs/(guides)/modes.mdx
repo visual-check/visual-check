@@ -175,7 +175,7 @@ export const visualCheck = defineVisualCheck<Globals>()({
 
 A mode's globals go into the story's URL, and Storybook drops a global from the URL when it can't read it back. So before it captures anything, visual-check checks each global that a listed mode sets:
 
-- Your Storybook must declare the global. On Storybook 9.1 and 10, that means a key in `initialGlobals` or `globalTypes` in `preview`. On Storybook 11, it means a key in `initialGlobals`.
+- Your Storybook must declare the global, as a key in `initialGlobals` or `globalTypes` in `preview`. On Storybook 11, `globalTypes` no longer gives a global its starting value, so set the value your default capture should use in `initialGlobals`.
 - The global's name, and a string value, may hold only letters, digits, spaces, `_` and `-`. The name can't be empty. A number value must be written in plain decimal digits, such as `1.5` or `-2`. `true` and `false` work as they are.
 - The story and its stories file mustn't pin the same global in their own `globals`. The pinned value would win, and the mode's snapshot would look the same as the default capture.
 

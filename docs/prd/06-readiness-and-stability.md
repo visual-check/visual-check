@@ -30,7 +30,7 @@ A story runs under visual-check as it does in plain Storybook. visual-check wait
   - **9.1 and 10:** it empties the pause stylesheets that Storybook's test path adds after `play`, as they're added.
   - **11:** Storybook finishes finite CSS animations and transitions itself, and parks infinite ones on their first frame. visual-check waits for the end events its `finish()` leaves pending, and pins what it parked as it pins its own.
   - **11:** globals are seeded from `initialGlobals` only. A mode's global counts as declared exactly when that Storybook would accept it from the URL.
-  - **11:** the `wait` hook's context loses `argTypes`, `kind` and `story`, as `play`'s does.
+  - **11:** the `wait` hook's context loses `kind` and `story`, as `play`'s does. Unlike `play`'s, it still holds `argTypes`.
 
 ## Storybook's test path
 
