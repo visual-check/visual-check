@@ -94,13 +94,15 @@ packages/cli/src/
 
 ```
 packages/storybook/src/
-  index.ts              entry: defineVisualCheck, forceStates, waitForRequests, the framework-free grid module and the plain-DOM port
+  index.ts              entry: defineVisualCheck, forceStates, waitForRequests, waitForQuietDom, the framework-free grid module and the plain-DOM port
   react.ts              entry: the React port, @visual-check/storybook/react
   vue.ts                entry: the Vue port, @visual-check/storybook/vue
   angular.ts            entry: the Angular port, @visual-check/storybook/angular
   per-story-options/    defineVisualCheck: a story's visualCheck parameter and its types
   forced-state/         forceStates: twin selectors for forced states in every stylesheet and shadow root
   open-requests/        watchRequests and waitForRequests: counts the page's open fetch and XHR calls, and waits until none is open
+  dom-changes/          waitForQuietDom: observes the page's DOM changes, and waits until none comes for a while
+  quiet-period/         the quiet and max timers both wait helpers share
   grid-story/           the framework-free grid: rows, captions and every element's inline styles
   react-port/           adapter: React: <Combinations>
   dom-port/             adapter: plain DOM: combinations()

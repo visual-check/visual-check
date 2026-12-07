@@ -1,3 +1,4 @@
+import { type WaitForQuietDomOptions, waitForQuietDom } from './dom-changes/dom-changes.js'
 import { type CombinationsInput, combinations } from './dom-port/combinations.js'
 import { forceStates } from './forced-state/force-states.js'
 import type { ForcedState } from './forced-state/forced-states.js'
@@ -49,8 +50,18 @@ export type {
   VisualCheckDeclaration,
   VisualCheckOptions,
   VisualCheckParameter,
+  WaitForQuietDomOptions,
   WaitForRequestsOptions,
   WaitHook,
   WrittenMask,
 }
-export { combinations, defineVisualCheck, forceStates, gridAttribute, gridLayoutOf, waitForRequests, watchRequests }
+export {
+  combinations,
+  defineVisualCheck,
+  forceStates,
+  gridAttribute,
+  gridLayoutOf,
+  waitForQuietDom,
+  waitForRequests,
+  watchRequests,
+}
