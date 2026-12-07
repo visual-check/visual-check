@@ -117,6 +117,7 @@
   "tall-list--default": "passed",
   "typography--generic-families": "passed",
   "wait--awaits-late-content": "passed",
+  "wait--awaits-quiet-dom": "passed",
   "wait--awaits-requests": "passed",
   "wait--inherits-preview-wait": "passed",
   "wait--own-wait": "passed",
