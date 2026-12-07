@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.5](https://github.com/visual-check/visual-check/compare/storybook-v0.2.4...storybook-v0.2.5) (2026-12-07)
+
+
+### Features
+
+* **storybook:** ready-made waitForQuietDom wait helper for script-driven motion ([#325](https://github.com/visual-check/visual-check/issues/325)) ([de16bd6](https://github.com/visual-check/visual-check/commit/de16bd671a34cb941811beaa99edd95b943cb5bb))
+
+
+### Bug Fixes
+
+* **cli:** match expected page errors against the printed line as well as the text ([#305](https://github.com/visual-check/visual-check/issues/305)) ([68483dd](https://github.com/visual-check/visual-check/commit/68483dd09c6be24421a35b7abd0cb0e9bb444adb))
+
 ## [0.2.4](https://github.com/visual-check/visual-check/compare/storybook-v0.2.3...storybook-v0.2.4) (2026-12-05)
 
 
