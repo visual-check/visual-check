@@ -1,0 +1,330 @@
+---
+title: Coming from Lost Pixel
+description: Carry the decisions in your Lost Pixel config and story parameters over to visual-check, from disabled stories and breakpoints to waits and masks.
+---
+
+If your project checks its stories with Lost Pixel, its `lostpixel.config.ts` and the `lostpixel` key in your stories' parameters hold decisions that visual-check needs too: which stories to leave out, which ones need time before the capture, which widths to capture and what to paint over. visual-check reads neither of them, so without this page you would find each case again when a run fails on it. This page shows the visual-check option for each Lost Pixel setting, so you can carry the decisions over before your first run.
+
+The Lost Pixel team stopped developing it in 2026 and archived its repository, so 3.22.0 is its last release. That release still reads the stories of a Storybook 9.1, the oldest version visual-check supports, so both tools can read the same stories while you move. visual-check's options go in `parameters` beside `lostpixel`, through the `visualCheck(...)` helper, and neither tool reads the other's key. [Story options](/docs/story-options#where-to-set-them) explains where the helper's options go.
+
+## Each setting and its option
+
+The table covers the keys of `lostpixel.config.ts` and of a story's `parameters.lostpixel`. Where a setting can be set in both places, it has one row.
+
+| Lost Pixel setting | visual-check option |
+|---|---|
+| `storybookShots.storybookUrl` | The Storybook's [`url`](#where-the-storybook-is) in `visual-check.config.ts` |
+| `parameters.lostpixel.disable` and `parameters.storyshots.disable` | [`disable: true`](#leave-a-story-out) |
+| `filterShot` and `filterItemsToCheck` | [`disable: true`](#leave-a-story-out) in the stories' files, or the Storybook's `exclude` |
+| `breakpoints`, in the config, in `storybookShots` or on a story | One [mode per width](#breakpoints) |
+| `mask`, in `storybookShots` or on a story | [Masks](#masks) |
+| `elementLocator`, in `storybookShots` or on a story | [`element`](#capture-one-element) |
+| `waitForFirstRequest`, `waitForLastRequest` and `timeouts.networkRequests` | [`watchRequests()` and `waitForRequests()`](#wait-for-network-requests) in `preview` |
+| `waitBeforeScreenshot`, in the config or on a story | A [`wait` hook](#replace-a-fixed-wait) that waits for what the time waited for |
+| `storybookShots.waitForSelector` | A [`wait` hook](#wait-for-an-element) in `preview` |
+| `beforeScreenshot` | A [`wait` hook](#code-that-ran-before-the-screenshot), or a `play` function |
+| `afterScreenshot` | Nothing to set. visual-check writes `report.json`, as [Code that ran before the screenshot](#code-that-ran-before-the-screenshot) explains. |
+| `threshold`, in the config or on a story | [`tolerance`](#tolerance), with the same number in a different form |
+| `compareEngine` | Nothing to set. visual-check always compares with pixelmatch. |
+| `configureBrowser` and `parameters.viewport` | The config's [`viewport`, `colorScheme`, `locale` and `timezone`](#browser-settings), and the `viewport` option |
+| `browser` and `browserLaunchOptions` | Nothing to set. visual-check captures in its own build of Chromium, as [Browser settings](#browser-settings) explains. |
+| `parameters.lostpixel.args` and `extraShots` | A [story for each set of args](#args-and-extra-shots) |
+| `flakynessRetries` and `waitBetweenFlakynessRetries` | Nothing to set at first. visual-check [checks every new baseline](#retries-and-time-limits) for itself. |
+| `timeouts.loadState` and `timeouts.fetchStories` | [`readyTimeout`](#retries-and-time-limits) covers the wait for each story |
+| `shotConcurrency` and `compareConcurrency` | [`workers`](#retries-and-time-limits) in the config |
+| `shotNameGenerator` | Nothing to set. A baseline is named after its story's ID, as [Baselines](#baselines) explains. |
+| `imagePathBaseline`, `imagePathCurrent` and `imagePathDifference` | The Storybook's [`baselines`](#baselines). The other images go in the report's folder. |
+| `generateOnly` and `failOnDifference` | Nothing to set. `test` exits with 1 when a snapshot differs or has no baseline. |
+| `apiKey`, `lostPixelProjectId` and the platform's other keys | Nothing to set. visual-check has no hosted service, and your baselines live in your repository. |
+| `pageShots`, `ladleShots`, `histoireShots` and `customShots` | Nothing to set. visual-check captures Storybook stories only. |
+
+## Where the Storybook is
+
+`storybookShots.storybookUrl` names a running Storybook or the folder of a static build, which Lost Pixel serves itself. visual-check always loads a running Storybook, from the `url` of each Storybook in `visual-check.config.ts`. To check a static build, serve its folder first, as [Serve the static build](/docs/ci#serve-the-static-build) shows for CI.
+
+```ts title="lostpixel.config.ts"
+import type { CustomProjectConfig } from 'lost-pixel'
+
+export const config: CustomProjectConfig = {
+  storybookShots: { storybookUrl: './storybook-static' },
+  generateOnly: true,
+  failOnDifference: true,
+}
+```
+
+```ts title="visual-check.config.ts"
+import { defineConfig } from '@visual-check/cli'
+
+export default defineConfig({
+  storybooks: { web: { url: 'http://127.0.0.1:6006' } },
+})
+```
+
+## Leave a story out
+
+`lostpixel: { disable: true }` becomes `disable: true`, at the same level. In a stories file's default export it leaves out every story in the file, and `disable: false` on one story brings that story back:
+
+```ts title="src/live-feed.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Widgets/LiveFeed',
+  parameters: {
+    lostpixel: { disable: true },
+    ...visualCheck({ disable: true }),
+  },
+}
+
+export const Streaming = {}
+```
+
+A `filterShot` function in the config has no counterpart in visual-check, because the config takes no functions over stories. Set `disable: true` in the default export of each stories file the function left out. When it left out whole folders, the Storybook's `exclude` key in the config takes globs of stories files, as in `exclude: ['src/experimental/**']`. visual-check never loads an excluded file, so use it for files that don't load, and `disable` for the rest. [Leave a story out](/docs/story-options#leave-a-story-out) explains both.
+
+A story that Lost Pixel left out because it was flaky may not need to be left out. Try the fixes in [Flaky snapshots](/docs/flaky-snapshots#fix-a-flaky-snapshot) before you disable it, because visual-check doesn't check a disabled story at all.
+
+## Breakpoints
+
+Lost Pixel captures a story once at each width in its `breakpoints`, and a story's list replaces the one in the config. In visual-check, each width becomes a mode that you declare once, and each story lists the modes for the widths it had. Take this story:
+
+```ts title="src/card.stories.ts"
+export default {
+  title: 'Components/Card',
+  parameters: { lostpixel: { breakpoints: [375, 1200] } },
+}
+
+export const Default = {}
+```
+
+Declare a mode for each width in `visual-check.ts`. A phone's width needs its height, scale 2 and touch as well:
+
+```ts title=".storybook/visual-check.ts"
+import { defineVisualCheck } from '@visual-check/storybook'
+
+export const visualCheck = defineVisualCheck({
+  modes: {
+    w375: { viewport: { width: 375, height: 667, deviceScaleFactor: 2, touch: true } },
+    w1200: { viewport: { width: 1200 } },
+  },
+})
+```
+
+Then list the modes where the story had its widths. A story with breakpoints has no capture at Lost Pixel's usual size, so add `defaultCapture: false` to capture only the two widths, as before:
+
+```ts title="src/card.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Components/Card',
+  parameters: {
+    lostpixel: { breakpoints: [375, 1200] },
+    ...visualCheck({ modes: ['w375', 'w1200'], defaultCapture: false }),
+  },
+}
+
+export const Default = {}
+```
+
+Breakpoints in the config apply to every story, so list their modes in `preview` instead. visual-check's `modes` lists replace each other as Lost Pixel's breakpoints do, so a story's list wins over its file's, and a file's over `preview`'s. [Moving from a list of breakpoint widths](/docs/modes#moving-from-a-list-of-breakpoint-widths) has more on choosing the modes.
+
+## Masks
+
+Lost Pixel and visual-check both mask an element by painting a solid box over it, in the baseline and in the snapshot, so its content doesn't count. Both paint it `#FF00FF` by default. A visual-check mask has a name, which you choose, and the selector Lost Pixel had:
+
+```ts title="src/card.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Components/Card',
+  parameters: {
+    lostpixel: { mask: [{ selector: '.timestamp' }] },
+    ...visualCheck({ masks: { timestamp: { selector: '.timestamp' } } }),
+  },
+}
+```
+
+The masks in `storybookShots.mask` apply to every story, so put them in `preview`. A story's masks add to the ones it inherits, as they did in Lost Pixel, and a story can also drop an inherited mask by setting its name to `null`. Story options explains [how masks merge](/docs/story-options#how-levels-merge).
+
+## Capture one element
+
+`elementLocator` becomes `element`, a CSS selector for the element to capture instead of the full page:
+
+```ts title="src/button.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Components/Button',
+  parameters: {
+    lostpixel: { elementLocator: 'button' },
+    ...visualCheck({ element: 'button' }),
+  },
+}
+```
+
+Lost Pixel stops with an error when the selector matches more than one element. visual-check captures the first element that matches. [An element](/docs/full-page-and-element#an-element) describes what the capture includes.
+
+## Wait for network requests
+
+Lost Pixel waits for the page's network requests to finish before every screenshot, even when your config doesn't set `waitForFirstRequest` or `waitForLastRequest`. visual-check doesn't wait for the network. A story that loads its data after it renders, such as one whose mocked request returns a list of orders, would be captured before the data arrives. visual-check then reports it as a broken story, because it changed after the capture.
+
+One hook in `preview` waits for these requests in every story. `watchRequests()` starts counting the page's requests as `preview` loads, and `waitForRequests()` resolves once none has been open for 500 milliseconds:
+
+```ts title=".storybook/preview.ts"
+import { waitForRequests, watchRequests } from '@visual-check/storybook'
+import { visualCheck } from './visual-check'
+
+watchRequests()
+
+export default {
+  parameters: {
+    ...visualCheck({ wait: () => waitForRequests() }),
+  },
+}
+```
+
+`waitForLastRequest` sets how long Lost Pixel waits after the last request, and `timeouts.networkRequests` how long it waits in all. The same times go in `waitForRequests({ quietMs, maxMs })`, in milliseconds. [Wait for every story](/docs/wait-hook#wait-for-every-story) explains the helpers.
+
+## Replace a fixed wait
+
+Lost Pixel waits `waitBeforeScreenshot` milliseconds before every screenshot, 1 second by default, so a story that shows its content on a timer, such as a toast that opens half a second after it renders, worked without any setting. visual-check has no fixed wait. It captures a story as soon as it has rendered, its `play` function has finished and its images and fonts have loaded. A [`wait` hook](/docs/wait-hook) waits for the thing the time was there for, and the capture follows as soon as it appears:
+
+```ts title="src/toast.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default { title: 'Components/Toast' }
+
+export const Open = {
+  parameters: {
+    lostpixel: { waitBeforeScreenshot: 1000 },
+    ...visualCheck({
+      wait: async ({ canvas }) => {
+        await canvas.findByRole('status', undefined, { timeout: 5000 })
+      },
+    }),
+  },
+}
+```
+
+You don't know in advance which stories relied on Lost Pixel's default second. Run `npm run visual:update` and look at the [broken stories](/docs/broken-stories#reasons-and-fixes) it lists. A story that changed after its capture needs a hook. For motion a script drives, such as a chart whose bars grow, [`waitForQuietDom()`](/docs/wait-hook#wait-for-motion-a-script-drives) waits until the page stops changing.
+
+## Wait for an element
+
+`storybookShots.waitForSelector` waits until an element is in the page before every screenshot. A `wait` hook in `preview` does the same. This one waits up to 5 seconds for the element and then lets the story be captured, as Lost Pixel did when its wait ran out:
+
+```ts title=".storybook/preview.ts"
+import { visualCheck } from './visual-check'
+
+export default {
+  parameters: {
+    ...visualCheck({
+      wait: async ({ canvasElement }) => {
+        for (let tries = 0; tries < 250; tries += 1) {
+          if (canvasElement.querySelector('[data-loaded]')) {
+            return
+          }
+          await new Promise((resolve) => setTimeout(resolve, 20))
+        }
+      },
+    }),
+  },
+}
+```
+
+A story's own `wait` hook replaces the one in `preview`. To wait for the requests as well, await `waitForRequests()` in the same hook.
+
+## Code that ran before the screenshot
+
+`beforeScreenshot` gets Playwright's `page` and runs before each screenshot. visual-check gives no Playwright page, so what the function did moves into the story's page:
+
+- A step that acts like a user, such as `page.hover()` or `page.click()`, goes in the story's `play` function, with `userEvent` from `storybook/test`. visual-check waits for `play` before it captures.
+- A step that changes the page, such as `page.addStyleTag()` or `page.evaluate()`, goes in a `wait` hook, which runs in the page after `play`.
+
+This config hid every timestamp before the screenshot:
+
+```ts title="lostpixel.config.ts"
+export const config: CustomProjectConfig = {
+  storybookShots: { storybookUrl: './storybook-static' },
+  beforeScreenshot: async (page) => {
+    await page.addStyleTag({ content: '.timestamp { visibility: hidden }' })
+  },
+}
+```
+
+The same style goes in from a `wait` hook in `preview`:
+
+```ts title=".storybook/preview.ts"
+import { visualCheck } from './visual-check'
+
+export default {
+  parameters: {
+    ...visualCheck({
+      wait: () => {
+        const style = document.createElement('style')
+        style.textContent = '.timestamp { visibility: hidden }'
+        document.head.append(style)
+      },
+    }),
+  },
+}
+```
+
+A [mask](#masks) is often the simpler choice for content that changes on every run, because it keeps the element's size and position in the comparison.
+
+`afterScreenshot` ran after each screenshot, usually to collect results. visual-check writes every snapshot's result to `.visual-check/report/report.json`, which the [JSON reference](/docs/json-reference) describes.
+
+## Tolerance
+
+`threshold` sets how many pixels may differ before Lost Pixel fails a shot. A number below 1 is a share of the image's pixels, and a number of 1 or more is a count. visual-check's [`tolerance`](/docs/tolerance) takes both in its `pixels` part:
+
+- a share becomes a percent string, so `threshold: 0.001` becomes `tolerance: { pixels: '0.1%' }`;
+- a count stays a count, so `threshold: 50` becomes `tolerance: { pixels: 50 }`. visual-check counts in CSS pixels, so at scale 2 it allows four times as many of the image's pixels.
+
+Lost Pixel's `threshold` is 0 by default, and it counts a pixel as changed when its colour moves at all. visual-check's default, `{ color: 0.01, pixels: 20 }`, lets each pixel's colour move a little and allows 20 changed pixels, which absorbs the noise of rendering on another machine. Start with the default and carry over only the thresholds you raised. A story's `threshold` becomes `tolerance` in its own `visualCheck(...)`, and the config's goes in the [`tolerance` key](/docs/config#comparison) of `visual-check.config.ts`.
+
+## Browser settings
+
+Lost Pixel and visual-check both capture each story at 1280 × 720 by default, and grow the page to its full height. `configureBrowser` set Playwright's options for a story's browser. The ones visual-check has are config keys, the same for every story:
+
+- `viewport` becomes the config's [`viewport`](/docs/config#browser), which `preview`, a stories file or a story can change with the `viewport` option;
+- `colorScheme`, `locale` and `timezoneId` become the config's [`colorScheme`, `locale` and `timezone`](/docs/config#timezone-locale-and-colorscheme).
+
+A story's `parameters.viewport`, which Lost Pixel read when `configureBrowser` returned options, becomes the story's `viewport` option, as in `visualCheck({ viewport: { width: 1440 } })`. To capture a story in a dark theme as well as a light one, declare a [mode](/docs/modes) that sets your theme's global.
+
+`browser` picked Chromium, Firefox or WebKit through Playwright. visual-check captures in Chromium only, in a build it pins and runs in a Linux container by default, so every machine draws the same pixels. [Platforms and Docker](/docs/platforms-and-docker) explains why.
+
+## Args and extra shots
+
+`parameters.lostpixel.args` put args in the story's URL, and `extraShots` captured the same story again with other args. visual-check captures each story as Storybook shows it, so give each set of args a story of its own:
+
+```ts title="src/badge.stories.ts"
+export default { title: 'Components/Badge', args: { label: 'New' } }
+
+export const Neutral = {
+  parameters: {
+    lostpixel: { extraShots: [{ name: 'danger', suffix: 'danger', args: { tone: 'danger' } }] },
+  },
+}
+```
+
+```ts title="src/badge.stories.ts"
+export default { title: 'Components/Badge', args: { label: 'New' } }
+
+export const Neutral = {}
+
+export const Danger = { args: { tone: 'danger' } }
+```
+
+The new story also shows in Storybook, so the state that only Lost Pixel captured before is now one a reviewer can open.
+
+## Retries and time limits
+
+`flakynessRetries` took a screenshot again until two in a row matched. visual-check checks this for itself. `update` loads each story three times and writes its baseline only when two loads agree, and `test` captures a snapshot that differs once more before it fails it. The config's [`retries`](/docs/flaky-snapshots#the-retries-setting) sets how many more times `test` tries, 1 by default.
+
+`timeouts.loadState` and `timeouts.fetchStories` limited how long Lost Pixel waited for a page to load and for the list of stories. visual-check's `readyTimeout`, 10 seconds by default, limits the whole wait for each story, from loading it through its `play` function and its `wait` hook. Lost Pixel carried on with the screenshot when one of its waits ran out, while visual-check reports the story as broken with the reason `timeout`. [How long it can take](/docs/wait-hook#how-long-it-can-take) explains it.
+
+`shotConcurrency` and `compareConcurrency` become the config's [`workers`](/docs/config#speed), which picks a number from your CPUs and memory unless you set one.
+
+## Baselines
+
+visual-check doesn't reuse Lost Pixel's baselines. Lost Pixel captured them in Playwright's Chromium, and visual-check captures in a newer build of Chromium in a Linux container, so text and edges come out with different pixels. Its baselines are also named after each story's ID, such as `components-card--default.w375.png`, where Lost Pixel named them after the story's title and name.
+
+Once the options are in place, `npm run visual:update` captures every story and writes its baselines in `.visual-check/baselines`. The Storybook's `baselines` key in the config moves that folder, as `imagePathBaseline` did. Delete the `.lostpixel` folder and commit the new baselines. [Baselines](/docs/baselines) explains how to review them, and [CI](/docs/ci) how to replace Lost Pixel's step in your workflow.
