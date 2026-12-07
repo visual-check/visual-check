@@ -6,7 +6,7 @@ import { CookieSettingsButton } from '@/site-chrome/cookie-settings/cookie-setti
 import { githubUrl, npmUrl, privacyPath } from '@/site-metadata/site/site'
 
 const links = [
-  { label: 'Docs', href: '/docs' },
+  { label: 'Docs', href: '/docs/getting-started' },
   { label: 'GitHub', href: githubUrl },
   { label: 'npm', href: npmUrl },
   { label: 'Privacy', href: privacyPath },
