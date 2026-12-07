@@ -77,6 +77,54 @@ export default {
 
 `waitForRequests()` resolves once no request has been open for 500 milliseconds. A mock that never answers would keep it waiting, so it also resolves after 5 seconds at most, without an error. To change either time, pass it in milliseconds, as in `waitForRequests({ quietMs: 1000, maxMs: 8000 })`.
 
+## Wait for motion a script drives
+
+Before it captures a story, visual-check finishes its CSS animations and transitions, but it can't finish motion that a script drives, such as a chart whose bars grow on a timer or a `requestAnimationFrame` loop, as [Animations](/docs/animations#motion-visual-check-cant-bring-to-an-end) explains. Content that swaps in late has the same problem, such as an avatar whose image replaces its fallback once it has loaded. `waitForQuietDom()`, from `@visual-check/storybook`, waits until the story's page stops changing. These stories all wait for their chart to finish growing:
+
+```ts title="src/sales-chart.stories.ts"
+import { waitForQuietDom } from '@visual-check/storybook'
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'SalesChart',
+  parameters: {
+    ...visualCheck({ wait: () => waitForQuietDom() }),
+  },
+}
+```
+
+It needs no setup in `preview`. From the moment it's called, it watches everything in the page's `document.body`, and resolves once nothing there has changed for 300 milliseconds: no element added or removed, no attribute changed and no text changed. An animation that never ends never goes quiet, so it also resolves after 5 seconds at most, without an error. To change either time, pass it in milliseconds, as in `waitForQuietDom({ quietMs: 500, maxMs: 8000 })`.
+
+It doesn't see changes inside a web component's shadow root or inside a frame. A canvas changes no elements while it draws, so it doesn't see a chart drawn in a canvas either. For those, wait for what the story should end on, as the [focus hook](#wait-for-the-focus) below does, or mask the moving part. {/* taste-skill-ignore: shadow roots of the DOM, not a box shadow */}
+
+### Wait for data, then for motion
+
+When a story's data arrives through a mocked request and then animates in, such as a chart that grows once its numbers have loaded, await both helpers in one hook, the requests first:
+
+```ts title=".storybook/preview.ts"
+import { waitForQuietDom, waitForRequests, watchRequests } from '@visual-check/storybook'
+import { visualCheck } from './visual-check'
+
+watchRequests()
+
+export default {
+  parameters: {
+    ...visualCheck({
+      wait: async () => {
+        await waitForRequests()
+        await waitForQuietDom()
+      },
+    }),
+  },
+}
+```
+
+Each helper waits 5 seconds at most, so a story where both wait that long takes all of the default 10-second `readyTimeout`, which also covers loading the story and its `play` function. Lower one `maxMs`, or give the story more time, as [How long it can take](#how-long-it-can-take) shows.
+
+### What it costs
+
+`waitForQuietDom()` waits at least `quietMs` on every story it runs on, even one that never moves, and longer while a story keeps changing. In a Storybook of about 2,000 React stories that load their data through MSW and animate with framer-motion, a hook in `preview` that awaited both helpers added about 0.8 seconds to each story's capture. When only some stories move, set the hook on those stories or on their stories files. When most of them do, one hook in `preview` is simpler.
+
 ## Focus and tooltips that arrive on a timer
 
 Some components move the focus, or open a tooltip or a popover, on a timer after they render. A coachmark may focus its close button 100 milliseconds after it opens, and a tooltip opens after its enter delay once a `play` function hovers its button. visual-check captures the story as soon as it's ready, which can be before or after the timer fires, so the focus ring or the tooltip is in the snapshot on one run and missing on the next. A hook that waits for the focus, or for the tooltip, makes the story the same on every run.

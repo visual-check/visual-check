@@ -27,7 +27,9 @@ Some motion is out of visual-check's reach, so a snapshot can catch it at a diff
 - a video that hasn't loaded anything;
 - anything inside a frame from another origin.
 
-For these, mask the moving part or add a [`wait` hook](/docs/wait-hook) that waits until it stops changing. A mask paints a solid box over the element in both the baseline and the snapshot, so its content doesn't count but its size and position do. This story masks its chart, which a canvas draws. The key, such as `chart`, is a name you choose:
+For these, mask the moving part or add a [`wait` hook](/docs/wait-hook) that waits until it stops changing. For motion a timer or `requestAnimationFrame` drives in the page's elements, such as a chart drawn in SVG, the ready-made [`waitForQuietDom()`](/docs/wait-hook#wait-for-motion-a-script-drives) waits until the page has stopped changing. A canvas changes no elements while it draws, so mask it instead.
+
+A mask paints a solid box over the element in both the baseline and the snapshot, so its content doesn't count but its size and position do. This story masks its chart, which a canvas draws. The key, such as `chart`, is a name you choose:
 
 ```ts title="src/dashboard.stories.ts"
 import { visualCheck } from '../.storybook/visual-check'
@@ -60,3 +62,28 @@ export const Finished = {
 ```
 
 Motion that is still running at capture is a common cause of a [flaky snapshot](/docs/flaky-snapshots), and of `update` reporting a story as broken with the reason [`changed-after-capture`](/docs/broken-stories).
+
+### Charts drawn with Recharts
+
+Recharts, which shadcn/ui's charts are built on, grows a chart's bars and lines from a `requestAnimationFrame` loop each time the chart renders, so a snapshot can catch them halfway. Turn the animation off in the story with `isAnimationActive={false}` on each series:
+
+```tsx title="src/sales-chart.stories.tsx"
+import { Bar, BarChart } from 'recharts'
+
+export default { title: 'SalesChart' }
+
+const sales = [
+  { month: 'January', total: 120 },
+  { month: 'February', total: 180 },
+]
+
+export const Default = {
+  render: () => (
+    <BarChart width={400} height={240} data={sales}>
+      <Bar dataKey="total" isAnimationActive={false} />
+    </BarChart>
+  ),
+}
+```
+
+When the chart sits inside a component that doesn't let the story turn its animation off, wait for it to finish growing with [`waitForQuietDom()`](/docs/wait-hook#wait-for-motion-a-script-drives) instead.
