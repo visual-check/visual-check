@@ -123,8 +123,8 @@ function reserveRoom(bar: HTMLElement): () => void {
 
 /**
  * Moves the focus to the page's main content without scrolling, as after a press on the bar's button that has just
- * hidden. `#main` takes `tabindex="-1"` first unless it has a tabindex, as the skip link's target, a `<main>` or an
- * `<article>`, isn't focusable otherwise.
+ * hidden. `#main` takes `tabindex="-1"` first unless it has a tabindex, as the skip link's target, a `<main>` or a
+ * `<div>`, isn't focusable otherwise.
  */
 function focusMain() {
   const main = document.getElementById('main')

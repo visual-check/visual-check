@@ -45,7 +45,7 @@
     "@radix-ui/react-slot": "1.5.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
-    "tailwind-merge": "3.7.0"
+    "tailwind-merge": "3.7.3"
   },
   "peerDependencies": {
     "@storybook/react-vite": "^10.6.7",
@@ -68,10 +68,10 @@
     }
   },
   "devDependencies": {
-    "@storybook/react-vite": "10.6.7",
+    "@storybook/react-vite": "10.6.10",
     "@tailwindcss/vite": "4.3.5",
-    "@types/node": "22.20.5",
-    "@types/react": "19.3.0",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@visual-check/chromium": "workspace:*",
     "@visual-check/cli": "workspace:*",
@@ -81,10 +81,10 @@
     "next-themes": "0.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "storybook": "10.6.7",
+    "storybook": "10.6.10",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.3.8",
-    "vitest": "5.1.0"
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
   }
 }

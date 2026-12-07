@@ -52,26 +52,29 @@ export async function generateMetadata(props: DocsRouteProps): Promise<Metadata>
   }
 }
 
-// The article is the skip link's target, `#main`: Fumadocs' own <main> holds the page's header bar too. Its last child,
-// before Fumadocs' footer with the previous and next pages, asks whether the page helped.
+// The skip link's target, `#main`, wraps the page's content inside Fumadocs' article: Fumadocs' own <main> holds the
+// page's header bar too, and the article keeps Fumadocs' `id="nd-page"`, its own skip link's target. The wrapper
+// spaces its children as the article does. Its last child, before Fumadocs' footer with the previous and next pages,
+// asks whether the page helped.
 export default async function Page(props: DocsRouteProps) {
   const page = await pageOf(props)
   const Body = page.data.body
 
   return (
     <DocsPage
-      id="main"
       toc={page.data.toc}
       slots={{ toc: tableOfContentsSlots }}
       tableOfContent={{ single: true }}
       tableOfContentPopover={{ style: 'clerk' }}
     >
-      <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription>{page.data.description}</DocsDescription>
-      <DocsBody>
-        <Body components={{ ...defaultMdxComponents, a: ContentLink, Steps, Step }} />
-      </DocsBody>
-      <PageFeedback />
+      <div id="main" className="flex min-w-0 flex-col gap-4">
+        <DocsTitle>{page.data.title}</DocsTitle>
+        <DocsDescription>{page.data.description}</DocsDescription>
+        <DocsBody>
+          <Body components={{ ...defaultMdxComponents, a: ContentLink, Steps, Step }} />
+        </DocsBody>
+        <PageFeedback />
+      </div>
     </DocsPage>
   )
 }

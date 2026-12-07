@@ -37,7 +37,7 @@ The site is built only from the visual-check design system, the private package 
 ## Pages
 
 - Every page is static. Check the build's route table: `○` or `●` only.
-- One `h1`. The page's `main` has `id="main"`, the skip link's target. On docs pages the article has it.
+- One `h1`. The page's `main` has `id="main"`, the skip link's target. On docs pages a `<div>` around the page's content, inside Fumadocs' article, has it: Fumadocs keeps the article's own id.
 - Set `title`, `description` and `alternates.canonical` in the page's metadata. Never `openGraph` or `twitter`: Next replaces the layout's whole key, image included. They take the page's title and description.
 - Add an indexed page to `src/app/sitemap.ts`, and every page to the `pages` table in `test/prerendered-pages.test.ts`.
 - The site's address, names and JSON-LD come from `src/site-metadata/`.
@@ -55,7 +55,7 @@ The site is built only from the visual-check design system, the private package 
 - A full workflow on the CI page is a top-level ` ```yaml ` block titled `.github/workflows/<file>`. Its copy, `.github/workflows/docs-<file>`, runs it against the example project in `examples/ci/`. The copy may add only a leading comment, a different `name:` and lines that end in `# docs: not shown`, and `packages/repo-checks/src/docs-workflows/` checks that, so change the page and the copy together. Every other YAML on the page is a fragment with no `title`.
 - The JSON reference lists each field of the report by its full path, such as `snapshots[].images.diff`, in a table whose header starts with `Field`. Each `status`, `reason` and `kind` field has a heading that is its path in backticks, followed by a table whose header starts with `Value` that lists its values. `packages/repo-checks/src/docs-report-fields/` checks both against the types `@visual-check/cli` exports, so a change to the report changes the page in the same commit.
 - A note beside the text, such as a shortcut, is Fumadocs' `<Callout type="info">`. Its colours are tokens in `fumadocs.css`.
-- Fumadocs renders its own skip link, to the article's default id. The page renames the article `main`, the site skip link's target, so `fumadocs.css` hides Fumadocs' link and the page has one skip link, to its article.
+- Fumadocs renders its own skip link, to its article's id, `nd-page`. The site's skip link goes to `#main`, the page's content inside the article, so `fumadocs.css` hides Fumadocs' link and the page has one skip link.
 - Fumadocs' chrome is styled only in `src/app/docs/fumadocs.css`. That sheet loads after the app's `site.css` and repeats plain utilities such as `hidden` and `px-4`, so on a docs page a site component can't undo one with `md:` or `dark:`.
 - Links between the docs and the rest of the site load the page in full: after a client-side navigation fumadocs.css would stay in the page and override the app's `site.css`. The docs' own links do it through `src/docs-source/docs-link/docs-link.tsx`. On a site page, link into `/docs` with a plain `<a>`, never next/link.
 
