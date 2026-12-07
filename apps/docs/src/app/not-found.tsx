@@ -17,7 +17,7 @@ export default function NotFound() {
           <a href="/">Home</a>
         </Button>
         <Button asChild variant="secondary">
-          <a href="/docs">Docs</a>
+          <a href="/docs/getting-started">Docs</a>
         </Button>
       </div>
       <NotFoundEvent />

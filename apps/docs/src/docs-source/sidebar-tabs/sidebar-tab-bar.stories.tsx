@@ -24,7 +24,7 @@ type Story = StoryObj<typeof meta>
 export const Guides: Story = {
   args: {
     tabs: [
-      { title: 'Guides', url: '/docs', current: true },
+      { title: 'Guides', url: '/docs/getting-started', current: true },
       { title: 'Reference', url: '/docs/config', current: false },
     ],
   },
@@ -36,7 +36,7 @@ export const Guides: Story = {
 export const Reference: Story = {
   args: {
     tabs: [
-      { title: 'Guides', url: '/docs', current: false },
+      { title: 'Guides', url: '/docs/getting-started', current: false },
       { title: 'Reference', url: '/docs/config', current: true },
     ],
   },

@@ -66,16 +66,6 @@ const pages: PageExpectation[] = [
     skipTarget: 'main',
   },
   {
-    path: '/docs',
-    file: 'docs.html',
-    title: `Docs · ${siteName}`,
-    description: 'Set up and use visual-check, visual regression testing for Storybook.',
-    canonical: `${siteUrl}/docs`,
-    indexed: true,
-    jsonLdTypes: [],
-    skipTarget: 'article',
-  },
-  {
     path: '/docs/getting-started',
     file: 'docs/getting-started.html',
     title: `Getting started · ${siteName}`,
@@ -388,7 +378,7 @@ const sidebar: SidebarTab[] = [
   {
     title: 'Guides',
     groups: [
-      { heading: null, pages: ['/docs', '/docs/getting-started'] },
+      { heading: null, pages: ['/docs/getting-started'] },
       {
         heading: 'How it works',
         pages: [
@@ -812,7 +802,7 @@ describe('the prerendered home page', () => {
 
 describe('the prerendered docs pages', () => {
   const home = readBuilt('server/app/index.html')
-  const docs = readBuilt('server/app/docs.html')
+  const docs = readBuilt('server/app/docs/getting-started.html')
 
   it("load Fumadocs' code, which the home page doesn't", () => {
     const fumadocsScripts = scriptSources(docs).filter((src) => /fumadocs/i.test(readAsset(src)))
@@ -897,7 +887,7 @@ describe('the docs sidebar', () => {
       })),
     ).toEqual(
       [
-        { title: 'Guides', href: '/docs' },
+        { title: 'Guides', href: '/docs/getting-started' },
         { title: 'Reference', href: '/docs/config' },
       ].map((tab) => ({ ...tab, current: tab.title === current ? 'true' : null })),
     )
@@ -1001,7 +991,7 @@ describe('the link check', () => {
       '/docs',
       '/docs/getting-started#main',
       'getting-started#main',
-      '/docs?x=1#main',
+      '/docs/getting-started?x=1#main',
       '#main',
       'https://example.com/',
       '//example.com/',
@@ -1020,6 +1010,7 @@ describe('the link check', () => {
       '/docs/getting-started: /docs/ ends in a slash',
       '/docs/getting-started: #%E0 is not a valid URL',
       '/docs/getting-started: http://[ is not a valid URL',
+      '/docs/getting-started: /docs leads to no page',
     ])
   })
 })
@@ -1034,6 +1025,19 @@ describe('the sitemap', () => {
 
     // In any order: the docs pages come in the order Fumadocs reads their files.
     expect(addresses.sort()).toEqual(canonicals.sort())
+  })
+})
+
+describe('the redirects', () => {
+  it('send /docs, which has no page, to Getting started for good', () => {
+    const { redirects } = JSON.parse(readBuilt('routes-manifest.json')) as {
+      redirects: { source: string; destination: string; statusCode: number }[]
+    }
+
+    expect(redirects.find((redirect) => redirect.source === '/docs')).toMatchObject({
+      destination: '/docs/getting-started',
+      statusCode: 308,
+    })
   })
 })
 

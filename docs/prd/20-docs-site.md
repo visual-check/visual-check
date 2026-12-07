@@ -30,8 +30,8 @@ All under `/docs`.
 
 **Sidebar and table of contents**
 
-- Two tabs at the top of the sidebar, Guides and Reference, link to each tab's first page, `/docs` and `/docs/config`. A pill slides to the current tab, and the list of pages below changes without animating. Previous and next links stay inside a tab.
-- Guides starts with Docs and Getting started, with no heading above them. Its other pages sit in groups under headings:
+- Two tabs at the top of the sidebar, Guides and Reference, link to each tab's first page, `/docs/getting-started` and `/docs/config`. The docs have no index page: `/docs` redirects to Getting started. A pill slides to the current tab, and the list of pages below changes without animating. Previous and next links stay inside a tab.
+- Guides starts with Getting started, with no heading above it. Its other pages sit in groups under headings:
   - Write stories: Modes, Full page and element, Grid stories, Animations and The wait hook;
   - Keep snapshots stable: Remote content, Flaky snapshots and Broken stories;
   - Review changes: Tolerance and Baselines;

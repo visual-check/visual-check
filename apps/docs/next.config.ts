@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // PostHog's requests go through the site, to /ingest. Its API paths end in a slash, which Next would redirect away.
   skipTrailingSlashRedirect: true,
   rewrites: async () => posthogRewrites(),
+  // The docs have no index page: `/docs`, in links people already have, leads to the first one.
+  redirects: async () => [{ source: '/docs', destination: '/docs/getting-started', permanent: true }],
 }
 
 // Compiles content/docs with source.config.ts and writes the collections' entry files to .source/.
