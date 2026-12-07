@@ -88,6 +88,10 @@ _Avoid_: External request, live request, unmocked request, third-party request
 A `fetch` or XHR call a story's page started that hasn't ended. `waitForRequests` waits in a `wait` hook until none has been open for a while, counting from the `watchRequests` call in `preview`.
 _Avoid_: Pending request, in-flight request, active request
 
+**DOM change**:
+A node added or removed, an attribute changed or a text changed anywhere under a story page's `document.body`. `waitForQuietDom` waits in a `wait` hook until none has come for a while.
+_Avoid_: Mutation, DOM update, re-render
+
 **Broken story**:
 A story that can't be captured: its stories file fails to load, or it errors, crashes its page, is in flight when the browser exits, never becomes ready, navigates away, overflows its capture, or doesn't render the same way twice.
 _Avoid_: Failed story, errored story

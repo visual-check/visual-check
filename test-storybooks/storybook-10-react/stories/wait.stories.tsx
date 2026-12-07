@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { waitForRequests } from '@visual-check/storybook'
-import { type ReactNode, useEffect, useState } from 'react'
+import { waitForQuietDom, waitForRequests } from '@visual-check/storybook'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { visualCheck } from '../.storybook/visual-check.ts'
 
 /**
@@ -134,6 +134,57 @@ function RequestChain() {
 }
 
 /**
+ * How long `GrowingBar` grows its bar for, in milliseconds: far longer than `waitForQuietDom`'s default quiet period of
+ * 300 ms, while each frame changes the bar's width well within it, so the page never looks quiet until the bar stops.
+ */
+const barGrowth = 1500
+
+/**
+ * The bar's full width in pixels, which it ends at whatever the frames' timing.
+ */
+const barWidth = 300
+
+/**
+ * A note with a bar that a `requestAnimationFrame` loop grows from 0 to 300 px wide over 1500 ms, setting its inline
+ * width on every frame, as a chart library animates its bars. On the frame that reaches 1500 ms, it sets the full
+ * width exactly, stops and shows `Grown`.
+ */
+function GrowingBar() {
+  const bar = useRef<HTMLDivElement>(null)
+  const [grown, setGrown] = useState(false)
+
+  useEffect(() => {
+    let start: number | undefined
+    let frame = requestAnimationFrame(function grow(now) {
+      start ??= now
+
+      const elapsed = now - start
+
+      if (elapsed >= barGrowth) {
+        bar.current?.style.setProperty('width', `${barWidth}px`)
+        setGrown(true)
+
+        return
+      }
+
+      bar.current?.style.setProperty('width', `${(barWidth * elapsed) / barGrowth}px`)
+      frame = requestAnimationFrame(grow)
+    })
+
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  return (
+    <Note>
+      <div style={{ height: 24, background: '#d4d4d8' }}>
+        <div ref={bar} style={{ width: 0, height: '100%', background: '#2563eb' }} />
+      </div>
+      <p style={{ margin: '8px 0 0' }}>{grown ? 'Grown' : 'Growing'}</p>
+    </Note>
+  )
+}
+
+/**
  * Sets the text of the story's `[data-wait-target]` element, when it has one.
  */
 function writeWaitTarget(canvasElement: HTMLElement, text: string): void {
@@ -205,6 +256,16 @@ export const AwaitsLateContent: Story = {
 export const AwaitsRequests: Story = {
   parameters: { ...visualCheck({ wait: () => waitForRequests() }) },
   render: () => <RequestChain />,
+}
+
+/**
+ * The note's bar grows from a `requestAnimationFrame` loop over 1500 ms, long after Storybook reports the story
+ * finished. Its `wait` is `waitForQuietDom` with its defaults, which waits until the page's DOM hasn't changed for
+ * 300 ms, so the snapshot shows the bar at its full width and `Grown`.
+ */
+export const AwaitsQuietDom: Story = {
+  parameters: { ...visualCheck({ wait: () => waitForQuietDom() }) },
+  render: () => <GrowingBar />,
 }
 
 /**

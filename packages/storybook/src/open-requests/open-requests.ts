@@ -1,3 +1,5 @@
+import { quietPeriod } from '../quiet-period/quiet-period.js'
+
 /**
  * What counting open requests reaches in a page: the `fetch` it wraps and the `XMLHttpRequest` whose `send` it hooks.
  * Either may be missing, and is then skipped.
@@ -133,26 +135,7 @@ export function quietRequests(
   counter: RequestCounter,
   { quietMs = 500, maxMs = 5_000 }: WaitForRequestsOptions,
 ): Promise<void> {
-  return new Promise((resolve) => {
-    let quietTimer: ReturnType<typeof setTimeout> | undefined
-
-    const finish = (): void => {
-      clearTimeout(quietTimer)
-      clearTimeout(maxTimer)
-      unsubscribe()
-      resolve()
-    }
-
-    const restart = (): void => {
-      clearTimeout(quietTimer)
-      quietTimer = counter.open === 0 ? setTimeout(finish, quietMs) : undefined
-    }
-
-    const maxTimer = setTimeout(finish, maxMs)
-    const unsubscribe = counter.subscribe(restart)
-
-    restart()
-  })
+  return quietPeriod(counter, () => counter.open > 0, quietMs, maxMs)
 }
 
 /**
@@ -174,6 +157,7 @@ function hookFetch(page: RequestGlobals, start: StartRequest): void {
       response = previous.apply(this, args)
     } catch (error) {
       end()
+
       throw error
     }
 
@@ -203,6 +187,7 @@ function hookXhr(page: RequestGlobals, start: StartRequest): void {
     } catch (error) {
       this.removeEventListener('loadend', end)
       end()
+
       throw error
     }
   }

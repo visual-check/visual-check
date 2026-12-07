@@ -63,9 +63,13 @@ Rules:
 - When it ran, a full-page capture measures the page again after it (step 5 above), so the content it waited for sets the snapshot's height.
 - It gets the story's context and `canvasElement`, like `play`. Its type is `(context: StoryContext) => void | Promise<void>`, with the project's own Storybook `StoryContext`.
 - It counts toward `readyTimeout`. A throw makes a broken story.
-- visual-check never detects particular libraries. v1 ships one ready-made wait helper in `@visual-check/storybook`, for stories that load data through mocked requests, as with MSW, after `storyFinished`:
+- visual-check never detects particular libraries. v1 ships two ready-made wait helpers in `@visual-check/storybook`. The first is for stories that load data through mocked requests, as with MSW, after `storyFinished`:
   - `watchRequests()`, called in `preview` as it loads, counts the page's open `fetch` and XHR calls from then on, so requests a story starts on its first render count. The hook alone can't see requests already open when it starts. A `fetch` counts until its promise settles, an XHR from `send` until its `loadend`. The page's calls behave as before, and calling it again does nothing.
   - `waitForRequests({ quietMs = 500, maxMs = 5_000 })`, awaited in a `wait` hook, resolves once no request has been open for `quietMs`, or at `maxMs`, since a mock that never answers never goes quiet. Reaching `maxMs` isn't an error. Called before `watchRequests`, it throws, so the story is broken, `wait-threw`.
+- The second helper is for motion a script drives, such as a chart a timer or `requestAnimationFrame` grows, and for content that swaps in late, such as an avatar's image:
+  - `waitForQuietDom({ quietMs = 300, maxMs = 5_000 })`, awaited in a `wait` hook, resolves once `document.body` has had no DOM change (a node added or removed, an attribute changed or a text changed) for `quietMs`, counting from when it's called, or at `maxMs`, since an endless animation never goes quiet. Reaching `maxMs` isn't an error. It needs no setup.
+  - It doesn't see changes inside shadow roots or inside frames.
+- Awaiting both in one hook, `await waitForRequests(); await waitForQuietDom()`, covers data that arrives and then animates.
 
 ## End state
 
