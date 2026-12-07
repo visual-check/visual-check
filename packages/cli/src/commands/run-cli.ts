@@ -79,6 +79,9 @@ Options for test and update:
   --reporter <name>   live (default in a terminal), log (default in CI or without one), or json for the report's JSON
                       document on stdout
 
+update still writes every missing baseline and deletes every orphan of the Storybooks it checks, whatever
+--affected or --filter select.
+
 Options for init:
   --yes               Take every default
 

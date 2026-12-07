@@ -26,7 +26,7 @@ Only `update` writes baselines, and it runs only on your own machine. When the `
 visual-check update only runs locally, and the CI environment variable is set. Run it on your machine and commit the baselines, or unset CI.
 ```
 
-`update` writes the baselines of the stories that fail, and every baseline that is missing. It deletes orphans. A baseline that is still within tolerance stays as it is, so to rewrite one, delete the file and run `update`. Before it writes a baseline, `update` checks that the story [renders the same way twice](/docs/flaky-snapshots#in-update).
+`update` writes the baselines of the stories that fail, and every baseline that is missing. It deletes orphans. `--affected` and `--filter` narrow only the failing baselines it rewrites: it still writes every missing baseline and deletes every orphan of the Storybooks it checks. A baseline that is still within tolerance stays as it is, so to rewrite one, delete the file and run `update`. Before it writes a baseline, `update` checks that the story [renders the same way twice](/docs/flaky-snapshots#in-update).
 
 ## Review them
 
