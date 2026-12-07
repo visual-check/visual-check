@@ -32,7 +32,7 @@ All under `/docs`.
 
 - Two tabs at the top of the sidebar, Guides and Reference, link to each tab's first page, `/docs/getting-started` and `/docs/config`. The docs have no index page: `/docs` redirects to Getting started. A pill slides to the current tab, and the list of pages below changes without animating. Previous and next links stay inside a tab.
 - Guides starts with Getting started, with no heading above it. Its other pages sit in groups under headings:
-  - Write stories: Modes, Full page and element, Grid stories, Animations and The wait hook;
+  - Write stories: Modes, Full page and element, Grid stories, Animations, The wait hook, Coming from Chromatic, Coming from Lost Pixel, Coming from Loki and Coming from addon-vitest;
   - Keep snapshots stable: Remote content, Flaky snapshots and Broken stories;
   - Review changes: Tolerance and Baselines;
   - Run in CI: CI, and Platforms and Docker;
@@ -66,6 +66,13 @@ All under `/docs`.
 - Where options are set: `preview`, a stories file or a story, in a CSF object and in a story written as a function, with `Story.parameters`.
 - How levels merge: most specific value, key by key for `viewport` and `tolerance`, by name for `masks`, and lists that replace for `modes` and `expectedPageErrors`.
 - `disable`: `true` at any level leaves stories out, `false` brings one back, and `update` deletes a disabled story's baselines as orphans. Broken stories and Flaky snapshots point to it as the last resort.
+
+**Coming from Lost Pixel and Coming from Loki**
+
+- Each page maps every setting in the tool's config and story parameters to visual-check's option, in one table, then a section with a before and after example for each: an option, a `wait` hook, a mode, a mask, or nothing to set with the reason.
+- Lost Pixel's `breakpoints` become one mode per width with `defaultCapture: false`, and its network waits become `watchRequests()` and `waitForRequests()`. Lost Pixel's last release reads Storybook 9.1, so both tools can read the same stories while a project moves.
+- Loki's latest release reads only Storybook 8 and earlier, so a project upgrades Storybook and moves to visual-check in one change. Each entry of `configurations` becomes the config's `viewport` or a mode, `createAsyncCallback()` a `wait` hook, and `isLokiRunning()` a check of the user agent for `StorybookTestRunner`.
+- Neither tool's baselines carry over: another browser draws different pixels, so the project runs `update` and deletes the old tool's folder.
 
 **Modes**
 

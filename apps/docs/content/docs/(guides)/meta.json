@@ -16,6 +16,8 @@
     "animations",
     "wait-hook",
     "chromatic",
+    "lost-pixel",
+    "loki",
     "addon-vitest",
     "---Keep snapshots stable---",
     "remote-content",

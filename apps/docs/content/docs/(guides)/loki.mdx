@@ -1,0 +1,310 @@
+---
+title: Coming from Loki
+description: Carry the decisions in your Loki config and story parameters over to visual-check's options, from configurations and skipped stories to async stories.
+---
+
+If your project checks its stories with Loki, the `loki` key in `package.json` or your `loki.config.js`, and the `loki` key in your stories' parameters, hold decisions that visual-check needs too: which stories to skip, which sizes to capture, which part of the page to capture and which stories need time before the capture. visual-check reads none of them, so without this page you would find each case again when a run fails on it. This page shows the visual-check option for each Loki setting, so you can carry the decisions over before your first run.
+
+## Upgrade Storybook first
+
+Loki 0.35.1, its latest release, reads the stories of Storybook 8 and earlier. On Storybook 9 it stops with "Unable to get stories". visual-check supports Storybook %storybookVersions%, so a project on Loki upgrades Storybook before it can run visual-check, and Loki stops working in the same change. The two tools can't check the same stories while you move, so carry the settings over and write visual-check's first baselines in the change that upgrades Storybook.
+
+visual-check's options go in `parameters` beside `loki`, through the `visualCheck(...)` helper. [Story options](/docs/story-options#where-to-set-them) explains where the helper's options go. Once visual-check runs, remove the `loki` keys and Loki's packages.
+
+## Each setting and its option
+
+Loki reads each setting from its command line or from its config, so this table covers both, and the keys of a configuration and of a story's `parameters.loki` as well. Where a setting can be set in several places, it has one row.
+
+| Loki setting | visual-check option |
+|---|---|
+| `reactUri`, `host`, `port` and `reactPort` | The Storybook's [`url`](#where-the-storybook-is) in `visual-check.config.ts` |
+| `parameters.loki.skip` | [`disable: true`](#leave-a-story-out) |
+| `storiesFilter` and `skipStories` | [`--filter`](#leave-a-story-out) for one run, or `disable: true` in the stories' files |
+| `configurations`, with each entry's `width`, `height`, `deviceScaleFactor` and `mobile` | The config's [`viewport`](#configurations) for one entry and a mode for each other entry |
+| A configuration's `preset` | A [mode with the preset's size](#presets) |
+| A configuration's `target` | The config's [`platform`](#where-the-browser-runs) |
+| `chromeSelector`, for the run, in a configuration or on a story | [`element`](#what-the-capture-shows) |
+| `disableAutomaticViewportHeight` | [`growViewport: false`](#what-the-capture-shows) |
+| `chromeTolerance`, `diffingEngine` and the `pixelmatch`, `looks-same` and `gm` options | [`tolerance`](#tolerance) |
+| `fetchFailIgnore` | [`expectedPageErrors`](#failed-requests) |
+| `chromeEmulatedMedia`, and a configuration's `media` and `features` | The config's [`colorScheme`](#media-features-and-the-user-agent), or nothing to set |
+| A configuration's `userAgent` | Nothing to set. visual-check sets its own, as [Media features and the user agent](#media-features-and-the-user-agent) explains. |
+| `chromeEnableAnimations` | Nothing to set, as [Animations](#animations) explains |
+| `chromeLoadTimeout` | [`readyTimeout`](#retries-and-time-limits) |
+| `chromeRetries` | [`retries`](#retries-and-time-limits) |
+| `chromeConcurrency` | [`workers`](#retries-and-time-limits) in the config |
+| `requireReference` | Nothing to set. `test` always fails a snapshot that has no baseline. |
+| `passWithNoStories` | Nothing to set. A run that finds no stories passes. |
+| `reference`, `output` and `difference` | The Storybook's [`baselines`](#baselines). The other images go in the report's folder. |
+| `fileNameFormatter` | Nothing to set. A baseline is named after its story's ID, as [Baselines](#baselines) explains. |
+| `configurationFilter` and `targetFilter` | Nothing to set. A run captures every mode each story lists. |
+| `chromeDockerImage`, `chromeFlags`, `dockerWithSudo`, `dockerNet` and `chromeDockerWithoutSeccomp` | The config's [`image`](#where-the-browser-runs). visual-check starts its own container. |
+| The `chrome.aws-lambda` settings, `device` and `reactNativePort` | Nothing to set. visual-check runs its browser in a local container and captures web stories only. |
+| `verboseRenderer` and `silent` | `--reporter log`, which prints one line per snapshot and is the default in CI |
+| `diffOnly` | Nothing to set. `update` rewrites only the baselines that fail. |
+| `isLokiRunning()` | A check of the page's [user agent](#code-that-runs-only-under-loki) |
+| `createAsyncCallback()` | A [`wait` hook](#async-stories) that waits for what the callback signalled |
+
+## Where the Storybook is
+
+Loki loads Storybook from `http://localhost:6006` unless `host`, `port` or `reactPort` say otherwise, and `--reactUri file:./storybook-static` makes it serve a static build itself. visual-check always loads a running Storybook, from the `url` of each Storybook in `visual-check.config.ts`. To check a static build, serve its folder first, as [Serve the static build](/docs/ci#serve-the-static-build) shows for CI.
+
+```json title="package.json"
+{
+  "scripts": {
+    "test:visual": "build-storybook && loki --requireReference --reactUri file:./storybook-static"
+  }
+}
+```
+
+```ts title="visual-check.config.ts"
+import { defineConfig } from '@visual-check/cli'
+
+export default defineConfig({
+  storybooks: { web: { url: 'http://127.0.0.1:6006' } },
+})
+```
+
+## Leave a story out
+
+`loki: { skip: true }` becomes `disable: true`, at the same level. In a stories file's default export it leaves out every story in the file, and `disable: false` on one story brings that story back:
+
+```ts title="src/live-map.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Widgets/LiveMap',
+  parameters: {
+    loki: { skip: true },
+    ...visualCheck({ disable: true }),
+  },
+}
+
+export const Streaming = {}
+```
+
+`storiesFilter` and `skipStories` matched a regular expression against each story's title and name. For a run that checks only some stories, `--filter` takes a regular expression that visual-check matches against each story's ID, such as `--filter '^components-chart--'`. A `skipStories` in the config that left the same stories out of every run becomes `disable: true` in their files. [Leave a story out](/docs/story-options#leave-a-story-out) explains it.
+
+A story that Loki skipped because it was flaky may not need to be left out. Try the fixes in [Flaky snapshots](/docs/flaky-snapshots#fix-a-flaky-snapshot) before you disable it, because visual-check doesn't check a disabled story at all.
+
+## Configurations
+
+Loki captures every story in every entry of `configurations`. visual-check captures each story once at the config's viewport, called the default capture, and once in each [mode](/docs/modes) the story lists. Take these configurations:
+
+```json title="package.json"
+{
+  "loki": {
+    "configurations": {
+      "chrome.laptop": {
+        "target": "chrome.docker",
+        "width": 1366,
+        "height": 768,
+        "deviceScaleFactor": 1,
+        "mobile": false
+      },
+      "chrome.iphone7": {
+        "target": "chrome.docker",
+        "preset": "iPhone 7"
+      }
+    }
+  }
+}
+```
+
+The first entry becomes the config's `viewport`, so every story's default capture takes its size:
+
+```ts title="visual-check.config.ts"
+import { defineConfig } from '@visual-check/cli'
+
+export default defineConfig({
+  storybooks: { web: { url: 'http://127.0.0.1:6006' } },
+  viewport: { width: 1366, height: 768 },
+})
+```
+
+Each other entry becomes a mode in `visual-check.ts`. Loki's `mobile` becomes `touch`, which turns on touch and mobile emulation together:
+
+```ts title=".storybook/visual-check.ts"
+import { defineVisualCheck } from '@visual-check/storybook'
+
+export const visualCheck = defineVisualCheck({
+  modes: {
+    iphone7: { viewport: { width: 375, height: 667, deviceScaleFactor: 2, touch: true } },
+  },
+})
+```
+
+List the modes in `preview`, so every story is captured in them, as Loki captured every story in every configuration:
+
+```ts title=".storybook/preview.ts"
+import { visualCheck } from './visual-check'
+
+export default {
+  parameters: { ...visualCheck({ modes: ['iphone7'] }) },
+}
+```
+
+Loki's presets set `mobile` to `false`, so they never emulated touch. visual-check recommends `touch: true` for a phone's mode, as [Phone modes at scale 2](/docs/modes#phone-modes-at-scale-2) explains, and your baselines are new anyway. A story's `parameters.loki` could change a configuration's `width`, `height`, `deviceScaleFactor` or `mobile`, and that becomes the story's `viewport` option, as in `visualCheck({ viewport: { width: 1440 } })`.
+
+### Presets
+
+Each preset becomes a mode with the preset's size. The Dark Mode presets have the same sizes as the others.
+
+| Loki preset | The mode's viewport |
+|---|---|
+| `Retina Macbook Pro 15` | `{ width: 1440, height: 900, deviceScaleFactor: 2 }` |
+| `iPhone 7` | `{ width: 375, height: 667, deviceScaleFactor: 2, touch: true }` |
+| `iPhone 5` | `{ width: 320, height: 568, deviceScaleFactor: 2, touch: true }` |
+| `Google Pixel` | `{ width: 360, height: 640, deviceScaleFactor: 2, touch: true }` |
+| `A4 Paper` and `US Letter Paper` | No mode, as [Media features and the user agent](#media-features-and-the-user-agent) explains |
+
+A Dark Mode preset also makes the page match `prefers-color-scheme: dark`. In visual-check, `colorScheme` is a config key and is the same for every story, so a mode can't change it. When your theme follows `prefers-color-scheme`, add a [global](/docs/modes#declare-modes) that your theme's decorator reads, and declare a dark mode that sets it.
+
+## Where the browser runs
+
+A configuration's `target` picked where Loki ran Chrome. visual-check runs its own build of Chromium in a Linux container by default, the way `chrome.docker` ran Chrome, so every machine draws the same pixels. The config's `platform` key picks where it runs:
+
+- `chrome.docker` becomes the default, `platform: 'linux/amd64'`, which needs no setting;
+- `chrome.app` becomes `platform: 'host'`, which runs the browser on the machine that runs visual-check, without Docker.
+
+visual-check starts and stops the container itself, so Loki's Docker settings have nothing to carry over. A browser image of your own goes in the config's `image` key, built [`FROM` visual-check's image](/docs/browser#a-custom-image). [Platforms and Docker](/docs/platforms-and-docker) explains the platforms.
+
+## What the capture shows
+
+Loki captures the part of the page that `chromeSelector` points to, `#root > *, #storybook-root > *` by default, so a snapshot shows the story's content without the canvas around it. visual-check captures the full page by default. To capture the story's content, as before, set `element` in `preview`:
+
+```ts title=".storybook/preview.ts"
+import { visualCheck } from './visual-check'
+
+export default {
+  parameters: { ...visualCheck({ element: '#storybook-root > *' }) },
+}
+```
+
+A `chromeSelector` in a configuration or on a story becomes `element` at the same level:
+
+```ts title="src/chart.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export const Legend = {
+  parameters: {
+    loki: { chromeSelector: '.legend' },
+    ...visualCheck({ element: '.legend' }),
+  },
+}
+```
+
+The two tools draw the box differently. Loki takes the element's parent and captures the box around everything inside it, so its capture of `.legend` also showed the legend's title. visual-check captures the first element that matches, and nothing around it. When a story renders several elements side by side, `#storybook-root > *` captures only the first of them, so give that story `element: '#storybook-root'` or a selector of its own. [An element](/docs/full-page-and-element#an-element) describes what the capture includes.
+
+`disableAutomaticViewportHeight` kept Loki from growing the viewport to the content's height. visual-check grows a full-page capture's viewport the same way, and `growViewport: false` turns it off, as [Keep the viewport's height](/docs/full-page-and-element#keep-the-viewports-height) explains.
+
+## Async stories
+
+`createAsyncCallback()` gives a story a callback that it calls once it's ready, and Loki waits for the call before it captures. visual-check waits for a [`wait` hook](/docs/wait-hook) instead, which runs in the page after the story has rendered. Take this story, which calls the callback once its chart has drawn its bars:
+
+```tsx title="src/chart.stories.tsx"
+import createAsyncCallback from '@loki/create-async-callback'
+import { Chart } from './chart'
+
+export default { title: 'Components/Chart' }
+
+export const Loaded = {
+  render: () => <Chart onReady={createAsyncCallback()} />,
+}
+```
+
+The hook waits for the bars themselves. It checks every 20 milliseconds, and after 2 seconds it throws, so the story is broken with the reason `wait-threw` and a message that names the cause:
+
+```tsx title="src/chart.stories.tsx"
+import { visualCheck } from '../.storybook/visual-check'
+import { Chart } from './chart'
+
+export default { title: 'Components/Chart' }
+
+export const Loaded = {
+  render: () => <Chart />,
+  parameters: {
+    ...visualCheck({
+      wait: async ({ canvasElement }) => {
+        for (let tries = 0; tries < 100; tries += 1) {
+          if (canvasElement.querySelectorAll('.bar').length === 3) {
+            return
+          }
+          await new Promise((resolve) => setTimeout(resolve, 20))
+        }
+        throw new Error('The chart never drew its bars')
+      },
+    }),
+  },
+}
+```
+
+When the content you wait for has text or a role, `canvas.findByText` or `canvas.findByRole` with a `timeout` is shorter, as [Wait for one story](/docs/wait-hook#wait-for-one-story) shows.
+
+Loki also waits for the page's network requests to finish before every capture. visual-check doesn't wait for the network, so a story that loads its data after it renders, such as through MSW, needs a hook that waits for it. [Wait for every story](/docs/wait-hook#wait-for-every-story) shows one hook in `preview` that waits for every story's requests.
+
+## Code that runs only under Loki
+
+`isLokiRunning()` lets a story or a decorator do something else while Loki captures it, such as show a fixed time in place of the current one. visual-check adds `StorybookTestRunner` to the user agent of every page it loads, so the same check reads the user agent:
+
+```tsx title="src/clock.stories.tsx"
+const isVisualCheck = navigator.userAgent.includes('StorybookTestRunner')
+
+export const Clock = {
+  render: () => <p>{isVisualCheck ? '10:00' : new Date().toLocaleTimeString()}</p>,
+}
+```
+
+Storybook's older test runner, `@storybook/test-runner`, adds `StorybookTestRunner` to the user agent too, so the check is also true there. For dates, visual-check can pin the page's clock with the config's [`clock`](/docs/config#dates-and-random-data), which needs no check in the story.
+
+Loki set a `loki-test` attribute on the page's `<html>` element, and CSS can select `[loki-test]` to change a story under Loki. visual-check sets no attribute. To keep those rules working, set the attribute from `preview` with the same check:
+
+```ts title=".storybook/preview.ts"
+if (navigator.userAgent.includes('StorybookTestRunner')) {
+  document.documentElement.setAttribute('loki-test', '')
+}
+```
+
+## Tolerance
+
+`chromeTolerance` sets how much Loki lets the snapshot differ, and its meaning depends on the `diffingEngine`. With pixelmatch, Loki's default, it sets how far each pixel's colour may move, and a single pixel that moved further fails the story. visual-check's [`tolerance`](/docs/tolerance) has two parts. `color` decides whether a pixel changed, and is the same pixelmatch option on a scale from 0 to 1, so a `chromeTolerance` of 2 is a `color` of 0.02. `pixels` sets how many changed pixels a snapshot may have and still pass.
+
+Start with visual-check's default, `{ color: 0.01, pixels: 20 }`, even when you raised `chromeTolerance`. Loki leaves anti-aliased pixels out of the comparison, which visual-check [counts](/docs/tolerance#why-anti-aliased-pixels-count), and a story that needed more room usually needs a higher `pixels`, as in `tolerance: { pixels: '0.1%' }`. [Why a lower `color` isn't stricter](/docs/tolerance#why-a-lower-color-isnt-stricter) explains why `pixels` is the part to raise. The `looks-same` and `gm` engines measure on other scales, so start with the default for them as well.
+
+## Failed requests
+
+Loki fails a story when one of its requests fails or gets an HTTP status of 400 or more, unless the request's URL matches `fetchFailIgnore`. visual-check's `test` fails a story on the same failed loads, as page errors of the kind `load`. A regular expression in `expectedPageErrors` lets a story's failed load through, as `fetchFailIgnore` did:
+
+```ts title="src/avatar.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export const Missing = {
+  parameters: { ...visualCheck({ expectedPageErrors: [/missing-avatar\.png/] }) },
+}
+```
+
+A `fetchFailIgnore` that held for every story goes in the config's `expectedPageErrors`, which every story's list adds to. [Page errors and real network requests](/docs/config#page-errors-and-real-network-requests) explains what each page error holds.
+
+## Media features and the user agent
+
+A configuration's `features` set CSS media features, which a Dark Mode preset used for `prefers-color-scheme`. visual-check's config sets that one feature with [`colorScheme`](/docs/config#timezone-locale-and-colorscheme), `'light'` or `'dark'`, for every story. `chromeEmulatedMedia` and a configuration's `media`, which the paper presets set to `print`, have no counterpart, because visual-check always captures the page as a screen shows it.
+
+A configuration's `userAgent` replaced Chrome's own, as every preset did. visual-check keeps Chromium's user agent and adds `StorybookTestRunner` to it, and a story can't set its own.
+
+## Animations
+
+Loki turns CSS animations and transitions off before it captures, unless `chromeEnableAnimations` is set. visual-check lets them run and shows every animation and transition that has an end as if it had finished, so `chromeEnableAnimations` has nothing to carry over. A story that Loki captured without its animation may show a different frame in visual-check. [Animations](/docs/animations#what-happens-at-capture) describes what visual-check does at capture.
+
+## Retries and time limits
+
+`chromeLoadTimeout` limited how long Loki waited for a story, 60 seconds by default. visual-check's `readyTimeout`, 10 seconds by default, limits the whole wait for each story, from loading it through its `play` function and its `wait` hook. [How long it can take](/docs/wait-hook#how-long-it-can-take) explains it.
+
+`chromeRetries` took the screenshot again when it failed. visual-check's `test` captures a snapshot that differs from its baseline once more before it fails it, and the config's [`retries`](/docs/flaky-snapshots#the-retries-setting) sets how many more times. `update` loads each story three times and writes its baseline only when two loads agree.
+
+`chromeConcurrency` becomes the config's [`workers`](/docs/config#speed), which picks a number from your CPUs and memory unless you set one.
+
+## Baselines
+
+visual-check doesn't reuse Loki's reference images. Loki captured them in another build of Chrome, and visual-check captures in its own build of Chromium, so text and edges come out with different pixels. Its baselines are also named after each story's ID, such as `components-chart--loaded.iphone7.png`, where Loki named them after the configuration, the title and the story's name.
+
+Once the options are in place, `npm run visual:update` captures every story and writes its baselines in `.visual-check/baselines`. The Storybook's `baselines` key in the config moves that folder, as `reference` did. Delete the `.loki` folder and commit the new baselines. [Baselines](/docs/baselines) explains how to review them, and [CI](/docs/ci) how to replace Loki's step in your workflow.

@@ -186,6 +186,28 @@ const pages: PageExpectation[] = [
     skipTarget: 'article',
   },
   {
+    path: '/docs/lost-pixel',
+    file: 'docs/lost-pixel.html',
+    title: `Coming from Lost Pixel · ${siteName}`,
+    description:
+      'Carry the decisions in your Lost Pixel config and story parameters over to visual-check, from disabled stories and breakpoints to waits and masks.',
+    canonical: `${siteUrl}/docs/lost-pixel`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
+    path: '/docs/loki',
+    file: 'docs/loki.html',
+    title: `Coming from Loki · ${siteName}`,
+    description:
+      "Carry the decisions in your Loki config and story parameters over to visual-check's options, from configurations and skipped stories to async stories.",
+    canonical: `${siteUrl}/docs/loki`,
+    indexed: true,
+    jsonLdTypes: [],
+    skipTarget: 'article',
+  },
+  {
     path: '/docs/addon-vitest',
     file: 'docs/addon-vitest.html',
     title: `Coming from addon-vitest · ${siteName}`,
@@ -398,6 +420,8 @@ const sidebar: SidebarTab[] = [
           '/docs/animations',
           '/docs/wait-hook',
           '/docs/chromatic',
+          '/docs/lost-pixel',
+          '/docs/loki',
           '/docs/addon-vitest',
         ],
       },
