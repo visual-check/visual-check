@@ -80,16 +80,16 @@
     "@angular/core": "18.2.14",
     "@angular/platform-browser": "18.2.14",
     "@angular/platform-server": "18.2.14",
-    "@bramus/specificity": "2.4.4",
-    "@types/react": "19.3.0",
+    "@bramus/specificity": "2.4.5",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@visual-check/typescript-config": "workspace:*",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "storybook": "10.6.7",
+    "storybook": "10.6.10",
     "typescript": "7.0.2",
-    "vitest": "5.1.0",
-    "vue": "3.5.45",
+    "vitest": "5.1.2",
+    "vue": "3.5.47",
     "zone.js": "0.14.10"
   }
 }
