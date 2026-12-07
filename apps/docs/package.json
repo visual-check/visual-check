@@ -16,9 +16,9 @@
     "visual-check:update": "node node_modules/@visual-check/cli/dist/bin.js update"
   },
   "dependencies": {
-    "@fumadocs/base-ui": "16.19.3",
+    "@fumadocs/base-ui": "16.19.10",
     "@visual-check/design-system": "workspace:*",
-    "fumadocs-core": "16.19.3",
+    "fumadocs-core": "16.19.10",
     "fumadocs-mdx": "15.6.5",
     "next": "16.5.0",
     "next-themes": "0.4.6",

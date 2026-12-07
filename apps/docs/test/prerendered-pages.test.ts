@@ -36,10 +36,10 @@ interface PageExpectation {
    */
   jsonLdTypes: string[]
   /**
-   * The element with `id="main"`, the skip link's target: the page's `<main>`, or on a docs page the article inside
-   * Fumadocs' `<main>`, which also holds the page's header bar.
+   * The element with `id="main"`, the skip link's target: the page's `<main>`, or on a docs page the `<div>` around
+   * the content of the article inside Fumadocs' `<main>`, which also holds the page's header bar.
    */
-  skipTarget: 'main' | 'article'
+  skipTarget: 'main' | 'div'
 }
 
 const pages: PageExpectation[] = [
@@ -74,7 +74,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/getting-started`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/config',
@@ -85,7 +85,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/config`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/modes',
@@ -96,7 +96,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/modes`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/full-page-and-element',
@@ -107,7 +107,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/full-page-and-element`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/overview',
@@ -118,7 +118,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/overview`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/affected-stories',
@@ -129,7 +129,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/affected-stories`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/tolerance',
@@ -139,7 +139,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/tolerance`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/grid-stories',
@@ -150,7 +150,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/grid-stories`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/animations',
@@ -161,7 +161,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/animations`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/wait-hook',
@@ -172,7 +172,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/wait-hook`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/chromatic',
@@ -183,7 +183,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/chromatic`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/lost-pixel',
@@ -194,7 +194,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/lost-pixel`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/loki',
@@ -205,7 +205,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/loki`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/addon-vitest',
@@ -216,7 +216,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/addon-vitest`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/remote-content',
@@ -227,7 +227,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/remote-content`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/flaky-snapshots',
@@ -238,7 +238,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/flaky-snapshots`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/broken-stories',
@@ -248,7 +248,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/broken-stories`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/baselines',
@@ -259,7 +259,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/baselines`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/browser',
@@ -270,7 +270,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/browser`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/platforms-and-docker',
@@ -281,7 +281,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/platforms-and-docker`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/ci',
@@ -292,7 +292,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/ci`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/security',
@@ -303,7 +303,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/security`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/storybook-addon',
@@ -314,7 +314,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/storybook-addon`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/agent-skill',
@@ -325,7 +325,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/agent-skill`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/story-options',
@@ -336,7 +336,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/story-options`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/supported-storybooks',
@@ -347,7 +347,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/supported-storybooks`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/docs/json-reference',
@@ -358,7 +358,7 @@ const pages: PageExpectation[] = [
     canonical: `${siteUrl}/docs/json-reference`,
     indexed: true,
     jsonLdTypes: [],
-    skipTarget: 'article',
+    skipTarget: 'div',
   },
   {
     path: '/404',
@@ -565,8 +565,8 @@ function textOf(innerHtml: string): string {
 }
 
 /**
- * Fumadocs' own skip link, to `#nd-page`, the article's default id, which the docs page replaces with `main`.
- * fumadocs.css hides it, so the page's one skip link is the site's.
+ * Fumadocs' own skip link, to `#nd-page`, its article's id. fumadocs.css hides it, so the page's one skip link is the
+ * site's.
  */
 const hiddenLinks = ['#nd-page']
 
@@ -701,7 +701,7 @@ describe.each(pages)('the prerendered $path page', (page) => {
   it('asks whether a docs page helped, hidden until PostHog runs', () => {
     const feedback = tags(html, 'section').filter((section) => section['aria-label'] === 'Page feedback')
 
-    if (page.skipTarget !== 'article') {
+    if (page.skipTarget !== 'div') {
       expect(feedback).toEqual([])
 
       return
@@ -948,7 +948,7 @@ describe('the table of contents', () => {
    * The ids of the article's headings below its h1, in order: the headings a table of contents lists.
    */
   function headingIdsOf(html: string): string[] {
-    const article = /<article\b[^>]*\sid="main"[^>]*>([\s\S]*?)<\/article>/.exec(html)?.[1] ?? ''
+    const article = /<article\b[^>]*\sid="nd-page"[^>]*>([\s\S]*?)<\/article>/.exec(html)?.[1] ?? ''
 
     return [...article.matchAll(/<h[2-6]\b[^>]*\sid="([^"]*)"/g)].map(([, id = '']) => decodeEntities(id))
   }

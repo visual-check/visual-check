@@ -76,7 +76,7 @@
   --color-fd-diff-remove-symbol: var(--code-removed);
 }
 
-/* Fumadocs' skip link goes to its article, which the page names #main for the root layout's skip link. One is enough. */
+/* Fumadocs' skip link goes to its article, and the root layout's to #main, the page's content inside it. One is enough. */
 #fd-spacious-layout > a[href="#nd-page"] {
   display: none;
 }
@@ -212,7 +212,10 @@ figure.shiki > [tabindex]:focus-visible {
 #nd-toc {
   /* Before the utilities, so the narrow widths' `w-0` comes after it and wins. */
   width: var(--fd-toc-width);
-  @apply sticky top-0 flex h-full shrink-0 flex-col overflow-clip ps-16 pt-8 pb-4 max-md:hidden;
+  /* Below the page header bar, which the page scrolls under, and as tall as the rest of the page panel. */
+  top: var(--fd-docs-row-3);
+  height: calc(var(--fd-docs-height) - var(--fd-docs-row-3));
+  @apply sticky flex shrink-0 flex-col overflow-clip ps-16 pt-8 pb-4 max-md:hidden;
   @apply @max-5xl:invisible @max-5xl:w-0 @max-5xl:ps-0 @max-5xl:opacity-0;
 
   @variant layout {
