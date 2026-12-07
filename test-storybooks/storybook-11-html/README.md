@@ -1,6 +1,6 @@
 # @visual-check/test-storybook-11-html
 
-One of this repo's own test Storybooks ([PRD 18](../../docs/prd/18-repo-ci.md#this-repos-own-test-storybooks)): a private Storybook on Storybook 11 with the html renderer, through `@storybook/html-vite`, with its committed baselines in `.visual-check/baselines/` and the expected outcome of every snapshot in `expected-outcomes.json`. It's on `11.0.2`.
+One of this repo's own test Storybooks ([PRD 18](../../docs/prd/18-repo-ci.md#this-repos-own-test-storybooks)): a private Storybook on Storybook 11 with the html renderer, through `@storybook/html-vite`, with its committed baselines in `.visual-check/baselines/` and the expected outcome of every snapshot in `expected-outcomes.json`. It's on `11.0.3`.
 
 It has no stories of its own. It reads the stories of the [Storybook 10 plain-DOM test Storybook](../storybook-10-html/README.md), takes its config from that package's `.storybook/test-storybook-config.ts`, and runs that package's `e2e.ts` from its own folder, so the check's cases are the ones that README lists: its grid stories must give the [React test Storybook](../storybook-10-react/README.md)'s images byte for byte.
 

@@ -87,7 +87,6 @@ Smaller things left out of v1 are listed in each area's file.
 | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Apple hasn't said whether Linux VMs keep Rosetta after macOS 27           | Projects on Apple Silicon move to `linux/arm64`, which the default tolerance absorbs                                    |
 | Storybook's test path and `loadStory` are internals                       | The adapter absorbs changes. Without the test path, captures are about 100 ms slower and still correct                  |
-| Storybook 11 isn't stable yet                                             | The adapter's reading of 11 is re-checked at stable. The test apps and this repo already run an 11 prerelease           |
 | The addon relies on Storybook APIs marked experimental                    | v1 needs it on Storybook 10 only. Storybook 11 is decided later                                                         |
 | Google hasn't confirmed that its headless shell may ship inside the image | Fall back to a download at run time, or Debian's Chromium, as a new browser package version                             |
 | The launch arguments were measured on one older browser build             | The comparison against Playwright is repeated on the first build, and reviewed on every bump                            |
@@ -151,7 +150,7 @@ Report, addon and skill
 
 Tests, CI and release
 
-- The test apps add `sb11` on a Storybook 11 prerelease and run every app on Windows. visual-check comes set up in each.
+- The test apps add `sb11` on Storybook 11 and run every app on Windows. visual-check comes set up in each.
 - This repo holds its own test Storybooks and a setup job for four package managers.
 - CI runs Node 24, plus one Node 22 job.
 - PR jobs for macOS without Docker, an Ubuntu `host` capture, the skill script on Windows, a devcontainer and the arm64 image. An Intel Mac runs nightly.

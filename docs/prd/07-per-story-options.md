@@ -53,7 +53,7 @@ Every story's merged options are checked before any capture. Each of these exits
 - a bad mode name;
 - a mode the story lists that `<configDir>/visual-check.ts` doesn't declare. The message names the mode;
 - one mode name with different settings in two stories of the same Storybook. The message names both stories;
-- a mode that sets a global the Storybook doesn't declare, which Storybook would silently drop. A global counts as declared when the running Storybook would accept it from the URL: on 9.1 and 10, a key in `initialGlobals` or `globalTypes`;
+- a mode that sets a global the Storybook doesn't declare, which Storybook would silently drop. A global counts as declared when the running Storybook would accept it from the URL: on 9.1, 10 and 11, a key in `initialGlobals` or `globalTypes`;
 - a global value with characters other than letters, digits, spaces, `_` and `-`;
 - `defaultCapture: false` on a story that isn't disabled and lists no mode, which would leave it with no snapshot. The message says to list a mode or set `disable: true`;
 - a mode that sets a global the story or its meta pins in its own `globals`, because the pinned value wins and the snapshot would equal the default capture;
