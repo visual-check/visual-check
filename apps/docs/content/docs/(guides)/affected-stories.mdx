@@ -93,6 +93,8 @@ export default defineConfig({
 
 List the files the generated one is made from and the script that makes it, not the generated file itself. A file that matches `affected.ignore` selects no story, even when it matches `affected.selectAll` too.
 
+The same goes for a package whose entry a build generates. In the carbon trial, a stylesheet imports the workspace package `@carbon/colors` from Sass, and the package's `sass` entry is a file its build generates from a JSON file of color tokens. The graph can't enter the package, so a change to a token selects no story. `init` warns about such an import, and the fix is to list the token files and the package's sources in `affected.selectAll`.
+
 ## A change to a Svelte library that selects no story
 
 A Svelte component library built with `svelte-package` keeps its sources in `src/lib/` and publishes the built files in `dist/`, where the `exports` in its `package.json` point. The import graph maps a package's `dist/` folder back to `src/`, not to `src/lib/`, so it never connects a story that imports the library to the library's sources. A change to one of its components then selects no story, even when it changes how many of them render. This is a gap in Fallow, the tool that builds the graph, and [fallow-rs/fallow#5888](https://github.com/fallow-rs/fallow/issues/5888) tracks it.

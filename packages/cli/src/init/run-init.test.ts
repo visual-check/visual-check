@@ -415,6 +415,27 @@ describe('runInit', () => {
       expect(record.progress).toEqual(fullProgressOf('done', 'warned'))
     })
 
+    it('warns apart about an installed package the graph can not enter, pointing to affected.selectAll', async () => {
+      const root = pnpmProject()
+      const fallow = [
+        { specifier: 'leftpad-zz', paths: ['src/a.js'] },
+        { specifier: '@carbon/colors', paths: ['src/_colors.scss'], installed: true },
+      ]
+      const { tools, record } = toolsOf({}, { fallow })
+      const result = await runInit(root, tools)
+
+      expect(result.exitCode).toBe(0)
+      expect(result.stderr).toBe(
+        stderrOf([
+          mainFileHint,
+          "Warning: visual-check can't follow the import leftpad-zz in src/a.js, so it can't tell which stories a change behind it affects. If it's an alias, declare it in paths in tsconfig.json. If it's a package, install it.",
+          "Warning: visual-check can't follow the import @carbon/colors in src/_colors.scss, so it can't tell which stories a change behind it affects. The package is installed, so the file it points to may be one a build generates. If so, add the files the build makes it from to affected.selectAll.",
+        ]),
+      )
+      expectWritten(root, result.stdout)
+      expect(record.progress).toEqual(fullProgressOf('done', 'warned'))
+    })
+
     describe("counts only the imports in the files the Storybooks' graph reaches", () => {
       /**
        * The warning for imports the graph can't follow, named as `names`.

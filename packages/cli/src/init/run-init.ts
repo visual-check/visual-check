@@ -54,7 +54,7 @@ import {
   fallowFailureWarningOf,
   importsInFiles,
   type UnfollowedImport,
-  unfollowedImportsWarningOf,
+  unfollowedImportsWarningsOf,
 } from './unfollowed-imports.js'
 import { packageManagerListOf } from './workspace.js'
 
@@ -627,7 +627,7 @@ async function ignoredSkillNotesOf(
 }
 
 /**
- * Asks Fallow for imports the graph can't follow, in the files the Storybooks set up reach. Gives the warning when it
+ * Asks Fallow for imports the graph can't follow, in the files the Storybooks set up reach. Gives the warnings when it
  * finds any, the warning that it couldn't check when Fallow throws, else nothing. When it can't tell which files the
  * Storybooks reach, or there's no Storybook, it counts the imports in every file.
  */
@@ -644,11 +644,7 @@ async function unfollowedImportNotesOf(
     return [fallowFailureWarningOf(error)]
   }
 
-  const warning = unfollowedImportsWarningOf(
-    await storybookImportsOf(root, storybooks, imports, tools.findStorybookFiles),
-  )
-
-  return warning === undefined ? [] : [warning]
+  return unfollowedImportsWarningsOf(await storybookImportsOf(root, storybooks, imports, tools.findStorybookFiles))
 }
 
 /**
