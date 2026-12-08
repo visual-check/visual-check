@@ -661,6 +661,7 @@ describe('the page script', () => {
     expect(await page.evaluate('globalThis.__visualCheck.findRemoteContent(1000)')).toEqual({
       outcome: 'found',
       items: [{ host: 'images.example.com', hostname: 'images.example.com', x: 10, y: 20, width: 100, height: 50 }],
+      videos: [],
     })
     expect(page.documentReads()).toBeGreaterThan(0)
   })
@@ -678,6 +679,7 @@ describe('the page script', () => {
     expect(await page.evaluate('globalThis.__visualCheck.findRemoteContent(1000)')).toEqual({
       outcome: 'found',
       items: [{ host: 'images.example.com', hostname: 'images.example.com', x: 30, y: 40, width: 10, height: 10 }],
+      videos: [],
     })
   })
 
@@ -1313,6 +1315,7 @@ describe('the capture preparation', () => {
       outcome: 'ready',
       box: null,
       remote: [{ host: 'images.example.com', x: 10, y: 20, width: 100, height: 50 }],
+      videos: [],
     })
   })
 

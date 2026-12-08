@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { baselinePathOf, readBaseline, writeBaseline } from '../baselines/baseline-files.js'
-import type { BrokenStory, StoryCapture, StoryHosts, StoryToCapture } from '../capture/capture-session.js'
+import type { BrokenStory, ImageBox, StoryCapture, StoryHosts, StoryToCapture } from '../capture/capture-session.js'
+import { docsUrlOf } from '../docs-site/docs-url.js'
 import type { ReportImages } from '../report/report-document.js'
 import type { ReportImageBytes } from '../report/report-folder.js'
 import type { VisualDiff, VisualDiffResult } from '../visual-diff/visual-diff.js'
@@ -228,10 +229,29 @@ async function capturesAgree(
 }
 
 /**
+ * The docs section about motion visual-check can't bring to an end, a video that can't load among it.
+ */
+const endlessMotionDocsUrl = docsUrlOf('animations#motion-visual-check-cant-bring-to-an-end')
+
+/**
+ * Says how to mask a video that keeps moving, with the docs section about such motion.
+ */
+const videoMaskAdvice =
+  "A video that can't load or play keeps moving, and no wait hook can settle it. " +
+  `Mask it by selector, such as { selector: 'video' }. See ${endlessMotionDocsUrl}`
+
+/**
+ * Whether two boxes are the same, as a remote video's box and its remote content box are.
+ */
+function sameBox(a: ImageBox, b: ImageBox): boolean {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+}
+
+/**
  * Gives the broken story of a first load whose page changed after its capture, with the visual diff of the page
  * captured again against the snapshot, when the two disagree. Gives `undefined` when they agree. When every differing
- * pixel lies inside the remote content the first capture shows, the message names its hosts and their masks instead
- * of the wait hook.
+ * pixel lies inside the remote content and the videos the first capture shows, the message names the hosts and their
+ * masks, and a selector mask for a video that isn't remote content, instead of the wait hook.
  *
  * @throws {SnapshotDecodeError} When either capture can't be decoded, which the browser's PNG files rule out.
  * @throws {VisualDiffError} When sharp can't be loaded, or a visual diff thread stops mid-comparison.
@@ -243,23 +263,44 @@ async function changedAfterCaptureOf(
   capturedAgain: Uint8Array,
 ): Promise<Disagreement | undefined> {
   const boxes = capture.remoteContent ?? []
-  const regions = boxes.length === 0 ? undefined : regionsAround(boxes, Math.ceil(item.viewport.deviceScaleFactor))
+  // A remote video is masked by its host, so only a video that isn't remote content needs a selector mask.
+  const videos = (capture.videos ?? []).filter((video) => !boxes.some((box) => sameBox(box, video)))
+  const all = [...boxes, ...videos]
+  const regions = all.length === 0 ? undefined : regionsAround(all, Math.ceil(item.viewport.deviceScaleFactor))
   const result = await compareCaptures(visualDiff, item, capture.snapshot, capturedAgain, regions)
 
   if (result.outcome === 'passed') {
     return undefined
   }
 
-  const hosts =
-    result.reason === 'pixels' && result.regionsHit !== undefined ? hostsHitOf(boxes, result.regionsHit) : []
-  const message =
-    hosts.length === 0
-      ? `The story changed in the second after its capture: ${result.message}. ` +
-        'Use its wait hook to wait until it settles.'
-      : `The story changed inside remote content from ${hostListOf(hosts)} in the second after its capture: ` +
-        `${result.message}. ${hostMasksAdviceOf(hosts)}`
+  const regionsHit = result.reason === 'pixels' ? result.regionsHit : undefined
+  const hosts = regionsHit === undefined ? [] : hostsHitOf(boxes, regionsHit)
+  const videoHit = regionsHit?.some((index) => index >= boxes.length) === true
+  const message = changedAfterCaptureMessageOf(result.message, hosts, videoHit)
 
   return { broken: { reason: 'changed-after-capture', message }, diff: result.diff }
+}
+
+/**
+ * Says that a story changed in the second after its capture, by `differs`: inside remote content from `hosts` and
+ * inside a video that isn't remote content when every differing pixel lies there, with their masks, or else anywhere,
+ * with the wait hook.
+ */
+function changedAfterCaptureMessageOf(differs: string, hosts: readonly string[], videoHit: boolean): string {
+  const remote =
+    hosts.length === 0
+      ? []
+      : [{ inside: `inside remote content from ${hostListOf(hosts)}`, advice: hostMasksAdviceOf(hosts) }]
+  const parts = [...remote, ...(videoHit ? [{ inside: 'inside a video', advice: videoMaskAdvice }] : [])]
+
+  if (parts.length === 0) {
+    return `The story changed in the second after its capture: ${differs}. Use its wait hook to wait until it settles.`
+  }
+
+  return (
+    `The story changed ${parts.map((part) => part.inside).join(' and ')} in the second after its capture: ` +
+    `${differs}. ${parts.map((part) => part.advice).join('. ')}`
+  )
 }
 
 /**

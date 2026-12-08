@@ -78,6 +78,11 @@ export interface PageRemoteContent {
 }
 
 /**
+ * A video the page shows, as the capture preparation gives it: its border box in the top document, in CSS pixels.
+ */
+export type PageVideo = Omit<PageRemoteContent, 'host'>
+
+/**
  * The grids the page shows, as the capture preparation measures them: the widest grid's border-box width and the
  * tallest grid's height, in CSS pixels, not rounded.
  */
@@ -181,7 +186,8 @@ export interface PageOverflow {
  * It answers `{ outcome: 'ready', box }`, where `box` is the element's box, or `null` for the full page. When
  * `findRemote` is true and the search answered, it adds `remote`, the remote content found, maybe none: each item's
  * `host`, with its port when the URL has one, and its box, `x`, `y`, `width` and `height`, in CSS pixels of the top
- * document, as the search gives them. Without `remote`, the remote content is unknown. When the top document shows a
+ * document, as the search gives them, and `videos`, the box of every video the search found, remote or not, in the same
+ * terms. Without `remote`, the remote content is unknown. When the top document shows a
  * grid, it adds `grid`, the widest grid's width and the tallest grid's height. When at least one side of the overflow
  * counts, it adds `overflow`, `{ top, right, bottom, left }`, 0 on a side that doesn't. When the element is missing, a
  * selector is invalid or the search for a host mask timed out, it paints nothing and hides no caret. It never throws. A
@@ -439,6 +445,15 @@ export const prepareCaptureFunction = `(context) => {
     }))
   }
 
+  // The boxes of the videos a search found, or undefined when they're unknown: no search ran, it rejected or it timed
+  // out, or it gave none.
+  const videosOf = (search) => {
+    if (search === undefined || search.outcome !== 'found' || !Array.isArray(search.videos)) {
+      return undefined
+    }
+    return search.videos.map((video) => ({ x: video.x, y: video.y, width: video.width, height: video.height }))
+  }
+
   // The boxes of every mask, selector masks first, with the remote content found when the request asks for it, or why
   // there are none.
   const maskBoxesOf = async (masks, scroll, findRemote, timeoutMs) => {
@@ -458,7 +473,11 @@ export const prepareCaptureFunction = `(context) => {
     if (found.outcome !== undefined) {
       return found
     }
-    return { boxes: [...boxes, ...found.boxes], remote: findRemote ? remoteOf(search) : undefined }
+    return {
+      boxes: [...boxes, ...found.boxes],
+      remote: findRemote ? remoteOf(search) : undefined,
+      videos: findRemote ? videosOf(search) : undefined,
+    }
   }
 
   // The inline style of the element that holds the masks: a box at the document's origin, the size of its scrollable
@@ -524,7 +543,7 @@ export const prepareCaptureFunction = `(context) => {
         return found
       }
       paint(found.boxes, maskColor)
-      return { remote: found.remote }
+      return { remote: found.remote, videos: found.videos }
     } catch (error) {
       return { outcome: 'paint-failed', message: messageOf(error) }
     }
@@ -571,6 +590,7 @@ export const prepareCaptureFunction = `(context) => {
     return {
       ...ready,
       ...(painted.remote === undefined ? {} : { remote: painted.remote }),
+      ...(painted.videos === undefined ? {} : { videos: painted.videos }),
       ...(grid === undefined ? {} : { grid }),
       ...(measured.overflow === undefined ? {} : { overflow: measured.overflow }),
     }
@@ -595,6 +615,11 @@ export type CapturePrep =
        * remote content is unknown.
        */
       remote?: PageRemoteContent[]
+      /**
+       * The videos the page shows, remote or not, when the request asked for the remote content and the search
+       * answered. Without it, the videos are unknown.
+       */
+      videos?: PageVideo[]
       /**
        * The grids the page shows, when it shows any: the widest grid's width and the tallest grid's height.
        */
@@ -688,22 +713,49 @@ function isCaptureBox(value: unknown): value is CaptureBox {
 }
 
 /**
- * Whether a value is an item of the remote content the page gives: a `host` that isn't empty, finite `x` and `y`, and
- * finite `width` and `height` over 0.
+ * Whether a value is a box of a video the page gives: finite `x` and `y`, and finite `width` and `height` over 0.
  */
-function isRemoteItem(value: unknown): value is PageRemoteContent {
+function isPageVideo(value: unknown): value is PageVideo {
   if (typeof value !== 'object' || value === null) {
     return false
   }
 
-  const { host, x, y, width, height }: Record<string, unknown> = { ...value }
-  const sides = [x, y, width, height]
+  const { x, y, width, height }: Record<string, unknown> = { ...value }
 
-  if (typeof host !== 'string' || host === '' || !sides.every((side) => Number.isFinite(side))) {
+  if (![x, y, width, height].every((side) => Number.isFinite(side))) {
     return false
   }
 
   return Number(width) > 0 && Number(height) > 0
+}
+
+/**
+ * Whether a value is an item of the remote content the page gives: a `host` that isn't empty, and a box as a video's.
+ */
+function isRemoteItem(value: unknown): value is PageRemoteContent {
+  if (!isPageVideo(value)) {
+    return false
+  }
+
+  const { host }: Record<string, unknown> = { ...value }
+
+  return typeof host === 'string' && host !== ''
+}
+
+/**
+ * Reads the videos the page gives with an answer that's ready, keeping each one's box only. Gives
+ * `{ videos: undefined }` when there are none, and `undefined` when it's not a list of boxes the page gives.
+ */
+function readVideos(value: unknown): { videos: PageVideo[] | undefined } | undefined {
+  if (value === undefined) {
+    return { videos: undefined }
+  }
+
+  if (!Array.isArray(value) || !value.every(isPageVideo)) {
+    return undefined
+  }
+
+  return { videos: value.map(({ x, y, width, height }) => ({ x, y, width, height })) }
 }
 
 /**
@@ -769,22 +821,24 @@ function readOverflow(value: unknown): { overflow: PageOverflow | undefined } | 
 }
 
 /**
- * Reads what the page gives besides the box with an answer that's ready: the remote content, the grids and the
- * overflow, each only when the page gives it. Gives `undefined` when any of them isn't what the page gives.
+ * Reads what the page gives besides the box with an answer that's ready: the remote content, the videos, the grids
+ * and the overflow, each only when the page gives it. Gives `undefined` when any of them isn't what the page gives.
  */
 function readExtras(
   answer: Record<string, unknown>,
-): Pick<Extract<CapturePrep, { outcome: 'ready' }>, 'remote' | 'grid' | 'overflow'> | undefined {
+): Pick<Extract<CapturePrep, { outcome: 'ready' }>, 'remote' | 'videos' | 'grid' | 'overflow'> | undefined {
   const read = readRemote(answer.remote)
+  const readVideo = readVideos(answer.videos)
   const readGrids = readGrid(answer.grid)
   const readOverflows = readOverflow(answer.overflow)
 
-  if (read === undefined || readGrids === undefined || readOverflows === undefined) {
+  if (read === undefined || readVideo === undefined || readGrids === undefined || readOverflows === undefined) {
     return undefined
   }
 
   return {
     ...(read.remote === undefined ? {} : { remote: read.remote }),
+    ...(readVideo.videos === undefined ? {} : { videos: readVideo.videos }),
     ...(readGrids.grid === undefined ? {} : { grid: readGrids.grid }),
     ...(readOverflows.overflow === undefined ? {} : { overflow: readOverflows.overflow }),
   }

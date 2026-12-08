@@ -77,7 +77,7 @@ A part of a story painted over in both the baseline and the snapshot, chosen by 
 _Avoid_: Ignore region, hidden element
 
 **Remote content**:
-What a story shows from an origin other than its Storybook's: images and embedded pages.
+What a story shows from an origin other than its Storybook's: images, videos and embedded pages.
 _Avoid_: External assets, third-party content, CDN images
 
 **Real network request**:

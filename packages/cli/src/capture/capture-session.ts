@@ -37,6 +37,7 @@ import {
   type PageGrid,
   type PageOverflow,
   type PageRemoteContent,
+  type PageVideo,
   readCapturePrep,
   type StoryMask,
 } from './prepare-capture.js'
@@ -206,11 +207,19 @@ export interface StoryToCapture {
  *
  * @public
  */
-export interface RemoteContentBox {
+export interface RemoteContentBox extends ImageBox {
   /**
    * The host it comes from, such as `images.example.com`, with its port when the URL has one.
    */
   host: string
+}
+
+/**
+ * A box in a snapshot's image, such as a video's.
+ *
+ * @public
+ */
+export interface ImageBox {
   /**
    * The distance from the image's left edge to the box's, in whole pixels. It can be below 0, or past the image, for
    * content outside the capture area.
@@ -566,6 +575,11 @@ export type StoryCapture =
        * answered in time. Without it, the remote content is unknown.
        */
       remoteContent?: RemoteContentBox[]
+      /**
+       * The videos the snapshot shows, remote or not, in pixels of its image, when the story asked for the remote
+       * content with `findRemoteContent` and the search answered in time. Without it, the videos are unknown.
+       */
+      videos?: ImageBox[]
       /**
        * The hosts the story reaches. Present exactly when the session's settings ask to list hosts. They're read right
        * after the first capture, before the story's `captureAgainIf` is called.
@@ -1104,16 +1118,21 @@ export function remoteContentBoxesOf(
   area: CaptureArea,
   deviceScaleFactor: number,
 ): RemoteContentBox[] {
+  return remote.map((item) => ({ host: item.host, ...imageBoxOf(item, area, deviceScaleFactor) }))
+}
+
+/**
+ * Converts a box the page gives, in CSS pixels of the top document, to pixels of the snapshot's image, as
+ * `remoteContentBoxesOf` says.
+ */
+function imageBoxOf(box: PageVideo, area: CaptureArea, deviceScaleFactor: number): ImageBox {
   const origin = area === 'full-page' ? { x: 0, y: 0 } : area
+  const left = Math.floor((box.x - origin.x) * deviceScaleFactor)
+  const top = Math.floor((box.y - origin.y) * deviceScaleFactor)
+  const right = Math.ceil((box.x + box.width - origin.x) * deviceScaleFactor)
+  const bottom = Math.ceil((box.y + box.height - origin.y) * deviceScaleFactor)
 
-  return remote.map((item) => {
-    const left = Math.floor((item.x - origin.x) * deviceScaleFactor)
-    const top = Math.floor((item.y - origin.y) * deviceScaleFactor)
-    const right = Math.ceil((item.x + item.width - origin.x) * deviceScaleFactor)
-    const bottom = Math.ceil((item.y + item.height - origin.y) * deviceScaleFactor)
-
-    return { host: item.host, x: left, y: top, width: right - left, height: bottom - top }
-  })
+  return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
 /**
@@ -1266,6 +1285,11 @@ interface PreparedCapture {
    */
   remote: PageRemoteContent[] | undefined
   /**
+   * The videos the page gives, when the capture asked for the remote content and the search answered in time. Without
+   * it, the videos are unknown.
+   */
+  videos: PageVideo[] | undefined
+  /**
    * The grids the page shows: the widest grid's width and the tallest grid's height. Without it, the page shows none.
    */
   grid: PageGrid | undefined
@@ -1277,27 +1301,38 @@ interface PreparedCapture {
 }
 
 /**
- * What a snapshot comes with besides its bytes, read right after the capture: the remote content it shows, in pixels
- * of its image, when the story asked for it with `findRemoteContent` and the page gave it, and the hosts the story
- * reaches when the settings ask to list hosts.
+ * What a snapshot comes with besides its bytes, read right after the capture: the remote content and the videos it
+ * shows, in pixels of its image, when the story asked for them with `findRemoteContent` and the page gave them, and the
+ * hosts the story reaches when the settings ask to list hosts.
  */
 function capturedExtrasOf(
   page: Page,
   story: StoryToCapture,
   settings: CaptureSettings,
   prepared: PreparedCapture,
-): { remoteContent?: RemoteContentBox[]; hosts?: StoryHosts } {
+): { remoteContent?: RemoteContentBox[]; videos?: ImageBox[]; hosts?: StoryHosts } {
   const hosts = settings.listHosts
     ? { requests: page.requestHosts(), remoteContent: remoteHostsOf(prepared.remote, story.masks ?? []) }
     : undefined
-  const remoteContent =
-    story.findRemoteContent === true && prepared.remote !== undefined
-      ? remoteContentBoxesOf(prepared.remote, prepared.area, story.viewport.deviceScaleFactor)
-      : undefined
 
   return {
-    ...(remoteContent === undefined ? {} : { remoteContent }),
+    ...(story.findRemoteContent === true ? capturedBoxesOf(prepared, story.viewport.deviceScaleFactor) : {}),
     ...(hosts === undefined ? {} : { hosts }),
+  }
+}
+
+/**
+ * The remote content and the videos a snapshot shows, in pixels of its image, each when the page gave it.
+ */
+function capturedBoxesOf(
+  prepared: PreparedCapture,
+  deviceScaleFactor: number,
+): { remoteContent?: RemoteContentBox[]; videos?: ImageBox[] } {
+  const { remote, videos, area } = prepared
+
+  return {
+    ...(remote === undefined ? {} : { remoteContent: remoteContentBoxesOf(remote, area, deviceScaleFactor) }),
+    ...(videos === undefined ? {} : { videos: videos.map((video) => imageBoxOf(video, area, deviceScaleFactor)) }),
   }
 }
 
@@ -1543,6 +1578,7 @@ async function captureOnPage(
     return {
       area: prep.box ?? 'full-page',
       remote: request.findRemote ? prep.remote : undefined,
+      videos: request.findRemote ? prep.videos : undefined,
       grid: prep.grid,
       overflow: prep.overflow,
     }

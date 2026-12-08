@@ -1,4 +1,4 @@
-import type { RemoteContentBox } from '../capture/capture-session.js'
+import type { ImageBox, RemoteContentBox } from '../capture/capture-session.js'
 import { docsUrlOf } from '../docs-site/docs-url.js'
 import type { ImageRegion } from '../visual-diff/visual-diff.js'
 
@@ -54,10 +54,10 @@ export function remoteContentHintMessageOf(hosts: readonly string[]): string {
 }
 
 /**
- * Gives the regions of a snapshot's remote content boxes, in the boxes' order, each grown by `margin` image pixels on
- * every side, so a differing pixel on an anti-aliased edge counts as inside.
+ * Gives the regions of a snapshot's boxes, such as its remote content's, in the boxes' order, each grown by `margin`
+ * image pixels on every side, so a differing pixel on an anti-aliased edge counts as inside.
  */
-export function regionsAround(boxes: readonly RemoteContentBox[], margin: number): ImageRegion[] {
+export function regionsAround(boxes: readonly ImageBox[], margin: number): ImageRegion[] {
   return boxes.map(({ x, y, width, height }) => ({
     x: x - margin,
     y: y - margin,

@@ -14,7 +14,9 @@ import { pageRootsFunction } from './page-roots.js'
  *
  * - an `<img>`, by the source it shows, `currentSrc`, else its `src`, so a `<picture>` or `srcset` pick counts;
  * - an SVG `<image>`, by `href.baseVal`, else its `xlink:href` attribute, resolved against its base URL;
- * - a `<video>`, by its `poster`, when it has one;
+ * - a `<video>`, by its `poster`, when it has one, and by the source it plays: `currentSrc`, else its `src`, else the
+ *   `src` of its first `<source>` child, so a video that never loads, such as one whose source is a web page, counts.
+ *   A video's source is never probed;
  * - CSS images on the element and on its `::before` and `::after`: every `url()` in the computed `background-image`,
  *   `mask-image`, `-webkit-mask-image`, `border-image-source` and `content`, in `image-set()` too, and on the element
  *   in `list-style-image`. A pseudo-element's image takes its element's box. A `::before` or `::after` whose `content`
@@ -36,9 +38,10 @@ import { pageRootsFunction } from './page-roots.js'
  * complete `<img>` without `crossorigin` is drawn as it is. Anything else is loaded by a fresh `Image` of that
  * document's window, without CORS, and one that fails to load counts. A frame is never probed.
  *
- * It answers `{ outcome: 'found', items }`, one item per element and host, each with the `host` and `hostname` as
- * `URL` gives them, and the element's border box in CSS pixels of the top document: `x`, `y`, `width` and `height`,
- * with the page's scroll, not rounded. A box with no area, once clipped, is left out. When the time limit passes while
+ * It answers `{ outcome: 'found', items, videos }`, one item per element and host, each with the `host` and `hostname`
+ * as `URL` gives them, and the element's border box in CSS pixels of the top document: `x`, `y`, `width` and `height`,
+ * with the page's scroll, not rounded. `videos` holds the border box, in the same terms, of every visible `<video>`,
+ * remote or not, as a video that can't load or play keeps moving. A box with no area, once clipped, is left out. When the time limit passes while
  * it probes, it answers `{ outcome: 'timed-out' }`. It never throws: an element whose box, computed style or frame
  * document can't be read is skipped, and anything else that throws, such as a `setTimer` that can't set the timer,
  * gives what was found that needed no probe.
@@ -90,8 +93,17 @@ export const remoteContentFunction = `(context) => {
     }
   }
 
-  // The images an element shows itself, each as its source, the base URL it resolves against, and the element when
-  // it's an <img> a probe can draw as it is.
+  // The source a video plays: currentSrc, else its src, else the src of its first <source> child.
+  const playedSourceOf = (video) => {
+    if (video.currentSrc || video.src) {
+      return video.currentSrc || video.src
+    }
+    const firstSource = Array.from(video.children ?? []).find((child) => child.localName === 'source')
+    return firstSource?.src
+  }
+
+  // What an element shows itself, each as its source, the base URL it resolves against, the element when it's an <img>
+  // a probe can draw as it is, and whether it's never probed, as a video's source isn't.
   const ownSourcesOf = (element) => {
     const localName = element.localName
     if (localName === 'img') {
@@ -102,7 +114,7 @@ export const remoteContentFunction = `(context) => {
       return [{ source: element.href.baseVal || element.getAttribute('xlink:href'), base: element.baseURI }]
     }
     if (localName === 'video') {
-      return [{ source: element.poster }]
+      return [{ source: element.poster }, { source: playedSourceOf(element), unprobed: true }]
     }
     return []
   }
@@ -231,12 +243,15 @@ export const remoteContentFunction = `(context) => {
         ? placeInside(element, rect, style, place)
         : undefined
     if (isFrame && inside === undefined) {
-      sources.push({ source: element.src, frame: true })
+      sources.push({ source: element.src, unprobed: true })
     }
-    for (const { source, base, image, frame } of sources) {
+    if (visible && element.localName === 'video') {
+      search.videos.push(box)
+    }
+    for (const { source, base, image, unprobed } of sources) {
       const url = remoteUrlOf(source, base, search.origin)
       if (url !== undefined) {
-        const remote = frame === true || probe === undefined ? true : probe(url.href, image)
+        const remote = unprobed === true || probe === undefined ? true : probe(url.href, image)
         search.found.push({ element, box, url, remote })
       }
     }
@@ -285,6 +300,18 @@ export const remoteContentFunction = `(context) => {
     return items
   }
 
+  // The boxes of the videos found, in CSS pixels of the top document.
+  const videosOf = (videos, topView) => {
+    const scrollX = scrollOf(topView, 'scrollX')
+    const scrollY = scrollOf(topView, 'scrollY')
+    return videos.map((box) => ({
+      x: box.left + scrollX,
+      y: box.top + scrollY,
+      width: box.right - box.left,
+      height: box.bottom - box.top,
+    }))
+  }
+
   return async (timeoutMs) => {
     let timer
     let expire
@@ -292,7 +319,7 @@ export const remoteContentFunction = `(context) => {
     const deadline = new Promise((resolve) => {
       expire = resolve
     })
-    const search = { origin: undefined, found: [] }
+    const search = { origin: undefined, found: [], videos: [] }
     try {
       timer = setTimer(() => expire(timedOut), timeoutMs)
       topView = read(() => document.defaultView, undefined)
@@ -303,11 +330,19 @@ export const remoteContentFunction = `(context) => {
       if (remote === timedOut) {
         return { outcome: 'timed-out' }
       }
-      return { outcome: 'found', items: itemsOf(search.found, remote, topView) }
+      return {
+        outcome: 'found',
+        items: itemsOf(search.found, remote, topView),
+        videos: videosOf(search.videos, topView),
+      }
     } catch {
       // Something unexpected threw, such as setTimer: it gives what was found that needed no probe.
       const certain = search.found.map((candidate) => candidate.remote === true)
-      return { outcome: 'found', items: itemsOf(search.found, certain, topView) }
+      return {
+        outcome: 'found',
+        items: itemsOf(search.found, certain, topView),
+        videos: videosOf(search.videos, topView),
+      }
     } finally {
       try {
         clearTimer(timer)
