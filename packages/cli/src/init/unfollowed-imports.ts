@@ -7,8 +7,9 @@ import { listOf } from './list-of.js'
 import { isJsonObject } from './package-manager.js'
 
 /**
- * An import that the affected-stories graph can't follow: a package that isn't installed where it's imported, or an
- * alias that nothing declares.
+ * An import that the affected-stories graph can't follow: a package that isn't installed where it's imported, an
+ * alias that nothing declares, or an installed package whose entry the graph can't find, such as a file a build
+ * generates.
  */
 export interface UnfollowedImport {
   /**
@@ -19,6 +20,11 @@ export interface UnfollowedImport {
    * The files that import it, relative to the project root, `/`-separated like the import graph's paths.
    */
   paths: string[]
+  /**
+   * `true` when the package it names is installed where it's imported, yet the graph can't resolve it, as when the
+   * file the package points to is one a build generates.
+   */
+  installed?: boolean
 }
 
 /**
@@ -97,15 +103,28 @@ function unlistedDependencyOf(entry: unknown, isInstalled: IsInstalled): Unfollo
 }
 
 /**
- * Reads one entry of Fallow's `unresolved_imports` array as the specifier and the file that imports it, `/`-separated.
- * An entry without both throws.
+ * Gives the name of the package a specifier imports from: its first two segments when it's scoped, as `@s/b` of
+ * `@s/b/c`, else its first, as `a` of `a/b`.
  */
-function unresolvedImportOf(entry: unknown): UnfollowedImport {
+export function packageNameOf(specifier: string): string {
+  const segments = specifier.split('/')
+
+  return segments.slice(0, specifier.startsWith('@') ? 2 : 1).join('/')
+}
+
+/**
+ * Reads one entry of Fallow's `unresolved_imports` array as the specifier and the file that imports it, `/`-separated,
+ * marked installed when the package it names is installed there. An entry without both throws.
+ */
+function unresolvedImportOf(entry: unknown, isInstalled: IsInstalled): UnfollowedImport {
   if (!isJsonObject(entry) || typeof entry.specifier !== 'string' || typeof entry.path !== 'string') {
     throw new Error("Fallow's output holds an unresolved import in a shape visual-check can't read.")
   }
 
-  return { specifier: entry.specifier, paths: [slashPathOf(entry.path)] }
+  const path = slashPathOf(entry.path)
+  const found = { specifier: entry.specifier, paths: [path] }
+
+  return isInstalled(packageNameOf(entry.specifier), path) ? { ...found, installed: true } : found
 }
 
 /**
@@ -117,26 +136,26 @@ function isPathSpecifier(specifier: string): boolean {
 }
 
 /**
- * Joins the imports that share a specifier into one, in the order each specifier first appears, and leaves out those
- * no file imports.
+ * Joins the imports that share a specifier and whether it's installed into one, in the order each first appears, and
+ * leaves out those no file imports.
  */
 function joinedImportsOf(imports: readonly UnfollowedImport[]): UnfollowedImport[] {
-  const paths = new Map<string, string[]>()
+  const joined = new Map<string, UnfollowedImport>()
 
-  for (const { specifier, paths: importing } of imports) {
-    const known = paths.get(specifier) ?? []
+  for (const { specifier, paths: importing, installed } of imports) {
+    const key = `${installed === true}:${specifier}`
+    const known = joined.get(key) ?? { specifier, paths: [], ...(installed === true && { installed }) }
 
-    paths.set(specifier, [...known, ...importing.filter((path) => !known.includes(path))])
+    joined.set(key, { ...known, paths: [...known.paths, ...importing.filter((path) => !known.paths.includes(path))] })
   }
 
-  return [...paths]
-    .filter(([, importing]) => importing.length > 0)
-    .map(([specifier, importing]) => ({ specifier, paths: importing }))
+  return [...joined.values()].filter(({ paths }) => paths.length > 0)
 }
 
 /**
  * Reads the imports the graph can't follow from the document `fallow dead-code --format json` prints: its unresolved
- * imports that aren't paths, then its unlisted dependencies that aren't installed where they're imported. Fallow counts
+ * imports that aren't paths, marked installed when the package they name is installed, then its unlisted dependencies
+ * that aren't installed where they're imported. Fallow counts
  * a package against the importing package's own `package.json`, so a package the workspace root lists and hoists, or a
  * workspace package linked into `node_modules`, counts as unlisted although the graph follows it.
  *
@@ -153,7 +172,7 @@ export function unfollowedImportsOf(document: unknown, isInstalled: IsInstalled)
   }
 
   const unresolved = document.unresolved_imports
-    .map(unresolvedImportOf)
+    .map((entry) => unresolvedImportOf(entry, isInstalled))
     .filter(({ specifier }) => !isPathSpecifier(specifier))
   const unlisted = document.unlisted_dependencies.map((entry) => unlistedDependencyOf(entry, isInstalled))
 
@@ -328,19 +347,15 @@ function importNamesOf(imports: readonly UnfollowedImport[]): string {
  */
 export function importsInFiles(imports: readonly UnfollowedImport[], files: ReadonlySet<string>): UnfollowedImport[] {
   return imports
-    .map(({ specifier, paths }) => ({ specifier, paths: paths.filter((path) => files.has(path)) }))
+    .map((found) => ({ ...found, paths: found.paths.filter((path) => files.has(path)) }))
     .filter(({ paths }) => paths.length > 0)
 }
 
 /**
- * Words the warning for imports the graph can't follow, or gives `undefined` when there are none. It names at most
- * three imports, and counts the rest.
+ * Words the warning for imports that are aliases or packages that aren't installed. It names at most three imports,
+ * and counts the rest.
  */
-export function unfollowedImportsWarningOf(imports: readonly UnfollowedImport[]): string | undefined {
-  if (imports.length === 0) {
-    return undefined
-  }
-
+function missingImportsWarningOf(imports: readonly UnfollowedImport[]): string {
   const names = importNamesOf(imports)
 
   if (imports.length === 1) {
@@ -354,6 +369,42 @@ export function unfollowedImportsWarningOf(imports: readonly UnfollowedImport[])
     `Warning: visual-check can't follow the imports ${names}, so it can't tell which stories a change behind them ` +
     "affects. If they're aliases, declare them in paths in tsconfig.json. If they're packages, install them."
   )
+}
+
+/**
+ * Words the warning for imports of installed packages the graph still can't enter. Installing changes nothing, so it
+ * points to `affected.selectAll` for an entry a build generates. It names at most three imports, and counts the rest.
+ */
+function installedImportsWarningOf(imports: readonly UnfollowedImport[]): string {
+  const names = importNamesOf(imports)
+
+  if (imports.length === 1) {
+    return (
+      `Warning: visual-check can't follow the import ${names}, so it can't tell which stories a change behind it ` +
+      'affects. The package is installed, so the file it points to may be one a build generates. If so, add the ' +
+      'files the build makes it from to affected.selectAll.'
+    )
+  }
+
+  return (
+    `Warning: visual-check can't follow the imports ${names}, so it can't tell which stories a change behind them ` +
+    'affects. The packages are installed, so the files they point to may be ones a build generates. If so, add the ' +
+    'files the build makes them from to affected.selectAll.'
+  )
+}
+
+/**
+ * Words the warnings for imports the graph can't follow: one for aliases and packages that aren't installed, then one
+ * for installed packages it can't enter, each only when it has imports. It gives none when there are none.
+ */
+export function unfollowedImportsWarningsOf(imports: readonly UnfollowedImport[]): string[] {
+  const installed = imports.filter((found) => found.installed === true)
+  const missing = imports.filter((found) => found.installed !== true)
+
+  return [
+    ...(missing.length > 0 ? [missingImportsWarningOf(missing)] : []),
+    ...(installed.length > 0 ? [installedImportsWarningOf(installed)] : []),
+  ]
 }
 
 /**

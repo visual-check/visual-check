@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -9,9 +9,10 @@ import {
   findUnfollowedImports,
   importsInFiles,
   isInstalledIn,
+  packageNameOf,
   type UnfollowedImport,
   unfollowedImportsOf,
-  unfollowedImportsWarningOf,
+  unfollowedImportsWarningsOf,
 } from './unfollowed-imports.js'
 
 /**
@@ -142,6 +143,43 @@ describe('unfollowedImportsOf', () => {
     expect(unfollowedImportsOf(documentOf([], []), installedNowhere)).toEqual([])
   })
 
+  it('marks an unresolved import of a package installed where it is imported', () => {
+    const document = documentOf(
+      [
+        { path: 'styles/_colors.scss', specifier: '@carbon/colors' },
+        { path: 'a.ts', specifier: 'gen/sub/path' },
+        { path: 'b.ts', specifier: 'gen' },
+        { path: 'c.ts', specifier: '@/x' },
+      ],
+      [],
+    )
+    const isInstalled = (name: string, path: string) => name === '@carbon/colors' || (name === 'gen' && path === 'a.ts')
+
+    expect(unfollowedImportsOf(document, isInstalled)).toEqual([
+      { specifier: '@carbon/colors', paths: ['styles/_colors.scss'], installed: true },
+      { specifier: 'gen/sub/path', paths: ['a.ts'], installed: true },
+      { specifier: 'gen', paths: ['b.ts'] },
+      { specifier: '@/x', paths: ['c.ts'] },
+    ])
+  })
+
+  it('joins the files of an installed specifier apart from those where it is not installed', () => {
+    const document = documentOf(
+      [
+        { path: 'a.ts', specifier: 'x' },
+        { path: 'b.ts', specifier: 'x' },
+        { path: 'c.ts', specifier: 'x' },
+      ],
+      [{ package_name: 'x', imported_from: [{ path: 'b.ts' }] }],
+    )
+    const isInstalled = (_name: string, path: string) => path !== 'b.ts'
+
+    expect(unfollowedImportsOf(document, isInstalled)).toEqual([
+      { specifier: 'x', paths: ['a.ts', 'c.ts'], installed: true },
+      { specifier: 'x', paths: ['b.ts'] },
+    ])
+  })
+
   it.each([
     [null, noLists],
     [[], noLists],
@@ -207,16 +245,54 @@ describe('isInstalledIn', () => {
   })
 })
 
-describe('unfollowedImportsWarningOf', () => {
+describe('packageNameOf', () => {
+  it.each([
+    ['a', 'a'],
+    ['a/b/c', 'a'],
+    ['@s/b', '@s/b'],
+    ['@s/b/c', '@s/b'],
+    ['@/components/Button', '@/components'],
+  ])('gives the package of %s', (specifier, name) => {
+    expect(packageNameOf(specifier)).toBe(name)
+  })
+})
+
+describe('unfollowedImportsWarningsOf', () => {
   it('says nothing for none', () => {
-    expect(unfollowedImportsWarningOf([])).toBeUndefined()
+    expect(unfollowedImportsWarningsOf([])).toEqual([])
   })
 
   it('names one import with its first path', () => {
-    expect(unfollowedImportsWarningOf([{ specifier: '@/a', paths: ['x.ts', 'y.ts'] }])).toBe(
+    expect(unfollowedImportsWarningsOf([{ specifier: '@/a', paths: ['x.ts', 'y.ts'] }])).toEqual([
       "Warning: visual-check can't follow the import @/a in x.ts, so it can't tell which stories a change behind it " +
         "affects. If it's an alias, declare it in paths in tsconfig.json. If it's a package, install it.",
-    )
+    ])
+  })
+
+  it('points one installed package the graph can not enter to affected.selectAll', () => {
+    const imports = [{ specifier: '@carbon/colors', paths: ['styles/_colors.scss'], installed: true }]
+
+    expect(unfollowedImportsWarningsOf(imports)).toEqual([
+      "Warning: visual-check can't follow the import @carbon/colors in styles/_colors.scss, so it can't tell which " +
+        'stories a change behind it affects. The package is installed, so the file it points to may be one a build ' +
+        'generates. If so, add the files the build makes it from to affected.selectAll.',
+    ])
+  })
+
+  it('words several installed packages, and gives the other imports their own warning first', () => {
+    const imports = [
+      { specifier: 'a', paths: ['a.js'], installed: true },
+      { specifier: '@/x', paths: ['x.ts'] },
+      { specifier: 'b', paths: ['b.js'], installed: true },
+    ]
+
+    expect(unfollowedImportsWarningsOf(imports)).toEqual([
+      "Warning: visual-check can't follow the import @/x in x.ts, so it can't tell which stories a change behind it " +
+        "affects. If it's an alias, declare it in paths in tsconfig.json. If it's a package, install it.",
+      "Warning: visual-check can't follow the imports a in a.js and b in b.js, so it can't tell which stories a " +
+        'change behind them affects. The packages are installed, so the files they point to may be ones a build ' +
+        'generates. If so, add the files the build makes them from to affected.selectAll.',
+    ])
   })
 
   /**
@@ -237,15 +313,17 @@ describe('unfollowedImportsWarningOf', () => {
   }
 
   it('names two imports', () => {
-    expect(unfollowedImportsWarningOf(imports(2))).toBe(severalWarningOf('a in a.js and b in b.js'))
+    expect(unfollowedImportsWarningsOf(imports(2))).toEqual([severalWarningOf('a in a.js and b in b.js')])
   })
 
   it('names three imports', () => {
-    expect(unfollowedImportsWarningOf(imports(3))).toBe(severalWarningOf('a in a.js, b in b.js and c in c.js'))
+    expect(unfollowedImportsWarningsOf(imports(3))).toEqual([severalWarningOf('a in a.js, b in b.js and c in c.js')])
   })
 
   it('names the first three of five imports, and counts the rest', () => {
-    expect(unfollowedImportsWarningOf(imports(5))).toBe(severalWarningOf('a in a.js, b in b.js, c in c.js and 2 more'))
+    expect(unfollowedImportsWarningsOf(imports(5))).toEqual([
+      severalWarningOf('a in a.js, b in b.js, c in c.js and 2 more'),
+    ])
   })
 })
 
@@ -276,6 +354,12 @@ describe('importsInFiles', () => {
       { specifier: 'c', paths: ['src/c.ts'] },
       { specifier: 'a', paths: ['src/a.ts'] },
     ])
+  })
+
+  it('keeps whether an import is installed', () => {
+    const imports = [{ specifier: 'a', paths: ['a.ts', 'b.ts'], installed: true }]
+
+    expect(importsInFiles(imports, new Set(['b.ts']))).toEqual([{ specifier: 'a', paths: ['b.ts'], installed: true }])
   })
 
   it('gives none for an empty set', () => {
@@ -329,6 +413,34 @@ function createProject(): string {
   return root
 }
 
+/**
+ * Makes a git repo in a temporary folder with two workspace packages, linked into `node_modules` as a package manager
+ * links them. `@s/styles` imports `@s/colors` from Sass, whose `sass` entry, `index.scss`, a build would generate, so
+ * the folder doesn't hold it.
+ */
+function createWorkspaceWithGeneratedEntry(): string {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'visual-check-fallow-')))
+  const colors = join(root, 'packages', 'colors')
+  const styles = join(root, 'packages', 'styles')
+
+  temporaryFolders.push(root)
+  execFileSync('git', ['init', '--quiet'], { cwd: root })
+  writeFileSync(join(root, 'package.json'), '{"name":"root","private":true,"workspaces":["packages/*"]}')
+  mkdirSync(colors, { recursive: true })
+  writeFileSync(join(colors, 'package.json'), '{"name":"@s/colors","version":"1.0.0","sass":"index.scss"}')
+  mkdirSync(styles, { recursive: true })
+  writeFileSync(
+    join(styles, 'package.json'),
+    '{"name":"@s/styles","version":"1.0.0","main":"index.js","dependencies":{"@s/colors":"1.0.0"}}',
+  )
+  writeFileSync(join(styles, 'index.js'), "import './_colors.scss'\n")
+  writeFileSync(join(styles, '_colors.scss'), "@forward '@s/colors';\n")
+  mkdirSync(join(root, 'node_modules', '@s'), { recursive: true })
+  symlinkSync('../../packages/colors', join(root, 'node_modules', '@s', 'colors'), 'dir')
+
+  return root
+}
+
 describe('findUnfollowedImports', () => {
   it("runs Fallow on a project, keeps the imports the graph can't follow, and leaves no .fallow folder", async () => {
     const root = createProject()
@@ -338,6 +450,14 @@ describe('findUnfollowedImports', () => {
       { specifier: 'leftpad-zz', paths: ['a.js'] },
     ])
     expect(existsSync(join(root, '.fallow'))).toBe(false)
+  }, 60_000)
+
+  it('marks an installed package whose generated entry is missing', async () => {
+    const root = createWorkspaceWithGeneratedEntry()
+
+    expect(await findUnfollowedImports(root)).toEqual([
+      { specifier: '@s/colors', paths: ['packages/styles/_colors.scss'], installed: true },
+    ])
   }, 60_000)
 
   it("throws Fallow's own message when its config is broken", async () => {
