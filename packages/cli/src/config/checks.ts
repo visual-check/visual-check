@@ -324,11 +324,11 @@ export const randomSeedRequirement: Requirement = {
 }
 
 /**
- * What one entry of `expectedPageErrors` must be: a string that isn't empty, since an empty one would match every page
- * error, or a regular expression, from any realm. The config and a story's options share it. A regular expression from
- * the page that Node.js couldn't build is named as such, as a literal.
+ * What an expected page error's pattern must be: a string that isn't empty, since an empty one would match every page
+ * error, or a regular expression, from any realm. A regular expression from the page that Node.js couldn't build is
+ * named as such, as a literal.
  */
-const expectedPageError: Requirement = {
+const expectedPageErrorPattern: Requirement = {
   text: 'a non-empty string or a regular expression',
   accepts: (value) => nonEmptyString.accepts(value) || isRegExp(value),
   explain: (value) =>
@@ -338,13 +338,45 @@ const expectedPageError: Requirement = {
 }
 
 /**
- * Checks `expectedPageErrors`: an array of entries, each a non-empty string or a regular expression. The config and a
- * story's options share it. An absent value isn't an array, so a caller that allows one wraps this in `optional`.
+ * The example an expected page error's issue shows for the object form.
  */
-export const checkExpectedPageErrors: Check = listOf(
-  expectedPageError,
-  "an array of strings or regular expressions, such as ['Failed to fetch', /ResizeObserver/]",
-)
+const intermittentExample = "{ match: 'ResizeObserver loop', intermittent: true }"
+
+/**
+ * The keys of an expected page error's object form: `match`, a pattern, and `intermittent`, a boolean.
+ */
+const expectedPageErrorKeys: Keys = {
+  match: meets(expectedPageErrorPattern),
+  intermittent: optional(meets({ text: 'true or false', accepts: (value) => typeof value === 'boolean' })),
+}
+
+/**
+ * Checks one entry of `expectedPageErrors`: a pattern, or an object with a pattern as `match` and an optional
+ * `intermittent` flag. An object without `match` is named whole, as any other value that's neither.
+ */
+const checkExpectedPageError: Check = (value, path) =>
+  isPlainObject(value) && Object.hasOwn(value, 'match')
+    ? checkKeys(expectedPageErrorKeys, value, path)
+    : meets({
+        ...expectedPageErrorPattern,
+        text: `a non-empty string, a regular expression or an object such as ${intermittentExample}`,
+      })(value, path)
+
+/**
+ * Checks `expectedPageErrors`: an array of entries, each a non-empty string, a regular expression or an object with
+ * one as `match` and an optional `intermittent` flag. The config and a story's options share it. An absent value isn't
+ * an array, so a caller that allows one wraps this in `optional`.
+ */
+export const checkExpectedPageErrors: Check = (value, path) =>
+  Array.isArray(value)
+    ? Array.from(value).flatMap((entry, index) => checkExpectedPageError(entry, `${path}[${index}]`))
+    : [
+        mustBe(
+          path,
+          `an array of strings, regular expressions or objects, such as ['Failed to fetch', ${intermittentExample}]`,
+          value,
+        ),
+      ]
 
 /**
  * The checks for an object's keys: each requirement wrapped by `wrap`, in the order the requirements list them.

@@ -235,7 +235,7 @@ The plain-DOM test Storybooks, [`storybook-9-html`](../storybook-9-html/README.m
 - `ExpectedWorkerError` is `WorkerError` asking for the 500 always, as an error-state story does, with `expectedPageErrors` holding a regular expression that matches its URL.
 - `ExpectedErrors` always logs a `console.error` and fetches a file the server doesn't have, and expects the first with a regular expression that matches its message and the second with a string in its URL.
 - `ExpectedByConfig` logs a `console.error` and fetches a file the server doesn't have. Only the config case's config expects them, the message with a string and the URL with a regular expression.
-- `Stale` expects an error it logs only without the script, so with it, it's an error-state story whose error went away, and its entry is stale.
+- `Stale` expects an error it logs only without the script, so with it, it's an error-state story whose error went away, and its entry is stale. It also has an intermittent entry for an error it never raises, which is never stale.
 - `Warn` logs a `console.error`, with `pageErrors: 'warn'`.
 - `Off` logs a `console.error` and fetches a file the server doesn't have, with `pageErrors: 'off'`.
 - `TwoModes` lists the `dark` mode and logs a `console.error` only when its `theme` global is `dark`, so only `page-errors--two-modes.dark` has a page error.

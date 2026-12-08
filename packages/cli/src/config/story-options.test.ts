@@ -512,6 +512,18 @@ describe('checkStoryOptions', () => {
       expect(optionsOf({ expectedPageErrors: [] })).toStrictEqual({ expectedPageErrors: [] })
     })
 
+    it('takes an object entry with a match and an intermittent flag, keeping it as it is', () => {
+      const entry = { match: /ResizeObserver loop/, intermittent: true }
+
+      expect(optionsOf({ expectedPageErrors: [entry] })).toStrictEqual({ expectedPageErrors: [entry] })
+    })
+
+    it("names an object entry's wrong key by its path", () => {
+      expect(issuesOf({ expectedPageErrors: [{ match: 1 }] })).toStrictEqual([
+        'visualCheck.expectedPageErrors[0].match: must be a non-empty string or a regular expression. Got 1.',
+      ])
+    })
+
     it.each([
       ['an empty string', ''],
       ['a number', 1],
@@ -521,7 +533,7 @@ describe('checkStoryOptions', () => {
     ])('rejects %s as an entry, naming its index', (_label, entry) => {
       expect(issuesOf({ expectedPageErrors: [/timeout/, entry] })).toStrictEqual([
         expect.stringMatching(
-          /^visualCheck\.expectedPageErrors\[1\]: must be a non-empty string or a regular expression\. Got /,
+          /^visualCheck\.expectedPageErrors\[1\]: must be a non-empty string, a regular expression or an object such as \{ match: 'ResizeObserver loop', intermittent: true \}\. Got /,
         ),
       ])
     })
@@ -539,7 +551,7 @@ describe('checkStoryOptions', () => {
       (expectedPageErrors) => {
         expect(issuesOf({ expectedPageErrors })).toStrictEqual([
           expect.stringMatching(
-            /^visualCheck\.expectedPageErrors: must be an array of strings or regular expressions, /,
+            /^visualCheck\.expectedPageErrors: must be an array of strings, regular expressions or objects, /,
           ),
         ])
       },

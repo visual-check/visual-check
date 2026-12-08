@@ -95,7 +95,7 @@ These keys set where the browser runs and what it emulates. `preview`, a stories
 | Key | Default | What it does |
 |---|---|---|
 | `pageErrors` | `'fail'` | What `test` does with an unexpected page error: `'fail'`, `'warn'` or `'off'`. |
-| `expectedPageErrors` | `[]` | Page errors every story raises on purpose, as strings or regular expressions. They're added to each story's own list. |
+| `expectedPageErrors` | `[]` | Page errors every story raises on purpose, as strings or regular expressions. They're added to each story's own list and never go stale. |
 | `realRequests` | `'off'` | What `test` does with a real network request: `'fail'`, `'warn'` or `'off'`. |
 | `silenceHosts` | `[]` | Hosts a story may reach without a warning or a failure, such as `'*.example.com'`. |
 

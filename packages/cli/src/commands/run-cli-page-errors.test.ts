@@ -151,6 +151,19 @@ describe('runCli page errors', () => {
     })
   })
 
+  it("expects a story's intermittent entry when raised, never lists it as stale when not, and exits 0", async () => {
+    const { project } = await createRun(['a', 'b'], { a: defaultRunSnapshot, b: defaultRunSnapshot })
+    const sometimes = { expectedPageErrors: [{ match: 'Failed to fetch', intermittent: true }] }
+    const { options } = fakeBrowser(
+      { a: { pageErrors: [logged] }, b: { pageErrors: [] } },
+      { read: { options: { a: sometimes, b: sometimes } } },
+    )
+    const result = await runCli(['test', '--all'], {}, project, options)
+
+    expect(result.exitCode).toBe(0)
+    expect(readReport(project).snapshots).toEqual([])
+  })
+
   it('keeps the reason of a story broken for another reason, and lists its page errors', async () => {
     const { project } = await createRun(['a'], { a: defaultRunSnapshot })
     const { options } = fakeBrowser(

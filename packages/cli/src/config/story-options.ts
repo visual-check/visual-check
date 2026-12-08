@@ -23,7 +23,7 @@ import {
   viewportRequirements,
   withoutUndefined,
 } from './checks.js'
-import type { PageErrorCheck, RealRequestCheck, Tolerance, Viewport } from './define-config.js'
+import type { ExpectedPageError, PageErrorCheck, RealRequestCheck, Tolerance, Viewport } from './define-config.js'
 
 /**
  * A mode's definition: the globals and the viewport it sets.
@@ -98,7 +98,7 @@ export interface StoryOptions {
   /**
    * The page errors the story raises on purpose, besides the config's.
    */
-  expectedPageErrors?: (string | RegExp)[]
+  expectedPageErrors?: ExpectedPageError[]
   /**
    * What a real network request to a host the config's `silenceHosts` doesn't match does to the story's snapshots in
    * `test`, in place of the config's.

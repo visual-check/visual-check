@@ -5,7 +5,7 @@ A snapshot whose page raised page errors — a `console.error`, an uncaught erro
 ## Consequences
 
 - `pageErrors: 'fail' | 'warn' | 'off'` in config and in a story's `parameters.visualCheck`, `'fail'` by default. `'warn'` lists them without failing the run, for a project moving over.
-- `expectedPageErrors: (string | RegExp)[]` in config and in `parameters.visualCheck`. The config's list is always added to the story's merged list; within parameters a story's list replaces its meta's or preview's, as Storybook merges any array. An entry that matched no page error of the snapshot is a warning, so an error-state story that stopped erroring is noticed.
+- `expectedPageErrors: (string | RegExp)[]` in config and in `parameters.visualCheck`. The config's list is always added to the story's merged list; within parameters a story's list replaces its meta's or preview's, as Storybook merges any array. An entry that matched no page error of the snapshot is a warning, so an error-state story that stopped erroring is noticed. An entry for an error a story raises only some of the time is written `{ match, intermittent: true }` and is never a warning ([#335](https://github.com/visual-check/visual-check/issues/335)).
 - A mocked error response counts as one from the server, so every error-state story needs an expected entry.
 - Page errors belong to a snapshot, from every load of it in the run, each once, so an error raised on one load of several is not hidden.
 - A story broken for another reason keeps that reason; its entry still lists its page errors, since they often explain why it broke.

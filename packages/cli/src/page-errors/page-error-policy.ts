@@ -1,4 +1,5 @@
-import type { PageErrorCheck } from '../config/define-config.js'
+import { isRegExp } from 'node:util/types'
+import type { ExpectedPageError, PageErrorCheck } from '../config/define-config.js'
 import type { ResolvedConfig } from '../config/resolve-config.js'
 import type { StoryOptions } from '../config/story-options.js'
 
@@ -15,15 +16,15 @@ export interface PageErrorPolicy {
    */
   check: PageErrorCheck
   /**
-   * Every expected page error of the snapshot: the config's `expectedPageErrors`, then the story's. A string matches a
-   * page error whose text contains it, and a regular expression one whose text it matches.
+   * The pattern of every expected page error of the snapshot: the config's `expectedPageErrors`, then the story's. A
+   * string matches a page error whose text contains it, and a regular expression one whose text it matches.
    */
   expected: readonly (string | RegExp)[]
   /**
-   * The story's own expected page errors, the last entries of `expected`. Only these can go stale, when they match none
-   * of the snapshot's page errors: the config's apply to every story, so most stories raise none of them. After
-   * Storybook merges the parameters, the story's own include those its meta or `preview` set, since they can't be told
-   * apart.
+   * The patterns of the story's own expected page errors that can go stale, when they match none of the snapshot's
+   * page errors: every entry of the story's but an intermittent one, which the story raises only some of the time. The
+   * config's never go stale, since they apply to every story and most stories raise none of them. After Storybook
+   * merges the parameters, the story's own include those its meta or `preview` set, since they can't be told apart.
    */
   storyExpected: readonly (string | RegExp)[]
 }
@@ -38,11 +39,26 @@ export function pageErrorPolicyOf(
   config: Pick<ResolvedConfig, 'pageErrors' | 'expectedPageErrors'>,
   options: Pick<StoryOptions, 'pageErrors' | 'expectedPageErrors'>,
 ): PageErrorPolicy {
-  const storyExpected = [...(options.expectedPageErrors ?? [])]
+  const story = options.expectedPageErrors ?? []
 
   return {
     check: options.pageErrors ?? config.pageErrors,
-    expected: [...config.expectedPageErrors, ...storyExpected],
-    storyExpected,
+    expected: [...config.expectedPageErrors, ...story].map(patternOf),
+    storyExpected: story.filter((entry) => !isIntermittent(entry)).map(patternOf),
   }
+}
+
+/**
+ * Gives what an expected page error matches: the entry itself, or an object's `match`. A regular expression may come
+ * from another realm, so `isRegExp` tells it apart.
+ */
+function patternOf(entry: ExpectedPageError): string | RegExp {
+  return typeof entry === 'string' || isRegExp(entry) ? entry : entry.match
+}
+
+/**
+ * Whether an expected page error is one the story raises only some of the time, which never goes stale.
+ */
+function isIntermittent(entry: ExpectedPageError): boolean {
+  return typeof entry !== 'string' && !isRegExp(entry) && entry.intermittent === true
 }

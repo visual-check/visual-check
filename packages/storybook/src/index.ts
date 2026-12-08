@@ -17,6 +17,7 @@ import {
 import { type WaitForRequestsOptions, waitForRequests, watchRequests } from './open-requests/open-requests.js'
 import {
   defineVisualCheck,
+  type ExpectedPageError,
   type GlobalValue,
   type Mask,
   type ModeDefinition,
@@ -32,6 +33,7 @@ import {
 
 export type {
   CombinationsInput,
+  ExpectedPageError,
   ForcedState,
   GlobalValue,
   GridCaption,

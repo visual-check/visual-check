@@ -56,6 +56,28 @@ export interface Tolerance {
 export type Mask = { selector: string; host?: never } | { host: string; selector?: never }
 
 /**
+ * One expected page error: a string or a regular expression, or `{ match, intermittent: true }` for an error a story
+ * raises only some of the time, such as `ResizeObserver loop completed`, which never goes stale when a snapshot
+ * doesn't raise it.
+ *
+ * @public
+ */
+export type ExpectedPageError =
+  | string
+  | RegExp
+  | {
+      /**
+       * What the entry matches: a string or a regular expression, as a plain entry does.
+       */
+      readonly match: string | RegExp
+      /**
+       * Whether the story raises the error only some of the time, so a snapshot that didn't raise it isn't warned
+       * about. Defaults to `false`.
+       */
+      readonly intermittent?: boolean | undefined
+    }
+
+/**
  * A mask as the helper writes it: both keys, the unused one `null`. Storybook merges two masks of the same name key by
  * key, so a mask that set only `selector` would pick up a `host` from a less specific level. With `null` in the unused
  * key, a more specific level always replaces the kind.
@@ -183,9 +205,10 @@ export interface VisualCheckOptions<ModeName extends string> {
    * the message, or the URL for a load; an error's message is its stack, whose first line is `Name: message`. The line
    * is how `update` and `test` print it, such as `failed load http://localhost:6006/api · HTTP 404`: the kind in
    * words, the text's first line and a load's status or network error. The list replaces the inherited one, and the
-   * config's list is always added to it. An entry that matches none of a snapshot's page errors is a warning.
+   * config's list is always added to it. An entry that matches none of a snapshot's page errors is a warning, unless
+   * it's `{ match, intermittent: true }`, for an error the story raises only some of the time.
    */
-  expectedPageErrors?: readonly (string | RegExp)[] | undefined
+  expectedPageErrors?: readonly ExpectedPageError[] | undefined
   /**
    * What a real network request to a host the config's `silenceHosts` doesn't match does to these stories' snapshots in
    * `test`, in place of the config's: `'fail'` lists it and fails `test`, `'warn'` lists it without failing, and
@@ -268,7 +291,7 @@ export interface VisualCheckParameter {
   /**
    * The page errors the stories raise on purpose, besides the config's.
    */
-  expectedPageErrors?: readonly (string | RegExp)[]
+  expectedPageErrors?: readonly ExpectedPageError[]
   /**
    * What a real network request does to the snapshots in `test`.
    */
