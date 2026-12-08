@@ -118,7 +118,7 @@ Part of the [v1 PRD](README.md). Terms come from the [glossary](../../GLOSSARY.m
    - a `console.error`, an uncaught error or an unhandled rejection: the project's code to fix;
    - a failed load: the file or the request to fix, or a mock for a request the story needs;
    - one the story raises on purpose, such as an error-state story's mocked error response: an `expectedPageErrors` entry on that story;
-   - a stale expected page error: the entry to remove, or the story to fix when it should still raise it.
+   - a stale expected page error: the entry to remove, or the story to fix when it should still raise it. When the story raises it only some of the time, such as `ResizeObserver loop …`, the entry becomes `{ match, intermittent: true }`.
 4. **A real network request,** by host: a mock with MSW, or what it fetches served from Storybook. A story that reaches the host on purpose sets `realRequests: 'warn'` or `'off'`, and a host every story may reach goes in `silenceHosts`.
 5. **The remote-content hint, or `update`'s remote-content warning:** serve the image from Storybook, then mock it with MSW, then mask it by host.
 6. **A flaky snapshot, or a story that moves:** a mask by selector for timers, spinners and skeletons, or a `wait` hook.

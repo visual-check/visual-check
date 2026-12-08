@@ -124,7 +124,7 @@ Every option is optional. Where the default says "the config's", the story takes
 | `tolerance` | The config's `tolerance` | [How much a snapshot may differ](/docs/tolerance#where-to-set-it) from its baseline, as `{ color, pixels }`. |
 | `disable` | `false` | Whether to leave the stories out of the check. [Leave a story out](#leave-a-story-out) explains it. |
 | `pageErrors` | The config's `pageErrors` | What `test` does with an unexpected [page error](/docs/config#page-errors-and-real-network-requests): `'fail'`, `'warn'` or `'off'`. |
-| `expectedPageErrors` | `[]` | The page errors these stories raise on purpose, as strings or regular expressions. A string matches an error whose text or printed line contains it, so a line copied from the output works ([what each holds](/docs/config#page-errors-and-real-network-requests)). The config's list is added to it. An entry that matches none of a snapshot's page errors is a warning. |
+| `expectedPageErrors` | `[]` | The page errors these stories raise on purpose, as strings or regular expressions. A string matches an error whose text or printed line contains it, so a line copied from the output works ([what each holds](/docs/config#page-errors-and-real-network-requests)). The config's list is added to it. An entry that matches none of a snapshot's page errors is a warning, unless it's [intermittent](#intermittent-page-errors). |
 | `realRequests` | The config's `realRequests` | What `test` does with a [real network request](/docs/config#page-errors-and-real-network-requests) to a host the config's `silenceHosts` doesn't match: `'fail'`, `'warn'` or `'off'`. |
 | `readyTimeout` | The config's `readyTimeout` | How long these stories have to become ready, in milliseconds, from loading through `play` and the `wait` hook. A whole number from 1 to 2147483647. [How long it can take](/docs/wait-hook#how-long-it-can-take) explains it. |
 | `clock` | The config's `clock` | The time the page's `Date` starts at, an ISO date and time with an offset, such as `'2026-01-15T10:00:00Z'`. `false` keeps the real clock, even when the config pins one. [Dates and random data](/docs/config#dates-and-random-data) explains it. |
@@ -140,6 +140,24 @@ When `preview`, a stories file and a story set the same key, the story's value w
 - `modes` and `expectedPageErrors` are lists, and Storybook replaces a list instead of joining it. A story's list replaces its file's, so a story that adds one mode lists the file's modes as well. The config's `expectedPageErrors` are then added to whichever list wins, so put the errors every story raises in the config.
 
 Every other key takes the most specific value.
+
+## Intermittent page errors
+
+An entry in `expectedPageErrors` that matches none of a snapshot's page errors is a warning: `test` lists it as a stale expected page error, so you notice when an error-state story stops erroring. Some errors come and go with timing, though. `ResizeObserver loop completed with undelivered notifications` is a common one. Removing its entry fails the next run that raises it, so mark it as intermittent instead:
+
+```ts title="src/page-header.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export const WithTabs = {
+  parameters: {
+    ...visualCheck({
+      expectedPageErrors: [{ match: 'ResizeObserver loop completed', intermittent: true }],
+    }),
+  },
+}
+```
+
+`match` takes a string or a regular expression, as a plain entry does. The entry expects the error whenever the story raises it, and is never listed as stale when it doesn't.
 
 ## Leave a story out
 

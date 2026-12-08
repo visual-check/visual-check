@@ -159,6 +159,7 @@ A snapshot whose page raised page errors is compared or written as usual, and ha
 ### `expectedPageErrors`
 
 - A list of strings and regular expressions. A page error an entry matches is expected: it isn't listed and doesn't count against the snapshot.
+- An entry can also be `{ match, intermittent: true }`, with a string or regular expression as `match`, for an error the story raises only some of the time, such as the timing-dependent `ResizeObserver loop completed with undelivered notifications` ([#335](https://github.com/visual-check/visual-check/issues/335)). It matches as `match` does and never goes stale. `intermittent` defaults to `false`.
 - **Matching** is against the page error's text: the message for a `console.error`, an uncaught error or a rejection, and the full URL for a load.
   - The message is cut to 500 characters. A `console.error`'s arguments are joined by spaces, and an error, thrown, rejected or logged, is its stack, whose first line is `Name: message`. So a regular expression anchored at the message's end with `$` doesn't match an error.
   - A string matches a text that contains it.
@@ -169,6 +170,7 @@ A snapshot whose page raised page errors is compared or written as usual, and ha
   - After Storybook merges the levels, a meta's or `preview`'s entries count as the story's own. An entry in `preview` goes stale on every story that doesn't raise it: put it in the config.
   - Each snapshot checks its own, so an entry only one mode raises is stale in the others.
   - A broken snapshot has none, since it may not have got as far as raising them.
+  - An intermittent entry never goes stale. Without it, removing an entry the warning calls stale would fail the next run that raises the error.
 
 ### An error-state story
 

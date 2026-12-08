@@ -148,7 +148,7 @@ To find a visual diff, join the config file's folder, `reportDir` and `images.di
 | `snapshots[].pageErrors[].text` | The message, cut to 500 characters, or the full URL of a file that failed to load. |
 | `snapshots[].pageErrors[].loadError` | For a `load` page error, its network error, such as `net::ERR_EMPTY_RESPONSE`, or its HTTP status, such as `HTTP 404`. |
 | `snapshots[].pageErrors[].severity` | `fail` or `warn`, as the snapshot's `pageErrors` option sets it. A `fail` page error fails `test`, and a `warn` one is only listed. |
-| `snapshots[].staleExpectedPageErrors` | The story's own expected page errors that matched none of its page errors, as written, such as `"Failed to fetch"` or `/timeout/i`. They're a warning and never fail a run. Empty for a broken snapshot, an orphan and a deleted baseline. |
+| `snapshots[].staleExpectedPageErrors` | The story's own expected page errors that matched none of its page errors, as written, such as `"Failed to fetch"` or `/timeout/i`. They're a warning and never fail a run. Never holds an intermittent entry. Empty for a broken snapshot, an orphan and a deleted baseline. |
 
 ### Images
 
