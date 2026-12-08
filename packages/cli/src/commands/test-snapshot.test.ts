@@ -9,7 +9,7 @@ import { writeReportImages } from '../report/report-folder.js'
 import { greyPng, whitePixels } from '../visual-diff/images.fixture.js'
 import { createVisualDiff } from '../visual-diff/visual-diff.js'
 import type { SnapshotToCapture } from './plan-snapshots.js'
-import type { CaptureStory } from './snapshot-result.js'
+import type { CaptureStory, StoryToTake } from './snapshot-result.js'
 import { type TestTools, testSnapshot } from './test-snapshot.js'
 
 /**
@@ -53,13 +53,22 @@ const brokenStory: BrokenStory = {
 }
 
 /**
- * The broken story the fake gives for a story that wasn't ready in time, which is never retried.
+ * The broken story the fake gives for a story that wasn't ready in time.
  */
 const timedOut: BrokenStory = {
   reason: 'timeout',
   message: 'The story was not ready within 10000 ms.',
   readyTimeoutMs: 10_000,
   readyTimeoutSetIn: 'config',
+}
+
+/**
+ * The broken story the fake gives for a page that crashed, which is never retried.
+ */
+const crashed: BrokenStory = {
+  reason: 'crashed',
+  message:
+    'The page crashed while playing, usually because it ran out of memory. Fewer workers leave each page more memory.',
 }
 
 /**
@@ -316,14 +325,14 @@ describe('testSnapshot', () => {
 
   it("leaves a broken story's image of its page as its snapshot, with its broken story and console", async () => {
     const { item, reportFolder, tools } = setupOf(black, 2)
-    const captures: StoryCapture[] = [{ broken: timedOut, console: firstConsole, pageErrors: [], image: brokenImage }]
+    const captures: StoryCapture[] = [{ broken: crashed, console: firstConsole, pageErrors: [], image: brokenImage }]
     const result = await testSnapshot(item, captureStoryOf(captures), tools)
 
     expect(result).toStrictEqual({
       status: 'broken',
-      detail: `broken: ${timedOut.message}`,
+      detail: `broken: ${crashed.message}`,
       attempts: 1,
-      broken: timedOut,
+      broken: crashed,
       console: firstConsole,
       images: { baseline: null, snapshot: 'images/web/a.snapshot.png', diff: null, compared: null },
     })
@@ -332,13 +341,13 @@ describe('testSnapshot', () => {
 
   it('writes nothing for a broken story with no image and no page', async () => {
     const { item, reportFolder, tools } = setupOf(black, 2)
-    const result = await testSnapshot(item, captureStoryOf([{ broken: timedOut, pageErrors: [] }]), tools)
+    const result = await testSnapshot(item, captureStoryOf([{ broken: crashed, pageErrors: [] }]), tools)
 
     expect(result).toStrictEqual({
       status: 'broken',
-      detail: `broken: ${timedOut.message}`,
+      detail: `broken: ${crashed.message}`,
       attempts: 1,
-      broken: timedOut,
+      broken: crashed,
     })
     expect(existsSync(reportFolder)).toBe(false)
   })
@@ -391,15 +400,101 @@ describe('testSnapshot', () => {
     })
   })
 
-  it('stops retrying a story whose play threw once a retry breaks for another reason', async () => {
+  it('stops retrying a story whose play threw once a retry breaks for a reason that is not retried', async () => {
     const { item, tools } = setupOf(black, 3)
     const captures: StoryCapture[] = [
       { broken: brokenStory, pageErrors: [] },
-      { broken: timedOut, pageErrors: [] },
+      { broken: crashed, pageErrors: [] },
     ]
     const result = await testSnapshot(item, captureStoryOf(captures), tools)
 
     expect(result).toMatchObject({ status: 'broken', attempts: 2, broken: brokenStory })
+  })
+
+  it("doesn't retry a crashed page", async () => {
+    const { item, tools } = setupOf(black, 2)
+    const result = await testSnapshot(item, captureStoryOf([{ broken: crashed, pageErrors: [] }]), tools)
+
+    expect(result).toMatchObject({ status: 'broken', attempts: 1, broken: crashed })
+  })
+
+  it("passes flaky on a retry alone after it timed out, listing the first capture's broken story", async () => {
+    const { item, tools } = setupOf(black, 2)
+    const asked: StoryToTake[] = []
+    const queue: StoryCapture[] = [
+      { broken: timedOut, console: firstConsole, pageErrors: [] },
+      { ...captureOf(black), completingMs: 5 },
+    ]
+    const captureStory: CaptureStory = async (story) => {
+      asked.push(story)
+
+      return queue.shift() ?? captureOf(black)
+    }
+    const result = await testSnapshot(item, captureStory, tools)
+
+    expect(result).toStrictEqual({
+      status: 'passed',
+      detail: expect.stringMatching(/^\d+ ms · flaky$/),
+      attempts: 2,
+      completingMs: 5,
+      flaky: true,
+      broken: timedOut,
+      console: firstConsole,
+      discardedLoads: 1,
+    })
+    expect(asked[0]?.alone).toBeUndefined()
+    expect(asked[1]?.alone).toBe(true)
+  })
+
+  it('retries a story that timed out while retries time out, each alone, and stays broken with the first capture', async () => {
+    const { item, tools } = setupOf(black, 2)
+    const asked: StoryToTake[] = []
+    const queue: StoryCapture[] = [
+      { broken: timedOut, console: firstConsole, pageErrors: [] },
+      { broken: timedOut, pageErrors: [] },
+      { broken: timedOut, pageErrors: [] },
+    ]
+    const captureStory: CaptureStory = async (story) => {
+      asked.push(story)
+
+      return queue.shift() ?? captureOf(black)
+    }
+    const result = await testSnapshot(item, captureStory, tools)
+
+    expect(result).toStrictEqual({
+      status: 'broken',
+      detail: `broken: ${timedOut.message}`,
+      attempts: 3,
+      broken: timedOut,
+      console: firstConsole,
+    })
+    expect(asked.map((story) => story.alone)).toStrictEqual([undefined, true, true])
+  })
+
+  it('goes on retrying, alone, a story whose play threw once a retry times out', async () => {
+    const { item, tools } = setupOf(black, 3)
+    const asked: StoryToTake[] = []
+    const queue: StoryCapture[] = [
+      { broken: brokenStory, pageErrors: [] },
+      { broken: timedOut, pageErrors: [] },
+      captureOf(black),
+    ]
+    const captureStory: CaptureStory = async (story) => {
+      asked.push(story)
+
+      return queue.shift() ?? captureOf(black)
+    }
+    const result = await testSnapshot(item, captureStory, tools)
+
+    expect(result).toMatchObject({ status: 'passed', flaky: true, attempts: 3, broken: brokenStory, discardedLoads: 2 })
+    expect(asked.map((story) => story.alone)).toStrictEqual([undefined, undefined, true])
+  })
+
+  it("doesn't retry a story that timed out with retries off", async () => {
+    const { item, tools } = setupOf(black, 0)
+    const result = await testSnapshot(item, captureStoryOf([{ broken: timedOut, pageErrors: [] }]), tools)
+
+    expect(result).toMatchObject({ status: 'broken', attempts: 1, broken: timedOut })
   })
 
   it("doesn't retry a story whose play threw with retries off", async () => {

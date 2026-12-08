@@ -107,20 +107,21 @@ Notes:
 
 ## Retries and flaky snapshots
 
-- A snapshot beyond tolerance, or of a different size, is captured again with a fresh `goto`, up to `retries` more times. So is a story whose `play` threw ([ADR 0017](../adr/0017-a-play-that-throws-is-retried.md)).
+- A snapshot beyond tolerance, or of a different size, is captured again with a fresh `goto`, up to `retries` more times. So is a story whose `play` threw ([ADR 0017](../adr/0017-a-play-that-throws-is-retried.md)) or that timed out ([ADR 0018](../adr/0018-a-story-that-times-out-is-retried-alone.md)).
 - `retries` is one config key for the whole project, `1` by default. It's the same number for every story, and `0` turns retries off.
 - As soon as one capture passes, the story passes and the snapshot is flaky. The report keeps the first attempt's images.
 - If every capture fails, the story fails.
 - A retry that comes back broken ends the retries. The snapshot fails with the first attempt's diff, not as broken.
-- A story whose `play` threw on its first capture is retried from the same `retries` while each retry's `play` throws. The first retry that captures the snapshot takes the first capture's place: a pass makes the snapshot pass, flaky, and one that differs is retried with the retries left. A retry broken for another reason ends the retries. When no retry captures the snapshot, it's broken with the first attempt's reason, details and image.
-- A flaky pass after a `play` that threw keeps the first attempt's reason and details in the report. The page errors of the attempts whose `play` threw don't count once a retry captured the snapshot.
+- A story whose `play` threw or that timed out on its first capture is retried from the same `retries` while each retry breaks for one of those reasons. The first retry that captures the snapshot takes the first capture's place: a pass makes the snapshot pass, flaky, and one that differs is retried with the retries left. A retry broken for another reason ends the retries. When no retry captures the snapshot, it's broken with the first attempt's reason, details and image.
+- Once a capture of a snapshot has timed out, each of its retries has the browser to itself. It waits for the captures in flight to finish, and no new capture starts until it's done. Such retries run one at a time, in the order they asked.
+- A flaky pass after a broken first capture keeps the first attempt's reason and details in the report. The page errors of the broken attempts don't count once a retry captured the snapshot.
 - A flaky snapshot never fails a run. Every `test` and `update` lists its flaky snapshots by name at the end: in the terminal, in the GitHub step summary and in the JSON ([Report and output](13-report-and-output.md)).
-- Retries are for visual diffs and a `play` that threw. Other errors and timeouts aren't retried, since they often have a real cause, such as memory pressure, that a passing retry would hide. A story that navigates away has its own two retries.
+- Retries are for visual diffs, a `play` that threw and a timeout. Other errors, such as a crashed page, aren't retried, since they often have a real cause, such as memory pressure, that a passing retry would hide. A timeout's retry runs alone, so a pass means the load caused it, and the run still says so through the flaky pass and the hint for many timeouts. A story that navigates away has its own two retries.
 - `update` doesn't use `retries`. It has its own stability checks, and a snapshot there is flaky when its loads disagreed and another load decided: a third load, or a second load within tolerance of a failing baseline ([Baselines and update](10-baselines-and-update.md)).
 
 ## Broken stories
 
-A broken story counts toward exit 1, and the run goes on. In `test`, a story whose `play` threw is retried like a snapshot that differs; other errors and timeouts aren't retried.
+A broken story counts toward exit 1, and the run goes on. In `test`, a story whose `play` threw or that timed out is retried like a snapshot that differs, a timeout's retries with the browser to themselves; other errors aren't retried.
 
 | Reason code             | When                                                                                                                                |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -178,7 +179,7 @@ A broken story counts toward exit 1, and the run goes on. In `test`, a story who
 - [Story readiness and page reuse][21], [Late network requests after storyFinished][25], [WebKit web fonts that never load][32], [Remote content that differs between machines][35], [Animations frozen at their end state][44], [Reading per-story options][46], [Storybook 9 floor and Storybook 11][48], [Storybook integration surface][5], [Self-navigating stories under raw CDP][31], [Failure report format][39].
 - [ADR 0002](../adr/0002-capture-on-storybook-test-path.md), [ADR 0004](../adr/0004-per-story-options-in-storybook-parameters.md).
 - Decided while writing this PRD: the run-time version check, the test-path warning's cutoff, the timeout covering the end state, the reason codes for the newer causes, what counts as a declared global, and flaky snapshots.
-- Decided after a field trial: retrying a story whose `play` threw ([ADR 0017](../adr/0017-a-play-that-throws-is-retried.md)).
+- Decided after a field trial: retrying a story whose `play` threw ([ADR 0017](../adr/0017-a-play-that-throws-is-retried.md)), and a story that timed out, alone ([ADR 0018](../adr/0018-a-story-that-times-out-is-retried-alone.md)).
 
 [5]: https://github.com/visual-check/visual-check/issues/5
 [21]: https://github.com/visual-check/visual-check/issues/21

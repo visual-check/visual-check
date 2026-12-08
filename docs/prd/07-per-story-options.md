@@ -145,7 +145,7 @@ A snapshot whose page raised page errors is compared or written as usual, and ha
 - **What counts:** a `console.error`, an uncaught error, an unhandled rejection, or a load from the Storybook's origin that failed at the network level or got an HTTP status of 400 or more ([Page error](../../GLOSSARY.md)).
   - A response a service worker built, such as MSW's, counts like one from the server.
   - `console.warn` and lower don't count. Neither do loads from other origins.
-- **Which loads:** every load of the snapshot in the run, retries and `update`'s loads included, each page error once, apart from `test`'s loads whose `play` threw before a retry captured the snapshot ([ADR 0017](../adr/0017-a-play-that-throws-is-retried.md)). Each mode is its own snapshot, with its own page errors.
+- **Which loads:** every load of the snapshot in the run, retries and `update`'s loads included, each page error once, apart from `test`'s loads whose `play` threw or that timed out before a retry captured the snapshot ([ADR 0017](../adr/0017-a-play-that-throws-is-retried.md), [ADR 0018](../adr/0018-a-story-that-times-out-is-retried-alone.md)). Each mode is its own snapshot, with its own page errors.
 - **Outcome:** page errors never change a snapshot's status. A broken story keeps its reason, and its entry lists its page errors too.
 - A snapshot the run didn't capture, such as a missing baseline in `test`, has none.
 
