@@ -27,7 +27,7 @@ Some motion is out of visual-check's reach, so a snapshot can catch it at a diff
 - a video that hasn't loaded anything;
 - anything inside a frame from another origin.
 
-For these, mask the moving part or add a [`wait` hook](/docs/wait-hook) that waits until it stops changing. For motion a timer or `requestAnimationFrame` drives in the page's elements, such as a chart drawn in SVG, the ready-made [`waitForQuietDom()`](/docs/wait-hook#wait-for-motion-a-script-drives) waits until the page has stopped changing. A canvas changes no elements while it draws, so mask it instead.
+For these, mask the moving part or add a [`wait` hook](/docs/wait-hook) that waits until it stops changing. A video that never loads keeps its loading spinner turning, so no `wait` hook can settle it: mask it. When `update` finds that a story changed only inside such a video, its message says so and suggests a selector mask such as `{ selector: 'video' }`. A video from another origin is [remote content](/docs/remote-content), so its host mask covers it too. For motion a timer or `requestAnimationFrame` drives in the page's elements, such as a chart drawn in SVG, the ready-made [`waitForQuietDom()`](/docs/wait-hook#wait-for-motion-a-script-drives) waits until the page has stopped changing. A canvas changes no elements while it draws, so mask it instead.
 
 A mask paints a solid box over the element in both the baseline and the snapshot, so its content doesn't count but its size and position do. This story masks its chart, which a canvas draws. The key, such as `chart`, is a name you choose:
 

@@ -121,7 +121,7 @@ Every story's merged options are checked before any capture. Each of these exits
 - Levels merge by name. `<name>: null` drops one inherited mask, and `masks: null` drops them all.
 - **A selector mask** covers each matching element's box. It matches in the top document only, and covers the box even when the element is hidden or transparent. An invalid selector makes a broken story (`error`).
 - **A host mask** matches a URL's host or hostname, case-insensitively, so `{ host: 'localhost' }` matches any port. It covers every element that shows remote content from that host:
-  - images in any form, CSS images, and cross-origin iframes as their whole rectangle;
+  - images in any form, CSS images, videos by their poster and the source they play, and cross-origin iframes as their whole rectangle;
   - a remote CSS background masks its whole element, text included.
 - **Painting:** an opaque box in `maskColor`, painted in the page just before capture, after the end-state step and its check of images and fonts. The caret is hidden at the same time.
   - All masks are in one top-layer popover sized to the document, so they cover dialogs too and a mask never makes the page bigger.

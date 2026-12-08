@@ -150,6 +150,7 @@ A broken story counts toward exit 1, and the run goes on. In `test`, a story who
 - visual-check leaves the network alone: no record and replay, no stubs, no blocking.
 - Remote content is what a story shows from another origin:
   - images: `<img>`, `<picture>` and `srcset`, SVG `<image>`, video posters, and CSS images (`background-image`, `mask-image`, `border-image`, `content: url()`), pseudo-elements included;
+  - videos, by the source they play: `currentSrc`, else `src`, else the first `<source>`. A video whose source never loads, such as a web page, keeps its loading spinner turning, so it counts too. A video's source is never probed for a service worker mock;
   - cross-origin iframes, as their whole rectangle.
 - Every shadow root is searched, closed ones included. Same-origin iframes are searched too, their closed shadow roots included, and their boxes are clipped to the frame. A cross-origin iframe counts as its whole box, by the host of its `src`. `data:` and `blob:` URLs, responses a service worker mocked, and fonts don't count.
 - What the search counts:
@@ -159,7 +160,7 @@ A broken story counts toward exit 1, and the run goes on. In `test`, a story who
   - a `<body>` background counts as the body's box;
   - an ancestor's `overflow` doesn't clip what the search finds.
 - **Service worker mocks:** they're told apart only in a document a service worker controls, by whether the image would taint a canvas. A response the worker built itself doesn't, so it isn't remote. A passthrough of a cross-origin image does, so it is. A check that fails counts as remote.
-- **Not covered:** remote `<video src>`, `<object>` and `<embed>`, sandboxed `srcdoc` frames without `allow-same-origin`, and transformed frames.
+- **Not covered:** `<object>` and `<embed>`, sandboxed `srcdoc` frames without `allow-same-origin`, and transformed frames.
 - **Cost:** on a page of about 10,400 elements with 300 remote images, the search takes about 23 ms natively and 50–60 ms in the amd64 image under emulation. In `test` only stories with a host mask, and retries, pay it; `update` pays it for every story, for its remote content warning.
 - One in-page search finds it. Host masks, the hint below and `update`'s remote content warning share it, and it costs nothing unless one of them needs it.
 - **The hint:** when every differing pixel of a failing snapshot lies inside remote content, give or take 1 px for anti-aliased edges, the failure carries a hint. It names the hosts, shows the mask line and links the docs page.

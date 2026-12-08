@@ -58,7 +58,7 @@ All names are known before anything is captured, so these are checked first:
 
 Each check uses the story's own tolerance, and a size difference counts as a difference.
 
-1. **One second later, the same page.** `update` captures the same page again a second after the first capture. If the two differ, nothing is written and the story is a broken story (`changed-after-capture`). The message points to the `wait` hook.
+1. **One second later, the same page.** `update` captures the same page again a second after the first capture. If the two differ, nothing is written and the story is a broken story (`changed-after-capture`). The message points to the `wait` hook. When every differing pixel lies inside remote content, give or take 1 px, it names the hosts and their masks instead. When it lies inside a video that isn't remote content, it says so and points to a selector mask and the motion visual-check can't bring to an end ([Readiness and stability](06-readiness-and-stability.md)), as a video that never loads never settles.
 2. **A second load.** `update` loads the story again and the two loads must agree.
    - For a failing baseline, the second load is the same one that decides whether it's flaky. For a missing baseline, it's one extra load.
    - `update` never makes more than three loads, whatever `retries` says.

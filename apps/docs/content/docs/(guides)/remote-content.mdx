@@ -3,7 +3,7 @@ title: Remote content
 description: Why an image from a CDN can differ between your machine and CI, and how to fix it by serving it from Storybook, mocking it or masking it.
 ---
 
-Remote content is anything a story shows from another origin than its Storybook, such as an image from a CDN. It can look different on your machine and in CI, and that makes the check fail. It covers images in any form, such as an `<img>`, a CSS background or a video poster, and frames from another origin. Fonts, `data:` and `blob:` URLs and responses that MSW builds don't count.
+Remote content is anything a story shows from another origin than its Storybook, such as an image from a CDN. It can look different on your machine and in CI, and that makes the check fail. It covers images in any form, such as an `<img>`, a CSS background or a video poster, videos and frames from another origin. A video counts by the source it plays, so one whose source is a YouTube page, which never loads, counts too. Fonts, `data:` and `blob:` URLs and responses that MSW builds don't count.
 
 ## Why it can differ between machines
 
@@ -115,7 +115,7 @@ If your own handler for requests that no handler answers fails some of them, let
 
 ## Mask it by host
 
-When you can't change where the image comes from, mask its host. A host mask covers every element that shows remote content from that host, frames from another origin included. It paints a solid box in the config's `maskColor` over each one, in both the baseline and the snapshot, so the image's content doesn't count but its size and position do. An element with a remote CSS background is covered whole, text included.
+When you can't change where the image comes from, mask its host. A host mask covers every element that shows remote content from that host, videos and frames from another origin included. It paints a solid box in the config's `maskColor` over each one, in both the baseline and the snapshot, so the image's content doesn't count but its size and position do. An element with a remote CSS background is covered whole, text included.
 
 The key, such as `avatars`, is a name you choose:
 

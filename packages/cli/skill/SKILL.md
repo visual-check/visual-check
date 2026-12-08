@@ -61,6 +61,7 @@ While you troubleshoot a broken story, read its entry's console messages (`conso
 2. **A broken story,** by its `reason`:
    - any reason, with a `failed-loads` hint: the server that serves Storybook dropped its files, not the story. Serve it with a server that takes many connections, or lower `--workers`; never a `wait` hook for it;
    - `changed-after-capture`, `unstable` or `timeout`: a `wait` hook on the story, or in `preview` when many stories share the cause;
+   - `changed-after-capture` whose message names remote content or a video: the host mask or the selector mask it names, such as `{ selector: 'video' }`, never a `wait` hook;
    - `changed-after-capture` from motion a script drives, such as a chart that grows on a timer or `requestAnimationFrame`: the animation turned off in the story, such as Recharts' `isAnimationActive={false}`, or `wait: () => waitForQuietDom()` from `@visual-check/storybook`, after `await waitForRequests()` when the data comes from mocked requests;
    - a `timeout` whose story is only slow, such as a `wait` hook that waits on slow data: `readyTimeout` (in ms) on that story, which replaces the config's for it. `details.timeoutMs` is the limit that ran out and `details.timeoutSetIn` where it was set, `config` or `story`;
    - `navigated-away`, `play-threw` or `load-failed`: the project's code to fix. For a story that navigates away, await the new page before clicking, or render `MemoryRouter` with `useTransitions={false}`;
