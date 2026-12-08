@@ -1924,6 +1924,32 @@ describe('the remote content', () => {
     })
     expect(driver.calls.at(-1)).toEqual({ page: 1, method: 'capture', args: [box] })
   })
+
+  it("gives the videos' boxes in pixels of the image with the remote content", async () => {
+    const box = { x: 8, y: 16, width: 320, height: 200 }
+    const videos = [{ x: 10.3, y: 20.75, width: 5.2, height: 3.1 }]
+    const driver = new FakeDriver({
+      pages: [{ capturePrep: async () => ({ outcome: 'ready', box, remote: [], videos }) }],
+    })
+
+    expect(await openCaptureSession(driver, settings).capture({ ...retried, element: '#card' })).toEqual({
+      snapshot: defaultSnapshot,
+      console: [],
+      pageErrors: [],
+      completingMs: undefined,
+      remoteContent: [],
+      videos: [{ x: 4, y: 9, width: 11, height: 7 }],
+    })
+  })
+
+  it("doesn't give the videos when the story does not ask for the remote content", async () => {
+    const videos = [{ x: 1, y: 2, width: 3, height: 4 }]
+    const driver = new FakeDriver({
+      pages: [{ capturePrep: async () => ({ outcome: 'ready', box: null, remote: [], videos }) }],
+    })
+
+    expect(await openCaptureSession(driver, settings).capture(primary)).not.toHaveProperty('videos')
+  })
 })
 
 describe('remoteContentBoxesOf', () => {

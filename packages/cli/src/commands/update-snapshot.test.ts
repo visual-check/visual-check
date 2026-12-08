@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import type {
   BrokenStory,
+  ImageBox,
   RemoteContentBox,
   StoryCapture,
   StoryHosts,
@@ -190,6 +191,10 @@ type FakeLoad =
        */
       remoteContent?: RemoteContentBox[]
       /**
+       * The videos the snapshot shows. Unknown when not given.
+       */
+      videos?: ImageBox[]
+      /**
        * The console messages of the load's page. None when not given.
        */
       console?: ConsoleMessage[]
@@ -288,15 +293,11 @@ function fakeCapturesOf(loads: readonly FakeLoad[]): FakeCaptures {
         await ask(earlier)
       }
 
-      const { snapshot, later = snapshot, completingMs, hosts, remoteContent, console = [] } = load
-      const capture: StoryCapture = {
-        snapshot,
-        completingMs,
-        console,
-        pageErrors: [],
-        ...(hosts === undefined ? {} : { hosts }),
-        ...(remoteContent === undefined ? {} : { remoteContent }),
-      }
+      const { snapshot, later = snapshot, completingMs, hosts, remoteContent, videos, console = [] } = load
+      const extras = Object.fromEntries(
+        Object.entries({ hosts, remoteContent, videos }).filter(([, value]) => value !== undefined),
+      )
+      const capture: StoryCapture = { snapshot, completingMs, console, pageErrors: [], ...extras }
 
       return (await ask(snapshot)) && load.ignoresAgain !== true ? { ...capture, capturedAgain: later } : capture
     },
@@ -739,6 +740,70 @@ describe('updateSnapshot', () => {
     const fake = fakeCapturesOf([{ snapshot: black, later: white, remoteContent: [corner] }])
 
     expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual(changedResult)
+  })
+
+  describe('a story that changed inside a video after its first capture', () => {
+    const videoAdvice =
+      "A video that can't load or play keeps moving, and no wait hook can settle it. Mask it by selector, such as " +
+      "{ selector: 'video' }. See https://visual-check.vercel.app/docs/animations#motion-visual-check-cant-bring-to-an-end"
+
+    it('points to a selector mask', async () => {
+      const { item } = snapshotOf()
+      const video: ImageBox = { x: 0, y: 0, width: 10, height: 10 }
+      const fake = fakeCapturesOf([{ snapshot: black, later: white, remoteContent: [], videos: [video] }])
+
+      const message = `The story changed inside a video in the second after its capture: 100 differ, 20 allowed. ${videoAdvice}`
+
+      expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual({
+        ...changedResult,
+        detail: `broken: ${message}`,
+        broken: { reason: 'changed-after-capture', message },
+      })
+    })
+
+    it('points to its host mask alone when the video is remote content', async () => {
+      const { item } = snapshotOf()
+      const box = { x: 0, y: 0, width: 10, height: 10 }
+      const youtube: RemoteContentBox = { host: 'www.youtube.com', ...box }
+      const fake = fakeCapturesOf([{ snapshot: black, later: white, remoteContent: [youtube], videos: [box] }])
+
+      const message =
+        'The story changed inside remote content from www.youtube.com in the second after its capture: 100 differ, ' +
+        "20 allowed. Mask it by host: { host: 'www.youtube.com' }. " +
+        'See https://visual-check.vercel.app/docs/remote-content'
+
+      expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual({
+        ...changedResult,
+        detail: `broken: ${message}`,
+        broken: { reason: 'changed-after-capture', message },
+      })
+    })
+
+    it('points to both masks when it changed inside remote content too', async () => {
+      const { item } = snapshotOf()
+      const left: RemoteContentBox = { host: 'images.example.com', x: 0, y: 0, width: 5, height: 10 }
+      const right: ImageBox = { x: 5, y: 0, width: 5, height: 10 }
+      const fake = fakeCapturesOf([{ snapshot: black, later: white, remoteContent: [left], videos: [right] }])
+
+      const message =
+        'The story changed inside remote content from images.example.com and inside a video in the second after its ' +
+        "capture: 100 differ, 20 allowed. Mask it by host: { host: 'images.example.com' }. " +
+        `See https://visual-check.vercel.app/docs/remote-content. ${videoAdvice}`
+
+      expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual({
+        ...changedResult,
+        detail: `broken: ${message}`,
+        broken: { reason: 'changed-after-capture', message },
+      })
+    })
+
+    it('points to the wait hook when it changed outside the video too', async () => {
+      const { item } = snapshotOf()
+      const corner: ImageBox = { x: 6, y: 6, width: 4, height: 4 }
+      const fake = fakeCapturesOf([{ snapshot: black, later: white, remoteContent: [], videos: [corner] }])
+
+      expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual(changedResult)
+    })
   })
 
   it('goes by the latest comparison when an attempt of the first load is tried again', async () => {

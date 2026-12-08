@@ -443,6 +443,34 @@ describe('the remote content', () => {
     expect(sheetsOf(document)).toEqual([{ madeBy: 'top', text: caretRule }])
   })
 
+  it("gives the videos' boxes with the remote content", async () => {
+    const items = [item('media.example.com', { x: 1, y: 2, width: 3, height: 4 })]
+    const videos = [
+      { x: 1, y: 2, width: 3, height: 4 },
+      { x: 5.5, y: 6, width: 7, height: 8 },
+    ]
+    const { document } = fakeCaptureDocument()
+    const page = openPreparation(document, { remoteContent: async () => ({ outcome: 'found', items, videos }) })
+
+    expect(await page.prepare({ findRemote: true })).toEqual({
+      outcome: 'ready',
+      box: null,
+      remote: [{ host: 'media.example.com', x: 1, y: 2, width: 3, height: 4 }],
+      videos,
+    })
+  })
+
+  it("doesn't give the videos when not asked for, though a host mask searched", async () => {
+    const videos = [{ x: 1, y: 2, width: 3, height: 4 }]
+    const { document } = fakeCaptureDocument()
+    const page = openPreparation(document, { remoteContent: async () => ({ outcome: 'found', items: [], videos }) })
+
+    expect(await page.prepare({ masks: [{ name: 'media', host: 'media.example.com' }] })).toEqual({
+      outcome: 'ready',
+      box: null,
+    })
+  })
+
   it('is given as none when asked for and the page shows none', async () => {
     const { document } = fakeCaptureDocument()
 
@@ -899,6 +927,7 @@ describe('the overflow', () => {
     } else {
       Object.assign(Reflect.get(document, 'defaultView'), { getComputedStyle: throwing })
     }
+
     expect(await openPreparation(document).prepare({})).toStrictEqual({ outcome: 'ready', box: null })
   })
 
@@ -1092,6 +1121,22 @@ describe('readCapturePrep', () => {
     ).toEqual({ outcome: 'ready', box: null, remote })
   })
 
+  it("reads a capture ready with its videos, keeping only each one's box", () => {
+    const videos = [
+      { x: -1.5, y: 2.25, width: 3, height: 4 },
+      { x: 10, y: 20, width: 30, height: 40 },
+    ]
+
+    expect(
+      readCapturePrep({
+        outcome: 'ready',
+        box: null,
+        remote: [],
+        videos: videos.map((entry) => ({ ...entry, extra: true })),
+      }),
+    ).toEqual({ outcome: 'ready', box: null, remote: [], videos })
+  })
+
   it('reads a capture ready with no remote content', () => {
     expect(readCapturePrep({ outcome: 'ready', box: null, remote: [] })).toEqual({
       outcome: 'ready',
@@ -1160,6 +1205,12 @@ describe('readCapturePrep', () => {
     ['a box of zero width', { outcome: 'ready', box: { x: 0, y: 0, width: 0, height: 10 } }],
     ['a box of zero height', { outcome: 'ready', box: { x: 0, y: 0, width: 10, height: 0 } }],
     ['remote content that is not a list', { outcome: 'ready', box: null, remote: {} }],
+    ['videos that are not a list', { outcome: 'ready', box: null, videos: {} }],
+    ['a video of zero width', { outcome: 'ready', box: null, videos: [{ x: 0, y: 0, width: 0, height: 1 }] }],
+    [
+      'a video with a side that is text',
+      { outcome: 'ready', box: null, videos: [{ x: '0', y: 0, width: 1, height: 1 }] },
+    ],
     ['remote content that is null', { outcome: 'ready', box: null, remote: null }],
     ['a remote item that is not an object', { outcome: 'ready', box: null, remote: ['images.example.com'] }],
     ['a remote item without a host', { outcome: 'ready', box: null, remote: [{ x: 0, y: 0, width: 1, height: 1 }] }],
