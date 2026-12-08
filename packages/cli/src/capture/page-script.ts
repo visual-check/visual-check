@@ -52,9 +52,9 @@ const stateGlobal = '__visualCheck'
  *   document and in every shadow root to its end state, then freezes their videos, SVGs, inline or as CSS images, and
  *   GIFs, then brings the animations that freezing them started to their end state too, as `endStateFunction` says,
  *   telling the animations Storybook 11 parked apart with the Storybook adapter's predicate;
- * - gives `findRemoteContent`, which finds the remote content the page shows: images, CSS images and cross-origin
- *   frames from an origin other than Storybook's, in the document, in every shadow root and in same-origin frames, as
- *   `remoteContentFunction` says;
+ * - gives `findRemoteContent`, which finds the remote content the page shows: images, CSS images, videos and
+ *   cross-origin frames from an origin other than Storybook's, with every video's box, in the document, in every shadow
+ *   root and in same-origin frames, as `remoteContentFunction` says;
  * - gives `prepareCapture`, which the capture preparation expression calls at capture, after the end state. It measures
  *   the element to capture, paints the masks over the page in the top layer, the host masks by what `findRemoteContent`
  *   finds, and hides the text caret in the document, in every shadow root and in same-origin frames, as

@@ -86,11 +86,16 @@ async function remoteContentOf(document: object, shadowRoots: object[] = []): Pr
 }
 
 /**
- * Builds what the search answers when it found these items.
+ * Builds what the search answers when it found these items, and no video.
  */
 function foundAnswer(...items: Record<string, unknown>[]): Record<string, unknown> {
-  return { outcome: 'found', items }
+  return { outcome: 'found', items, videos: [] }
 }
+
+/**
+ * The box a fake element has by default: 10, 20, 100 × 50.
+ */
+const defaultBox: FakeBox = { x: 10, y: 20, width: 100, height: 50 }
 
 /**
  * Builds an item the search finds: remote content from `host`, whose name is `host` without its port, in `box`, 10, 20,
@@ -137,13 +142,66 @@ describe('images', () => {
 
     expect(await remoteContentOf(document)).toEqual(foundAnswer(item('a.example.com'), item('b.example.com')))
   })
+})
 
-  it("finds a video's poster, and not a video without one", async () => {
-    const withPoster = fakeElement('video', { properties: { poster: 'https://posters.example.com/a.jpg' } })
-    const withoutPoster = fakeElement('video', { properties: { poster: '' } })
+describe('videos', () => {
+  /**
+   * Builds a fake `<video>` with these properties, and none of `poster`, `src` and `currentSrc` unless given.
+   */
+  const video = (properties: Record<string, unknown>, box?: FakeBox): object =>
+    fakeElement('video', { box, properties: { poster: '', src: '', currentSrc: '', children: [], ...properties } })
+
+  it("finds a video's poster, and gives every video's box", async () => {
+    const withPoster = video({ poster: 'https://posters.example.com/a.jpg' })
+    const withoutPoster = video({}, { x: 0, y: 100, width: 40, height: 30 })
     const { document } = fakePageDocument({ elements: [withPoster, withoutPoster] })
 
-    expect(await remoteContentOf(document)).toEqual(foundAnswer(item('posters.example.com')))
+    expect(await remoteContentOf(document)).toEqual({
+      outcome: 'found',
+      items: [item('posters.example.com')],
+      videos: [defaultBox, { x: 0, y: 100, width: 40, height: 30 }],
+    })
+  })
+
+  it('finds a video by the source it plays: currentSrc, else src, else its first <source>', async () => {
+    const playing = video({ currentSrc: 'https://a.example.com/a.mp4', src: 'https://ignored.example.com/a.mp4' })
+    const bySrc = video({ src: 'https://b.example.com/b.mp4' })
+    const bySource = video({
+      children: [
+        { localName: 'track', src: 'https://ignored.example.com/a.vtt' },
+        { localName: 'source', src: 'https://www.youtube.com/watch?v=a' },
+        { localName: 'source', src: 'https://ignored.example.com/b.mp4' },
+      ],
+    })
+    const { document } = fakePageDocument({ elements: [playing, bySrc, bySource] })
+
+    expect(await remoteContentOf(document)).toEqual({
+      outcome: 'found',
+      items: [item('a.example.com'), item('b.example.com'), item('www.youtube.com')],
+      videos: [defaultBox, defaultBox, defaultBox],
+    })
+  })
+
+  it('counts a poster and a source on different hosts each, and a local source not at all', async () => {
+    const both = video({ poster: 'https://posters.example.com/a.jpg', src: 'https://media.example.com/a.mp4' })
+    const local = video({ src: `${storybookOrigin}/a.mp4` })
+    const { document } = fakePageDocument({ elements: [both, local] })
+
+    expect(await remoteContentOf(document)).toEqual({
+      outcome: 'found',
+      items: [item('posters.example.com'), item('media.example.com')],
+      videos: [defaultBox, defaultBox],
+    })
+  })
+
+  it('gives no box for a hidden video, and finds nothing it plays', async () => {
+    const hidden = fakeElement('video', {
+      styles: { visibility: 'hidden' },
+      properties: { poster: '', src: 'https://media.example.com/a.mp4', currentSrc: '', children: [] },
+    })
+    const { document } = fakePageDocument({ elements: [hidden] })
+
+    expect(await remoteContentOf(document)).toEqual(foundAnswer())
   })
 })
 
@@ -505,10 +563,25 @@ describe('responses a service worker mocked', () => {
       responses: Object.fromEntries(urls.map((url) => [url, 'passthrough'])),
     })
 
-    expect(await remoteContentOf(page.document)).toEqual(
-      foundAnswer(item('a.example.com'), item('b.example.com'), item('c.example.com'), item('d.example.com')),
-    )
+    expect(await remoteContentOf(page.document)).toEqual({
+      ...foundAnswer(item('a.example.com'), item('b.example.com'), item('c.example.com'), item('d.example.com')),
+      videos: [defaultBox],
+    })
     expect(page.loads()).toEqual(urls)
+  })
+
+  it("never probe for a video's source, which counts", async () => {
+    const page = fakePageDocument({
+      elements: [fakeElement('video', { properties: { poster: '', src: 'https://media.example.com/a.mp4' } })],
+      controlled: true,
+    })
+
+    expect(await remoteContentOf(page.document)).toEqual({
+      ...foundAnswer(item('media.example.com')),
+      videos: [defaultBox],
+    })
+    expect(page.loads()).toEqual([])
+    expect(page.canvases()).toBe(0)
   })
 
   it('count an image that fails to load as remote', async () => {
