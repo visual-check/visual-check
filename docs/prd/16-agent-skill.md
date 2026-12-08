@@ -107,7 +107,7 @@ Part of the [v1 PRD](README.md). Terms come from the [glossary](../../GLOSSARY.m
 1. **Exit 2:** relay the error and its fix. Never suggest `host`.
 2. **A broken story,** by reason:
    - any reason, with a `failed-loads` hint: the server that serves Storybook dropped its files, not the story. Serve it with a server that takes many connections, or lower `--workers`; never a `wait` hook for it;
-   - `timeout`, when the report's top-level `hints` has one of kind `timeouts`: many stories timed out at once, so the machine is short, not the stories. Rerun with the `--workers` it suggests (`suggestedWorkers`) before any other fix, and fix only the timeouts that remain;
+   - `timeout`, when the report's top-level `hints` has one of kind `timeouts`: many stories timed out at once, so the machine is short, not the stories. Rerun with the `--workers` it suggests (`suggestedWorkers`) before any other fix. If the stories files it names (`files`) still time out, raise `readyTimeout` in their meta, never in the config;
    - `changed-after-capture`, `unstable` or `timeout`: a `wait` hook on the story, or in `preview` when many stories share the cause;
    - `changed-after-capture` whose message names remote content or a video: the host mask or selector mask it names, never a `wait` hook;
    - `navigated-away`, `play-threw` or `load-failed`: the project's code to fix. For a story that navigates away, await the new page before clicking, or render `MemoryRouter` with `useTransitions={false}`;

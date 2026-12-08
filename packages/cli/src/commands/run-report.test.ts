@@ -128,6 +128,7 @@ const timeoutsHint: ReportTimeoutsHint = {
   timedOut: 5,
   workers: 4,
   suggestedWorkers: 2,
+  files: [{ storybook: 'web', importPath: './a.stories.tsx', timedOut: 5 }],
   message: '5 of 10 snapshots timed out. Try --workers 2 before raising readyTimeout.',
 }
 

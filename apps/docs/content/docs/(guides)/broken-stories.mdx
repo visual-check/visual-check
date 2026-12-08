@@ -37,13 +37,13 @@ When a story's page couldn't load some of Storybook's own files, because the ser
 
 Each `timeout` message names what its story was still waiting for, so a run where dozens of stories time out reads as dozens of slow stories. Usually it isn't: the machine was running too many pages at once for each to finish in time. That's common on an Apple silicon Mac, where the default `linux/amd64` browser runs under Rosetta, and when one large stories file gets every worker at the same moment.
 
-When at least 5 snapshots time out and they're at least 3% of the run, with more than one worker, the run ends with a hint that says how many timed out and suggests half the workers:
+When at least 5 snapshots time out and they're at least 3% of the run, with more than one worker, the run ends with a hint. It says how many timed out and in which stories files, and suggests half the workers. A story that timed out and then passed on a retry still counts, because its first attempt shows the same overload.
 
 ```text
-hint: 73 of 400 snapshots timed out. With 11 workers capturing at once, that usually means each page got too little of the machine, not that the stories are slow. Try --workers 5 before raising readyTimeout.
+hint: 73 of 400 snapshots timed out, 25 of them in ./src/LogConsole.stories.tsx, 12 in ./src/CommandMenu.stories.tsx and 6 in ./src/Inbox.stories.tsx. With 11 workers capturing at once, that usually means each page got too little of the machine, not that the stories are slow. Try --workers 5 first. If those files still time out, give them a larger readyTimeout in the meta.
 ```
 
-Run again with that `--workers`. If most of the timeouts go away, set [`workers`](/docs/config#speed) to that number, on the `local` or `ci` side where they happened. Then fix only the stories that still time out, with a `wait` hook or their own `readyTimeout`. Raising `readyTimeout` for the whole config hides the problem and makes every broken story slower to report.
+Run again with that `--workers`. If most of the timeouts go away, set [`workers`](/docs/config#speed) to that number, on the `local` or `ci` side where they happened. If the files the hint names still time out, give their meta a larger [`readyTimeout`](/docs/story-options#where-to-set-them), which covers every story in the file. Raising `readyTimeout` for the whole config hides the problem and makes every broken story slower to report.
 
 The hint is also in the report's [`hints`](/docs/json-reference#run-hints) and in the GitHub step summary.
 

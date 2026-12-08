@@ -60,7 +60,7 @@ While you troubleshoot a broken story, read its entry's console messages (`conso
 1. **Exit 2:** relay the error and the fix it names. Never suggest `platform: 'host'`.
 2. **A broken story,** by its `reason`:
    - any reason, with a `failed-loads` hint: the server that serves Storybook dropped its files, not the story. Serve it with a server that takes many connections, or lower `--workers`; never a `wait` hook for it;
-   - `timeout`, when the report's top-level `hints` has one of kind `timeouts`: many stories timed out at once, so the machine is short, not the stories. Rerun with the `--workers` it suggests (`suggestedWorkers`) before any other fix, and fix only the timeouts that remain;
+   - `timeout`, when the report's top-level `hints` has one of kind `timeouts`: many stories timed out at once, so the machine is short, not the stories. Rerun with the `--workers` it suggests (`suggestedWorkers`) before any other fix. If the stories files it names (`files`) still time out, raise `readyTimeout` in their meta, never in the config;
    - `changed-after-capture`, `unstable` or `timeout`: a `wait` hook on the story, or in `preview` when many stories share the cause;
    - `changed-after-capture` whose message names remote content or a video: the host mask or the selector mask it names, such as `{ selector: 'video' }`, never a `wait` hook;
    - `changed-after-capture` from motion a script drives, such as a chart that grows on a timer or `requestAnimationFrame`: the animation turned off in the story, such as Recharts' `isAnimationActive={false}`, or `wait: () => waitForQuietDom()` from `@visual-check/storybook`, after `await waitForRequests()` when the data comes from mocked requests;

@@ -79,7 +79,7 @@ Top level:
 | `excluded`        | `[{ storybook, importPath, stories }]`: each stories file a Storybook's `exclude` leaves out, with how many stories it holds. Empty on exit 2                   |
 | `counts`          | For `test`: `{ passed, flaky, differs, broken, missing, orphan }`. For `update`: `{ written, deleted, kept, broken, flaky }`                                    |
 | `snapshots`       | The entries                                                                                                                                                     |
-| `hints`           | The hints on the whole run: `[{ kind: "timeouts", timedOut, workers, suggestedWorkers, message }]`                                                              |
+| `hints`           | The hints on the whole run: `[{ kind: "timeouts", timedOut, workers, suggestedWorkers, files: [{ storybook, importPath, timedOut }], message }]`                |
 | `warnings`        | From `update`: `{ kind: "real-requests" \| "remote-content", host, stories, message }`                                                                          |
 | `error`           | On exit 2: `{ message, storybooks: [{ name, url }] }`. Otherwise `null`                                                                                         |
 
@@ -174,7 +174,7 @@ Both `log` and `live` end with the same block:
 
 - **Remote content:** a failure that differs only inside remote content carries a hint that names the hosts, shows the mask line and links the docs page.
 - **Failed loads:** a broken story whose page couldn't load Storybook's files carries a hint about the server, linking the CI docs page.
-- **Many timeouts:** when at least 5 snapshots break as `timeout`, they're at least 3% of the snapshots that finished, and more than one worker captured, the run carries a `timeouts` hint. It says how many timed out out of how many, that with that many workers each page likely got too little of the machine, and suggests `--workers` at half the run's, rounded down, before raising `readyTimeout`. Each story's own `timeout` message can't see load, so without the hint a user raises `readyTimeout` for every story ([#337](https://github.com/visual-check/visual-check/issues/337)). It's a hint and never changes the exit code.
+- **Many timeouts:** when the first attempts of at least 5 snapshots time out, flaky passes that recovered on a retry included, they're at least 3% of the snapshots that finished, and more than one worker captured, the run carries a `timeouts` hint. Counting first attempts keeps the sign of overload visible when retries recover the stories ([#338](https://github.com/visual-check/visual-check/issues/338)). The hint says how many timed out out of how many, names the 3 stories files with the most timeouts, says that with that many workers each page likely got too little of the machine, and suggests `--workers` at half the run's, rounded down, first, then a larger `readyTimeout` in those files' meta. Each story's own `timeout` message can't see load, so without the hint a user raises `readyTimeout` for every story ([#337](https://github.com/visual-check/visual-check/issues/337)). It's a hint and never changes the exit code.
 - **No changed files:** a hint about `--all`.
 - **Storybooks left out:** in a local affected run, a note after the header names the Storybooks no changed file reaches, which the run never reaches ([Affected stories](11-affected-stories.md#required-storybooks)).
 - **Selection couldn't be worked out:** a warning that every story was selected.

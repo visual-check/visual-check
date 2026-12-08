@@ -7,6 +7,7 @@ import {
   emptyUpdateCounts,
   type ReportEntryFields,
   type ReportPageError,
+  type ReportTimeoutsHint,
   type UpdateReport,
   type UpdateReportEntry,
   updateReportOf,
@@ -97,13 +98,14 @@ describe('stepSummaryOf', () => {
   })
 
   it("gives the run's hints after the counts, escaped", () => {
-    const hint = {
+    const hint: ReportTimeoutsHint = {
       kind: 'timeouts',
       timedOut: 5,
       workers: 4,
       suggestedWorkers: 2,
+      files: [{ storybook: 'web', importPath: './a.stories.tsx', timedOut: 5 }],
       message: '5 of 9 snapshots timed out. Try --workers 2 before raising readyTimeout.',
-    } as const
+    }
     const report = testReportWith([], { hints: [hint] })
 
     expect(stepSummaryOf(report, roomy)).toBe(

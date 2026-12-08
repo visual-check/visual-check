@@ -170,9 +170,13 @@ A flaky snapshot in `test` has the images of its first capture. A missing baseli
 | Field | What it holds |
 |---|---|
 | `hints[].kind` | What the hint is about. [Values](#hintskind) lists them. |
-| `hints[].timedOut` | For `timeouts`, how many snapshots timed out. |
+| `hints[].timedOut` | For `timeouts`, how many snapshots timed out on their first attempt, including those that passed on a retry. |
 | `hints[].workers` | For `timeouts`, how many workers the run captured with. |
 | `hints[].suggestedWorkers` | For `timeouts`, how many workers the hint suggests trying, half the run's. |
+| `hints[].files` | For `timeouts`, the 3 stories files with the most timeouts, the most first. |
+| `hints[].files[].storybook` | The stories file's Storybook. |
+| `hints[].files[].importPath` | The stories file, as the Storybook's index names it. |
+| `hints[].files[].timedOut` | How many of its snapshots timed out. |
 | `hints[].message` | The hint, written for people. |
 
 ## Warnings and run errors
@@ -249,7 +253,7 @@ An entry is identified by its `storybook`, `id` and `kind` together.
 
 | Value | What it means |
 |---|---|
-| `timeouts` | At least 5 snapshots, and at least 3% of the run, timed out while more than one worker captured at once. That many timeouts at once usually mean each page got too little of the machine. Read [Broken stories](/docs/broken-stories#many-timeouts-at-once). |
+| `timeouts` | The first attempts of at least 5 snapshots, and at least 3% of the run, timed out while more than one worker captured at once. That many timeouts at once usually mean each page got too little of the machine. Read [Broken stories](/docs/broken-stories#many-timeouts-at-once). |
 
 ### `snapshots[].pageErrors[].kind`
 

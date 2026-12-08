@@ -682,7 +682,7 @@ export async function runSnapshots(run: SnapshotRun): Promise<SnapshotRunResult>
   }
 
   const warnings = updateWarningsOf(run, snapshots)
-  const hint = timeoutsHintOf(snapshots.results, run.workers)
+  const hint = timeoutsHintOf(snapshots.items, snapshots.results, run.workers)
   const hints = hint === undefined ? [] : [hint]
 
   return {

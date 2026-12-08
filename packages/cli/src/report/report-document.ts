@@ -315,6 +315,26 @@ export interface ReportFailedLoadsHint {
 export type ReportHint = ReportRemoteContentHint | ReportFailedLoadsHint
 
 /**
+ * A stories file whose snapshots timed out, which the `timeouts` hint names.
+ *
+ * @public
+ */
+export interface ReportTimedOutFile {
+  /**
+   * The Storybook's name.
+   */
+  storybook: string
+  /**
+   * The stories file, as the Storybook's index gives it.
+   */
+  importPath: string
+  /**
+   * How many of its snapshots timed out.
+   */
+  timedOut: number
+}
+
+/**
  * A hint on a run in which many snapshots timed out with several workers capturing at once, which suggests fewer
  * workers.
  *
@@ -326,7 +346,7 @@ export interface ReportTimeoutsHint {
    */
   kind: 'timeouts'
   /**
-   * How many snapshots timed out.
+   * How many snapshots timed out on their first attempt, those that passed on a retry included.
    */
   timedOut: number
   /**
@@ -337,6 +357,10 @@ export interface ReportTimeoutsHint {
    * The number of workers the hint suggests.
    */
   suggestedWorkers: number
+  /**
+   * The 3 stories files with the most timeouts, the most first.
+   */
+  files: ReportTimedOutFile[]
   /**
    * The hint for people.
    */
