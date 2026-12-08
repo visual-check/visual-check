@@ -261,7 +261,7 @@ export const ExpectedByConfig: Story = {
 
 /**
  * Expects an error it logs only when the page errors cases don't run, so in theirs it's an error-state story whose
- * error went away, and its entry goes stale.
+ * error went away, and its entry goes stale. Its intermittent entry, for an error it never raises, never goes stale.
  */
 export const Stale: Story = {
   loaders: [
@@ -274,7 +274,14 @@ export const Stale: Story = {
     },
   ],
   render: () => <Note text="stale" />,
-  parameters: { ...visualCheck({ expectedPageErrors: ['an error this story stopped raising'] }) },
+  parameters: {
+    ...visualCheck({
+      expectedPageErrors: [
+        'an error this story stopped raising',
+        { match: 'an error this story raises only sometimes', intermittent: true },
+      ],
+    }),
+  },
 }
 
 /**
