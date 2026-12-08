@@ -83,6 +83,7 @@ These keys set where the browser runs and what it emulates. `preview`, a stories
 
 - it rounds the memory to the nearest GiB and takes one off that figure;
 - it uses that figure or the number of CPUs, whichever is smaller;
+- it halves that, rounding down, when the browser's container runs emulated, such as `linux/amd64` under Rosetta on an Apple silicon Mac, since each page is then several times slower;
 - it never uses fewer than 1 worker.
 
 `readyTimeout` covers the whole wait before the capture. It takes a whole number from 1 to 2147483647.

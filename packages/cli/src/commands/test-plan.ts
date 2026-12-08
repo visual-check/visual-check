@@ -138,6 +138,7 @@ export async function testPlanOf(options: TestPlanOptions, planned: PlannedSnaps
     results: output.results,
     baselines: check.storybooks,
     deleted: [],
+    hints: [],
     warnings: [],
   }
 

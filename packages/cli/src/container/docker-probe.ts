@@ -19,6 +19,11 @@ export interface DockerHost {
    * Whether the engine is Docker Desktop's, which `docker info` reports as `OperatingSystem: Docker Desktop`.
    */
   desktop: boolean
+  /**
+   * The engine's CPU architecture, which `docker info` reports as `x86_64` or `aarch64`. Absent when it reports
+   * another or none.
+   */
+  arch?: 'amd64' | 'arm64'
 }
 
 /**
@@ -50,6 +55,10 @@ interface DockerInfo {
    * The name of the system the engine runs on, such as `Docker Desktop`, `OrbStack` or `Ubuntu 24.04.1 LTS`.
    */
   OperatingSystem?: unknown
+  /**
+   * The engine's CPU architecture, such as `x86_64` or `aarch64`.
+   */
+  Architecture?: unknown
   /**
    * The problems the daemon reported, such as one that can't be reached. Older Docker CLIs report them with exit
    * code 0.
@@ -98,6 +107,25 @@ function whyOf(info: DockerInfo | undefined, stderr: string, exitCode: number): 
  */
 function daemonProblemOf(why: string): ContainerError {
   return new ContainerError(`Docker's daemon isn't running, or visual-check can't reach its socket: ${why}`)
+}
+
+/**
+ * The CPU architecture of each name `docker info` reports it by.
+ */
+const architectures: Record<string, 'amd64' | 'arm64'> = {
+  x86_64: 'amd64',
+  amd64: 'amd64',
+  aarch64: 'arm64',
+  arm64: 'arm64',
+}
+
+/**
+ * Gives the engine's CPU architecture from what `docker info` reports, or `undefined` for one it doesn't know.
+ */
+function archOf(architecture: unknown): 'amd64' | 'arm64' | undefined {
+  return typeof architecture === 'string' && Object.hasOwn(architectures, architecture)
+    ? architectures[architecture]
+    : undefined
 }
 
 /**
@@ -158,5 +186,12 @@ export async function probeDocker(timeoutMs: number = infoTimeoutMs): Promise<Do
     )
   }
 
-  return { cpus: info.NCPU, memoryBytes: info.MemTotal, desktop: info.OperatingSystem === 'Docker Desktop' }
+  const arch = archOf(info.Architecture)
+
+  return {
+    cpus: info.NCPU,
+    memoryBytes: info.MemTotal,
+    desktop: info.OperatingSystem === 'Docker Desktop',
+    ...(arch === undefined ? {} : { arch }),
+  }
 }

@@ -91,6 +91,7 @@ export function testReportWith(entries: TestReportEntry[], overrides: Partial<Te
     excluded: [],
     counts: testCountsOf(entries),
     snapshots: entries,
+    hints: [],
     warnings: [],
     error: null,
     ...overrides,

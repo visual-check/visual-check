@@ -84,6 +84,10 @@ export interface FakeDockerBehaviour {
      */
     operatingSystem?: string
     /**
+     * The engine's CPU architecture, such as `x86_64` or `aarch64`. None by default.
+     */
+    architecture?: string
+    /**
      * The exit code. 0 by default. A non-zero exit prints the zeroed answer, as real Docker does with its daemon
      * unreachable.
      */
@@ -240,6 +244,7 @@ function infoEnvironmentOf(info: FakeDockerBehaviour['info'] = {}): Record<strin
       MemTotal: info.memoryBytes ?? 16 * 2 ** 30,
       OSType: info.osType ?? 'linux',
       OperatingSystem: info.operatingSystem ?? 'Ubuntu 24.04.1 LTS',
+      Architecture: info.architecture,
       ServerErrors: info.serverErrors,
     }),
     FAKE_DOCKER_INFO_EXIT: String(info.exitCode ?? 0),

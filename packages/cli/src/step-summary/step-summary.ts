@@ -119,9 +119,9 @@ export class StepSummaryError extends Error {
 
 /**
  * Builds the run's step summary in Markdown, under `budgetBytes` in UTF-8: a heading naming the version, the command,
- * the shard and whether only the consistency check ran, then the counts, the flaky snapshots, at most 100, the
- * snapshots with page errors, how many and the first 5 with the first of each, for `test` the snapshots with real
- * network requests, how many and the first 5 with their first 3 hosts, then, for a `test` with a snapshot that
+ * the shard and whether only the consistency check ran, then the counts, the run's hints, the flaky snapshots, at most
+ * 100, the snapshots with page errors, how many and the first 5 with the first of each, for `test` the snapshots with
+ * real network requests, how many and the first 5 with their first 3 hosts, then, for a `test` with a snapshot that
  * differs, a missing baseline or an orphan and a `localUpdate` given, how to update the baselines locally, and a table
  * of the failures in the report's order, the names and cells escaped. The table keeps its first rows that fit, and a
  * note says how many it leaves out. A run that exited 2 gives the heading and its error instead, cut to fit with a note
@@ -140,6 +140,7 @@ export function stepSummaryOf(report: Report, budgetBytes: number, localUpdate?:
   const blocks = [
     heading,
     countsOf(report),
+    ...hintsBlockOf(report),
     ...flakyBlockOf(report),
     ...pageErrorSnapshotsBlockOf(report),
     ...realRequestSnapshotsBlockOf(report),
@@ -249,6 +250,13 @@ function countsOf(report: Report): string {
     ['kept', kept],
     ['broken', broken],
   ])
+}
+
+/**
+ * Gives a paragraph for each of the run's hints, `**Hint:**` and its message, escaped.
+ */
+function hintsBlockOf(report: Report): string[] {
+  return report.hints.map(({ message }) => `**Hint:** ${inlineTextOf(message)}`)
 }
 
 /**

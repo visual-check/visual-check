@@ -98,6 +98,7 @@ describe('runCli test report', () => {
       excluded: [],
       counts: { passed: 2, flaky: 0, differs: 0, broken: 0, missing: 0, orphan: 0 },
       snapshots: [],
+      hints: [],
       warnings: [],
       error: null,
     })
@@ -422,6 +423,7 @@ function errorReportOf(error: TestReport['error'], storybooks: TestReport['story
     excluded: [],
     counts: { passed: 0, flaky: 0, differs: 0, broken: 0, missing: 0, orphan: 0 },
     snapshots: [],
+    hints: [],
     warnings: [],
     error,
   }
@@ -1041,6 +1043,7 @@ describe('runCli update --reporter json', () => {
         excluded: [],
         counts: { written: 0, deleted: 0, kept: 0, broken: 0, flaky: 0 },
         snapshots: [],
+        hints: [],
         warnings: [],
         error: { message, storybooks: [] },
       })}\n`,

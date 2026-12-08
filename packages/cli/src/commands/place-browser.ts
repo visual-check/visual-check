@@ -70,9 +70,9 @@ export interface BrowserPlacement {
 /**
  * Decides where the browser of a run or a check runs and reads the CPUs and memory there: inside visual-check's image
  * and on the host the machine's own, with no Docker used, and in visual-check's container Docker's engine's, which the
- * Docker probe reads. In a container, the route to a Storybook comes from the container the CLI runs in, whether the
- * engine is Docker Desktop's, and the OS. Gives the place with them, or what to print when the browser has no place to
- * run or Docker can't run it.
+ * Docker probe reads, with whether the container runs emulated: its platform isn't the engine's architecture. In a
+ * container, the route to a Storybook comes from the container the CLI runs in, whether the engine is Docker Desktop's,
+ * and the OS. Gives the place with them, or what to print when the browser has no place to run or Docker can't run it.
  *
  * @throws {Error} Any error the probe throws besides a `ContainerError`.
  */
@@ -108,7 +108,14 @@ export async function placeBrowser(
     throw error
   }
 
-  return { place: await containerPlaceOf(imageFit.platform, docker, options), host: docker }
+  return {
+    place: await containerPlaceOf(imageFit.platform, docker, options),
+    host: {
+      cpus: docker.cpus,
+      memoryBytes: docker.memoryBytes,
+      emulated: docker.arch !== undefined && `linux/${docker.arch}` !== imageFit.platform,
+    },
+  }
 }
 
 /**

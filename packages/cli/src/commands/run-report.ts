@@ -5,6 +5,7 @@ import {
   emptyTestCounts,
   emptyUpdateCounts,
   type ReportExcludedFile,
+  type ReportRunHint,
   type ReportSelection,
   type ReportShard,
   type ReportStorybook,
@@ -55,6 +56,10 @@ export interface RunFindings {
    * The baselines `update` deleted, in config order, then file name order. None for `test`.
    */
   deleted: DeletedBaseline[]
+  /**
+   * The hints on the whole run, such as many timeouts under many workers.
+   */
+  hints: ReportRunHint[]
   /**
    * The warnings that end a finished `update`. None for `test`.
    */
@@ -208,6 +213,7 @@ export async function testReportFor(facts: TestReportFacts): Promise<TestReport>
     excluded: [...facts.excluded],
     counts: testCountsOf(results, orphans.length),
     snapshots: [...entries, ...orphans],
+    hints: findings.hints,
     error: null,
   })
 }
@@ -298,6 +304,7 @@ export function updateReportFor(facts: UpdateReportFacts): UpdateReport {
     excluded: [...facts.excluded],
     counts: updateCountsOf(results, deleted.length),
     snapshots: [...entries, ...deleted],
+    hints: findings.hints,
     warnings: findings.warnings,
     error: null,
   })

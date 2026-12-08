@@ -315,6 +315,66 @@ export interface ReportFailedLoadsHint {
 export type ReportHint = ReportRemoteContentHint | ReportFailedLoadsHint
 
 /**
+ * A stories file whose snapshots timed out, which the `timeouts` hint names.
+ *
+ * @public
+ */
+export interface ReportTimedOutFile {
+  /**
+   * The Storybook's name.
+   */
+  storybook: string
+  /**
+   * The stories file, as the Storybook's index gives it.
+   */
+  importPath: string
+  /**
+   * How many of its snapshots timed out.
+   */
+  timedOut: number
+}
+
+/**
+ * A hint on a run in which many snapshots timed out with several workers capturing at once, which suggests fewer
+ * workers.
+ *
+ * @public
+ */
+export interface ReportTimeoutsHint {
+  /**
+   * What the hint is about: many timeouts in one run.
+   */
+  kind: 'timeouts'
+  /**
+   * How many snapshots timed out on their first attempt, those that passed on a retry included.
+   */
+  timedOut: number
+  /**
+   * How many workers the run captured with.
+   */
+  workers: number
+  /**
+   * The number of workers the hint suggests.
+   */
+  suggestedWorkers: number
+  /**
+   * The 3 stories files with the most timeouts, the most first.
+   */
+  files: ReportTimedOutFile[]
+  /**
+   * The hint for people.
+   */
+  message: string
+}
+
+/**
+ * A hint on a whole run.
+ *
+ * @public
+ */
+export type ReportRunHint = ReportTimeoutsHint
+
+/**
  * The level of a console message.
  *
  * @public
@@ -781,6 +841,10 @@ export interface TestReport {
    */
   snapshots: TestReportEntry[]
   /**
+   * The hints on the whole run.
+   */
+  hints: ReportRunHint[]
+  /**
    * Always empty for `test`.
    */
   warnings: ReportWarning[]
@@ -846,6 +910,10 @@ export interface UpdateReport {
    */
   snapshots: UpdateReportEntry[]
   /**
+   * The hints on the whole run.
+   */
+  hints: ReportRunHint[]
+  /**
    * The run's warnings.
    */
   warnings: ReportWarning[]
@@ -863,18 +931,22 @@ export interface UpdateReport {
 export type Report = TestReport | UpdateReport
 
 /**
- * What {@link testReportOf} assembles a `test` report from: the report without the fields it fills.
+ * What {@link testReportOf} assembles a `test` report from: the report without the fields it fills, and its hints
+ * when it has any.
  *
  * @public
  */
-export type TestReportInput = Omit<TestReport, 'version' | 'command' | 'warnings'>
+export type TestReportInput = Omit<TestReport, 'version' | 'command' | 'hints' | 'warnings'> &
+  Partial<Pick<TestReport, 'hints'>>
 
 /**
- * What {@link updateReportOf} assembles an `update` report from: the report without the fields it fills.
+ * What {@link updateReportOf} assembles an `update` report from: the report without the fields it fills, and its
+ * hints when it has any.
  *
  * @public
  */
-export type UpdateReportInput = Omit<UpdateReport, 'version' | 'command' | 'consistencyOnly' | 'shard'>
+export type UpdateReportInput = Omit<UpdateReport, 'version' | 'command' | 'consistencyOnly' | 'shard' | 'hints'> &
+  Partial<Pick<UpdateReport, 'hints'>>
 
 /**
  * Assembles a `test` report. The keys follow the document's order, which `JSON.stringify` keeps.
@@ -895,6 +967,7 @@ export function testReportOf(input: TestReportInput): TestReport {
     excluded: input.excluded,
     counts: input.counts,
     snapshots: input.snapshots,
+    hints: input.hints ?? [],
     warnings: [],
     error: input.error,
   }
@@ -919,6 +992,7 @@ export function updateReportOf(input: UpdateReportInput): UpdateReport {
     excluded: input.excluded,
     counts: input.counts,
     snapshots: input.snapshots,
+    hints: input.hints ?? [],
     warnings: input.warnings,
     error: input.error,
   }

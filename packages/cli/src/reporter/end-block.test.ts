@@ -1,16 +1,39 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { testEntryWith, testReportWith } from '../report/report-document.fixture.js'
-import { testEndLinesOf, updateBrokenLinesOf } from './end-block.js'
+import type { ReportTimeoutsHint } from '../report/report-document.js'
+import { runHintLinesOf, testEndLinesOf, updateBrokenLinesOf } from './end-block.js'
 
 const project = join('/', 'project')
 const atConfig = { cwd: project, configFolder: project }
+
+/**
+ * A hint on a run in which many snapshots timed out.
+ */
+const timeoutsHint: ReportTimeoutsHint = {
+  kind: 'timeouts',
+  timedOut: 5,
+  workers: 4,
+  suggestedWorkers: 2,
+  files: [{ storybook: 'web', importPath: './a.stories.tsx', timedOut: 5 }],
+  message: '5 of 10 snapshots timed out. Try --workers 2 before raising readyTimeout.',
+}
 
 describe('testEndLinesOf', () => {
   it('gives only the counts and the time when nothing failed and nothing is flaky', () => {
     const passed = ['a', 'b', 'c'].map((id) => testEntryWith({ id, status: 'passed', reason: null }))
 
     expect(testEndLinesOf(testReportWith(passed), { ...atConfig, elapsedMs: 1234 })).toEqual(['3 passed · 1.2s'])
+  })
+
+  it("gives the run's hints just before the counts", () => {
+    const hints = [{ ...timeoutsHint, message: 'Try fewer workers.' }]
+    const report = testReportWith([testEntryWith({ id: 'a', status: 'passed', reason: null })], { hints })
+
+    expect(testEndLinesOf(report, { ...atConfig, elapsedMs: 0 })).toEqual([
+      'hint: Try fewer workers.',
+      '1 passed · 0 ms',
+    ])
   })
 
   it('gives 0 passed for an empty run', () => {
@@ -324,5 +347,18 @@ describe('updateBrokenLinesOf', () => {
 
   it('gives no line when nothing is broken', () => {
     expect(updateBrokenLinesOf([], atConfig)).toEqual([])
+  })
+})
+
+describe('runHintLinesOf', () => {
+  it('gives a hint line for each hint', () => {
+    expect(runHintLinesOf([timeoutsHint, { ...timeoutsHint, message: 'Another.' }])).toEqual([
+      `hint: ${timeoutsHint.message}`,
+      'hint: Another.',
+    ])
+  })
+
+  it('gives no line without hints', () => {
+    expect(runHintLinesOf([])).toEqual([])
   })
 })

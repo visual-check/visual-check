@@ -79,6 +79,7 @@ Top level:
 | `excluded`        | `[{ storybook, importPath, stories }]`: each stories file a Storybook's `exclude` leaves out, with how many stories it holds. Empty on exit 2                   |
 | `counts`          | For `test`: `{ passed, flaky, differs, broken, missing, orphan }`. For `update`: `{ written, deleted, kept, broken, flaky }`                                    |
 | `snapshots`       | The entries                                                                                                                                                     |
+| `hints`           | The hints on the whole run: `[{ kind: "timeouts", timedOut, workers, suggestedWorkers, files: [{ storybook, importPath, timedOut }], message }]`                |
 | `warnings`        | From `update`: `{ kind: "real-requests" \| "remote-content", host, stories, message }`                                                                          |
 | `error`           | On exit 2: `{ message, storybooks: [{ name, url }] }`. Otherwise `null`                                                                                         |
 
@@ -157,8 +158,9 @@ Both `log` and `live` end with the same block:
 2. The snapshots with page errors or stale expected page errors, whatever their status, under a heading that counts them and says how many fail the run.
 3. The snapshots with real network requests, whatever their status, under a heading that counts them and says how many fail the run, such as `── 2 snapshots with real network requests, 1 of which fails the run ──`.
 4. The flaky snapshots, by name.
-5. The counts, for example `248 passed (2 flaky) · 1 differs · 1 broken · 3m 12s`.
-6. `Report: .visual-check/report/report.json`.
+5. The run's hints, one `hint: <message>` line each.
+6. The counts, for example `248 passed (2 flaky) · 1 differs · 1 broken · 3m 12s`.
+7. `Report: .visual-check/report/report.json`.
 
 - A failure is its name line, `web  button--primary  dark`, then lines indented two spaces: `differs: <message>`, `broken: <message>`, `missing: no baseline yet; …` or `orphan: no story calls for <path>; …`, then `diff: <path>`, one `hint: <message>` per hint, and a broken story's last 5 `console error:` and `console warn:` messages, each by its first line. Failures follow the report's order. Paths are relative to the folder the CLI runs in.
 - A snapshot with page errors is its name line, then lines indented two spaces: its first 5 page errors, such as `page error (fail): failed load http://127.0.0.1:6006/api/orders · HTTP 500` or `page error (warn): console.error Could not load orders`, each by its first line, how many more it has, then one `stale expected page error: /timeout/i` per stale entry.
@@ -166,12 +168,13 @@ Both `log` and `live` end with the same block:
 - Durations read `142 ms` under a second, `12.3s` under a minute, then `3m 12s`.
 - `test --consistency` and a CI `test` stopped by its consistency check print the consistency output instead, with no block. A run that exits 2 gets none either.
 
-`update` ends with its own block ([Baselines and update](10-baselines-and-update.md)), then the report line. Each broken snapshot is `broken <name>`, then indented two spaces its `diff:` path, or its `snapshot:` path when it has no visual diff. It lists page errors the same way, for written, kept and broken snapshots, and shows one that would fail `test` as `fails test`.
+`update` ends with its own block ([Baselines and update](10-baselines-and-update.md)), then the run's hints, then the report line. Each broken snapshot is `broken <name>`, then indented two spaces its `diff:` path, or its `snapshot:` path when it has no visual diff. It lists page errors the same way, for written, kept and broken snapshots, and shows one that would fail `test` as `fails test`.
 
 ## Hints and warnings
 
 - **Remote content:** a failure that differs only inside remote content carries a hint that names the hosts, shows the mask line and links the docs page.
 - **Failed loads:** a broken story whose page couldn't load Storybook's files carries a hint about the server, linking the CI docs page.
+- **Many timeouts:** when the first attempts of at least 5 snapshots time out, flaky passes that recovered on a retry included, they're at least 3% of the snapshots that finished, and more than one worker captured, the run carries a `timeouts` hint. Counting first attempts keeps the sign of overload visible when retries recover the stories ([#338](https://github.com/visual-check/visual-check/issues/338)). The hint says how many timed out out of how many, names the 3 stories files with the most timeouts, says that with that many workers each page likely got too little of the machine, and suggests `--workers` at half the run's, rounded down, first, then a larger `readyTimeout` in those files' meta. Each story's own `timeout` message can't see load, so without the hint a user raises `readyTimeout` for every story ([#337](https://github.com/visual-check/visual-check/issues/337)). It's a hint and never changes the exit code.
 - **No changed files:** a hint about `--all`.
 - **Storybooks left out:** in a local affected run, a note after the header names the Storybooks no changed file reaches, which the run never reaches ([Affected stories](11-affected-stories.md#required-storybooks)).
 - **Selection couldn't be worked out:** a warning that every story was selected.
@@ -183,7 +186,7 @@ Both `log` and `live` end with the same block:
 
 - The CLI writes it whenever `GITHUB_STEP_SUMMARY` is set, under any reporter. It works from a plain `run:` step, the Action and the reusable workflow alike.
 - It holds the shard, the counts, the flaky snapshots, the page errors, `test`'s real network requests and a table of failures: Storybook, story, mode, status and message. The table is cut to stay under GitHub's 1 MiB per step.
-- Layout: a heading with the version, command and shard, the counts, up to 100 flaky snapshots, then a **Page errors** block when any snapshot has page errors or stale expected page errors: how many, in `test` how many fail the run, and the first 5 such snapshots, each with its first page error. Then, in `test`, a **Real network requests** block when any snapshot has one: how many, how many fail the run, and the first 5 such snapshots, each with its first 3 hosts. Then, in a `test` with a snapshot that differs, a missing baseline or an orphan, how to update the baselines locally, then the table. A cut table keeps its first rows and ends with a note counting the rest. 1 KiB stays free for the Action's artifact link.
+- Layout: a heading with the version, command and shard, the counts, a `**Hint:**` paragraph for each of the run's hints, up to 100 flaky snapshots, then a **Page errors** block when any snapshot has page errors or stale expected page errors: how many, in `test` how many fail the run, and the first 5 such snapshots, each with its first page error. Then, in `test`, a **Real network requests** block when any snapshot has one: how many, how many fail the run, and the first 5 such snapshots, each with its first 3 hosts. Then, in a `test` with a snapshot that differs, a missing baseline or an orphan, how to update the baselines locally, then the table. A cut table keeps its first rows and ends with a note counting the rest. 1 KiB stays free for the Action's artifact link.
 - The update note names the root script whose command is exactly `visual-check update`, else `visual-check update`, and says Docker must be up unless the platform is `host`.
 - A summary that can't be written adds a warning on stderr and never changes the exit code.
 - On a `test` or `update` run's exit 2, once the command line names one, it holds the error.

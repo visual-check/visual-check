@@ -45,6 +45,21 @@ describe('probeDocker', () => {
     expect((await probeDocker()).desktop).toBe(desktop)
   })
 
+  it.each([
+    ['x86_64', 'amd64'],
+    ['aarch64', 'arm64'],
+  ] as const)("reads the engine's architecture %s as %s", async (architecture, arch) => {
+    fake = installFakeDocker({ info: { architecture } })
+
+    expect((await probeDocker()).arch).toBe(arch)
+  })
+
+  it("leaves out an architecture it doesn't know", async () => {
+    fake = installFakeDocker({ info: { architecture: 'riscv64' } })
+
+    expect(await probeDocker()).not.toHaveProperty('arch')
+  })
+
   it('fails with the install fix when there is no docker command', async () => {
     restorePath = removeDockerFromPath()
 

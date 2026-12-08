@@ -64,6 +64,7 @@ To find a visual diff, join the config file's folder, `reportDir` and `images.di
 | `counts.deleted` | How many baselines were deleted. Only `update` sets it. |
 | `counts.kept` | How many baselines were kept as they were. Only `update` sets it. |
 | `snapshots` | The entries, one for each snapshot the report lists. |
+| `hints` | The hints on the whole run. [Run hints](#run-hints) lists their fields. |
 | `warnings` | The warnings of an `update` run. Always empty in `test`. |
 | `error` | Why the run exited with code 2, or `null`. |
 
@@ -164,6 +165,20 @@ An image the entry doesn't have is `null`.
 
 A flaky snapshot in `test` has the images of its first capture. A missing baseline, a written baseline and a deleted baseline have no images.
 
+## Run hints
+
+| Field | What it holds |
+|---|---|
+| `hints[].kind` | What the hint is about. [Values](#hintskind) lists them. |
+| `hints[].timedOut` | For `timeouts`, how many snapshots timed out on their first attempt, including those that passed on a retry. |
+| `hints[].workers` | For `timeouts`, how many workers the run captured with. |
+| `hints[].suggestedWorkers` | For `timeouts`, how many workers the hint suggests trying, half the run's. |
+| `hints[].files` | For `timeouts`, the 3 stories files with the most timeouts, the most first. |
+| `hints[].files[].storybook` | The stories file's Storybook. |
+| `hints[].files[].importPath` | The stories file, as the Storybook's index names it. |
+| `hints[].files[].timedOut` | How many of its snapshots timed out. |
+| `hints[].message` | The hint, written for people. |
+
 ## Warnings and run errors
 
 | Field | What it holds |
@@ -233,6 +248,12 @@ An entry is identified by its `storybook`, `id` and `kind` together.
 |---|---|
 | `remote-content` | The snapshot differs only inside [remote content](/docs/remote-content). |
 | `failed-loads` | The page of a broken story couldn't load some of Storybook's own files, which usually means the problem is the server that serves the build. Read [Serve the static build](/docs/ci#serve-the-static-build). |
+
+### `hints[].kind`
+
+| Value | What it means |
+|---|---|
+| `timeouts` | The first attempts of at least 5 snapshots, and at least 3% of the run, timed out while more than one worker captured at once. That many timeouts at once usually mean each page got too little of the machine. Read [Broken stories](/docs/broken-stories#many-timeouts-at-once). |
 
 ### `snapshots[].pageErrors[].kind`
 
