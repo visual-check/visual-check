@@ -1,6 +1,7 @@
 import { dirname } from 'node:path'
 import { baselinePathOf, baselineStemOf } from '../baselines/baseline-files.js'
 import type { BrowserPackage } from '../browser/read-browser-package.js'
+import { createCaptureGate } from '../capture/capture-gate.js'
 import { runWorkerPool } from '../capture/worker-pool.js'
 import type { ResolvedConfig, ResolvedStorybook } from '../config/resolve-config.js'
 import type { ReportImages, ReportWarning } from '../report/report-document.js'
@@ -22,7 +23,7 @@ import { type RunBrowser, runBrowserOf } from './run-browser.js'
 import { markOf, snapshotCountOf, snapshotLineOf, snapshotNameOf } from './run-output.js'
 import type { RunFindings } from './run-report.js'
 import { type ShardShare, shardHeaderPartOf, shardNotesOf, shardShareOf } from './shard-share.js'
-import type { CaptureStory, SnapshotResult, SnapshotStatus } from './snapshot-result.js'
+import { gatedCaptureOf, type SnapshotResult, type SnapshotStatus } from './snapshot-result.js'
 import { crashOf, exitNoticeOf, stopMessageOf } from './stop-message.js'
 import { type SnapshotTools, takeSnapshot } from './take-snapshot.js'
 import { type Taking, testPlanOf } from './test-plan.js'
@@ -491,8 +492,10 @@ async function takeSnapshots(
   snapshots: PlannedSnapshots,
   tools: SnapshotTools,
 ): Promise<void> {
+  const gate = createCaptureGate()
+
   await runWorkerPool(run.workers, snapshots.items, async (item, index, worker) => {
-    const captureStory: CaptureStory = (toCapture, started) => browser.capture(worker, toCapture, started)
+    const captureStory = gatedCaptureOf(gate, (toCapture, started) => browser.capture(worker, toCapture, started))
 
     run.events({ kind: 'started', index })
 

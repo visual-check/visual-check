@@ -1,5 +1,6 @@
 import { checkBrowserPackage } from '../browser/browser-package.js'
 import type { BrowserPackage } from '../browser/read-browser-package.js'
+import { createCaptureGate } from '../capture/capture-gate.js'
 import { runWorkerPool } from '../capture/worker-pool.js'
 import { ConfigError } from '../config/config-error.js'
 import { isCi } from '../config/is-ci.js'
@@ -16,7 +17,7 @@ import { type BrowserPlacement, type PlaceBrowserOptions, placeBrowser, workerCo
 import { type PlannedSnapshot, planSnapshots } from './plan-snapshots.js'
 import { type RunBrowser, runBrowserOf } from './run-browser.js'
 import { isSameAddress } from './same-address.js'
-import type { CaptureStory, SnapshotResult } from './snapshot-result.js'
+import { gatedCaptureOf, type SnapshotResult } from './snapshot-result.js'
 import { crashOf, exitNoticeOf, type StopContext, stopMessageOf } from './stop-message.js'
 import { type SnapshotTools, takeSnapshot } from './take-snapshot.js'
 
@@ -391,8 +392,10 @@ async function takeSnapshots(
 
   progress({ step: 'capturing', finished, total })
 
+  const gate = createCaptureGate()
+
   await runWorkerPool(workerCountOf(config.workers, placement.host), items, async (item, index, worker) => {
-    const captureInWorker: CaptureStory = async (story, started) => {
+    const captureInWorker = gatedCaptureOf(gate, async (story, started) => {
       signal.throwIfAborted()
 
       const capture = await browser.capture(worker, story, started)
@@ -400,7 +403,7 @@ async function takeSnapshots(
       signal.throwIfAborted()
 
       return capture
-    }
+    })
 
     results[index] = await takeSnapshot(item, captureInWorker, tools)
     finished += 1
