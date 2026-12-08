@@ -40,6 +40,7 @@ describe('testReportOf', () => {
       'excluded',
       'counts',
       'snapshots',
+      'hints',
       'warnings',
       'error',
     ])
@@ -64,6 +65,7 @@ describe('updateReportOf', () => {
     counts: emptyUpdateCounts(),
     reportDir: '.visual-check/report',
     snapshots: [],
+    hints: [],
     warnings: [],
     error: null,
   })
@@ -82,6 +84,7 @@ describe('updateReportOf', () => {
       'excluded',
       'counts',
       'snapshots',
+      'hints',
       'warnings',
       'error',
     ])
@@ -116,6 +119,7 @@ describe('reportJsonOf', () => {
       reportDir: null,
       counts: emptyUpdateCounts(),
       snapshots: [],
+      hints: [],
       warnings: [],
       error: null,
     })

@@ -53,6 +53,7 @@ function updateReportWith(entries: UpdateReportEntry[], counts: Partial<UpdateRe
     excluded: [],
     counts: { ...emptyUpdateCounts(), ...counts },
     snapshots: entries,
+    hints: [],
     warnings: [],
     error: null,
   })
@@ -93,6 +94,22 @@ describe('stepSummaryOf', () => {
     ])
 
     expect(stepSummaryOf(report, roomy)).toBe('### visual-check 0.1.0 · test\n\n2 passed\n')
+  })
+
+  it("gives the run's hints after the counts, escaped", () => {
+    const hint = {
+      kind: 'timeouts',
+      timedOut: 5,
+      workers: 4,
+      suggestedWorkers: 2,
+      message: '5 of 9 snapshots timed out. Try --workers 2 before raising readyTimeout.',
+    } as const
+    const report = testReportWith([], { hints: [hint] })
+
+    expect(stepSummaryOf(report, roomy)).toBe(
+      '### visual-check 0.1.0 · test\n\n0 passed\n\n' +
+        '**Hint:** 5 of 9 snapshots timed out. Try --workers 2 before raising readyTimeout.\n',
+    )
   })
 
   it('names the shard in the heading', () => {

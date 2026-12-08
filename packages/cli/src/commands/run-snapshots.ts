@@ -4,9 +4,9 @@ import type { BrowserPackage } from '../browser/read-browser-package.js'
 import { createCaptureGate } from '../capture/capture-gate.js'
 import { runWorkerPool } from '../capture/worker-pool.js'
 import type { ResolvedConfig, ResolvedStorybook } from '../config/resolve-config.js'
-import type { ReportImages, ReportWarning } from '../report/report-document.js'
+import type { ReportImages, ReportRunHint, ReportWarning } from '../report/report-document.js'
 import { ReportError, type ReportImageBytes, reportFolderOf, writeReportImages } from '../report/report-folder.js'
-import { type UpdateBrokenSnapshot, updateBrokenLinesOf } from '../reporter/end-block.js'
+import { runHintLinesOf, type UpdateBrokenSnapshot, updateBrokenLinesOf } from '../reporter/end-block.js'
 import { pageErrorsBlockOf } from '../reporter/page-errors-block.js'
 import type { RunEvent } from '../reporter/run-event.js'
 import type { Shard } from '../sharding/shard.js'
@@ -27,6 +27,7 @@ import { gatedCaptureOf, type SnapshotResult, type SnapshotStatus } from './snap
 import { crashOf, exitNoticeOf, stopMessageOf } from './stop-message.js'
 import { type SnapshotTools, takeSnapshot } from './take-snapshot.js'
 import { type Taking, testPlanOf } from './test-plan.js'
+import { timeoutsHintOf } from './timeouts-hint.js'
 import {
   type DeletedBaseline,
   deleteStorybookOrphans,
@@ -322,9 +323,14 @@ function longPathWarningsOf(run: SnapshotRun, snapshots: PlannedSnapshots): stri
  * Builds the lines that end a finished `update`'s output: the counts of written, deleted and kept baselines and broken
  * snapshots, then the path of each baseline written, in the snapshots' order, and of each orphan deleted, then each
  * broken snapshot with the path of its visual diff or snapshot, then the snapshots with page errors, then the flaky
- * snapshots under its heading, when there are any.
+ * snapshots under its heading, when there are any, then the run's hints.
  */
-function updateEndOf(run: SnapshotRun, snapshots: PlannedSnapshots, deleted: readonly DeletedBaseline[]): string[] {
+function updateEndOf(
+  run: SnapshotRun,
+  snapshots: PlannedSnapshots,
+  deleted: readonly DeletedBaseline[],
+  hints: readonly ReportRunHint[],
+): string[] {
   const statuses = snapshots.results.flatMap((result) => (result === undefined ? [] : [result.status]))
   const summary = {
     written: writtenPathsOf(snapshots),
@@ -338,6 +344,7 @@ function updateEndOf(run: SnapshotRun, snapshots: PlannedSnapshots, deleted: rea
     ...updateBrokenLinesOf(brokenSnapshotsOf(snapshots), { cwd: run.cwd, configFolder: dirname(run.config.path) }),
     ...updatePageErrorLinesOf(snapshots),
     ...updateFlakyLinesOf(snapshots),
+    ...runHintLinesOf(hints),
   ]
 }
 
@@ -675,13 +682,15 @@ export async function runSnapshots(run: SnapshotRun): Promise<SnapshotRunResult>
   }
 
   const warnings = updateWarningsOf(run, snapshots)
+  const hint = timeoutsHintOf(snapshots.results, run.workers)
+  const hints = hint === undefined ? [] : [hint]
 
   return {
     exitCode: exitCodeOf(run.command, snapshots, baselines),
     // test's end block is built by runCli from its report.
     stdout:
       run.command === 'update'
-        ? updateEndOf(run, snapshots, deleted)
+        ? updateEndOf(run, snapshots, deleted, hints)
             .map((line) => `${line}\n`)
             .join('')
         : '',
@@ -690,7 +699,7 @@ export async function runSnapshots(run: SnapshotRun): Promise<SnapshotRunResult>
       testPathWarningsOf(run.selections, snapshots.items, snapshots.results) +
       longPathWarningsOf(run, snapshots) +
       warningsTextOf(warnings),
-    findings: { items: snapshots.items, results: snapshots.results, baselines, deleted, warnings },
+    findings: { items: snapshots.items, results: snapshots.results, baselines, deleted, hints, warnings },
     checkedOnly: false,
   }
 }

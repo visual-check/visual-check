@@ -543,6 +543,7 @@ describe('visual-check binary reaching Storybooks', () => {
       excluded: [],
       counts: { passed: 0, flaky: 0, differs: 0, broken: 0, missing: 0, orphan: 0 },
       snapshots: [],
+      hints: [],
       warnings: [],
       error: {
         message: expect.stringContaining(`Storybook web doesn't answer at ${down}/index.json (ECONNREFUSED)`),
@@ -718,6 +719,7 @@ describe('visual-check binary reaching Storybooks', () => {
       excluded: [],
       counts: { passed: 0, flaky: 0, differs: 0, broken: 0, missing: 0, orphan: 0 },
       snapshots: [],
+      hints: [],
       warnings: [],
       error: null,
     } satisfies TestReport)

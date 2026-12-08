@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ResolvedStorybook } from '../config/resolve-config.js'
+import type { ReportTimeoutsHint } from '../report/report-document.js'
 import type { StorybookBaselines } from './consistency-check.js'
 import type { SnapshotToCapture } from './plan-snapshots.js'
 import {
@@ -95,10 +96,10 @@ function noOrphans(storybook: ResolvedStorybook): StorybookBaselines[] {
 }
 
 /**
- * Gives findings with no deleted baseline and no warning.
+ * Gives findings with no deleted baseline, no hint and no warning.
  */
 function findingsOf(findings: Pick<RunFindings, 'items' | 'results' | 'baselines'>): RunFindings {
-  return { ...findings, deleted: [], warnings: [] }
+  return { ...findings, deleted: [], hints: [], warnings: [] }
 }
 
 describe('excludedFilesOf', () => {
@@ -119,7 +120,26 @@ describe('excludedFilesOf', () => {
   })
 })
 
+/**
+ * A hint on a run in which many snapshots timed out.
+ */
+const timeoutsHint: ReportTimeoutsHint = {
+  kind: 'timeouts',
+  timedOut: 5,
+  workers: 4,
+  suggestedWorkers: 2,
+  message: '5 of 10 snapshots timed out. Try --workers 2 before raising readyTimeout.',
+}
+
 describe('testReportFor', () => {
+  it("carries the run's hints", async () => {
+    const { project, storybook } = projectFolder()
+    const findings = findingsOf({ items: [], results: [], baselines: noOrphans(storybook) })
+    const report = await testReportFor(factsOf(project, storybook, { ...findings, hints: [timeoutsHint] }))
+
+    expect(report.hints).toEqual([timeoutsHint])
+  })
+
   it('counts plain passes without listing them, and lists the rest in planned order', async () => {
     const { project, storybook } = projectFolder()
     const report = await testReportFor(
@@ -247,6 +267,7 @@ describe('testErrorReportOf', () => {
       excluded: [],
       counts: { passed: 0, flaky: 0, differs: 0, broken: 0, missing: 0, orphan: 0 },
       snapshots: [],
+      hints: [],
       warnings: [],
       error: {
         message:
@@ -287,11 +308,15 @@ function updateFactsOf(findings: Partial<RunFindings>): UpdateReportFacts {
     storybooks: [updateStorybook],
     excluded: [],
     exitCode: 1,
-    findings: { items: [], results: [], baselines: [], deleted: [], warnings: [], ...findings },
+    findings: { items: [], results: [], baselines: [], deleted: [], hints: [], warnings: [], ...findings },
   }
 }
 
 describe('updateReportFor', () => {
+  it("carries the run's hints", () => {
+    expect(updateReportFor(updateFactsOf({ hints: [timeoutsHint] })).hints).toEqual([timeoutsHint])
+  })
+
   const hosts = { requests: ['api.test'], remoteContent: ['cdn.test'] }
   const written: SnapshotResult = {
     status: 'written',
@@ -394,6 +419,7 @@ describe('updateReportFor', () => {
       exitCode: 0,
       counts: { written: 0, deleted: 0, kept: 0, broken: 0, flaky: 0 },
       snapshots: [],
+      hints: [],
       warnings: [],
     })
   })
@@ -439,6 +465,7 @@ describe('updateErrorReportOf', () => {
       excluded: [],
       counts: { written: 0, deleted: 0, kept: 0, broken: 0, flaky: 0 },
       snapshots: [],
+      hints: [],
       warnings: [],
       error: {
         message:

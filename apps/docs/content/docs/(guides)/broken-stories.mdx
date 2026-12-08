@@ -16,7 +16,7 @@ In `update`, nothing is written for a broken story. Its old baseline stays, and 
 | `load-failed` | The story's stories file failed to load, or didn't load within the config's `readyTimeout`. Every story in the file is broken. | Read [A stories file that fails to load](#a-stories-file-that-fails-to-load). |
 | `error` | Storybook showed its error display, the story threw, or a step of the capture failed. | Open the story in Storybook. The message says which step failed and why. |
 | `play-threw` | The story's `play` function threw, or left errors no one handled, on its first capture and on every [retry](/docs/flaky-snapshots#when-play-throws). | Fix `play` or the error it ran into. The report shows the error and the first lines of its stack. If your stories also run through addon-vitest, read [Coming from addon-vitest](/docs/addon-vitest). |
-| `timeout` | The story wasn't ready within its `readyTimeout`, 10 seconds by default. | The message says what visual-check was still waiting for. When it's the `wait` hook, give the story its own [`readyTimeout`](/docs/wait-hook#how-long-it-can-take). `test` [retries](/docs/flaky-snapshots#when-a-story-times-out) a timeout with the browser to itself, so a story broken this way timed out even alone. |
+| `timeout` | The story wasn't ready within its `readyTimeout`, 10 seconds by default. | The message says what visual-check was still waiting for. When it's the `wait` hook, give the story its own [`readyTimeout`](/docs/wait-hook#how-long-it-can-take). `test` [retries](/docs/flaky-snapshots#when-a-story-times-out) a timeout with the browser to itself, so a story broken this way timed out even alone. When many stories time out in one run, fewer workers usually fix them, as [Many timeouts at once](#many-timeouts-at-once) explains. |
 | `fonts-not-loaded` | A font was still loading when the time ran out. The message names each one. | Make sure each named font can load where visual-check runs, such as in CI or Docker. |
 | `wait-threw` | The story's [`wait` hook](/docs/wait-hook) threw or rejected. | Fix the hook. `waitForRequests()` throws when `preview` doesn't call `watchRequests()`. |
 | `navigated-away` | The story's page went to another page, three times in a row. | Read [A story that navigates away](#a-story-that-navigates-away). |
@@ -32,6 +32,20 @@ In `update`, nothing is written for a broken story. Its old baseline stays, and 
 A story that you can't make render the same way on every run can be left out of the check with `disable: true`, as [Leave a story out](/docs/story-options#leave-a-story-out) explains. Keep it as the last resort, because a disabled story is never checked.
 
 When a story's page couldn't load some of Storybook's own files, because the server dropped the connection or never answered, its message says so, and a hint suggests [serving the static build](/docs/ci#serve-the-static-build) with `npx http-server` instead, or running fewer `--workers`. If you mock requests with MSW, make sure it [lets those files through](/docs/remote-content#let-storybooks-own-files-through).
+
+## Many timeouts at once
+
+Each `timeout` message names what its story was still waiting for, so a run where dozens of stories time out reads as dozens of slow stories. Usually it isn't: the machine was running too many pages at once for each to finish in time. That's common on an Apple silicon Mac, where the default `linux/amd64` browser runs under Rosetta, and when one large stories file gets every worker at the same moment.
+
+When at least 5 snapshots time out and they're at least 3% of the run, with more than one worker, the run ends with a hint that says how many timed out and suggests half the workers:
+
+```text
+hint: 73 of 400 snapshots timed out. With 11 workers capturing at once, that usually means each page got too little of the machine, not that the stories are slow. Try --workers 5 before raising readyTimeout.
+```
+
+Run again with that `--workers`. If most of the timeouts go away, set [`workers`](/docs/config#speed) to that number, on the `local` or `ci` side where they happened. Then fix only the stories that still time out, with a `wait` hook or their own `readyTimeout`. Raising `readyTimeout` for the whole config hides the problem and makes every broken story slower to report.
+
+The hint is also in the report's [`hints`](/docs/json-reference#run-hints) and in the GitHub step summary.
 
 ## A stories file that fails to load
 

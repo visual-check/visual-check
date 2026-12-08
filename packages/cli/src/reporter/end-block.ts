@@ -3,6 +3,7 @@ import { displayPathOf } from '../report/display-path.js'
 import {
   type ReportConsoleLevel,
   type ReportImages,
+  type ReportRunHint,
   reportDir,
   type TestReport,
   type TestReportCounts,
@@ -184,6 +185,15 @@ function flakyBlockOf(report: TestReport): string[] {
 }
 
 /**
+ * Gives a line for each of the run's hints, `hint: ` and its message.
+ *
+ * @public
+ */
+export function runHintLinesOf(hints: readonly ReportRunHint[]): string[] {
+  return hints.map(({ message }) => `hint: ${message}`)
+}
+
+/**
  * Builds the counts line of a `test`, without how long it took: passed, saying how many are flaky when any is, then the
  * snapshots that differ, the broken and missing ones and the orphans, leaving out zero counts except the passed.
  *
@@ -204,8 +214,8 @@ export function testCountsLineOf(counts: TestReportCounts): string {
  * broken or missing and each orphan, in the report's order, with the detail of each, the path of its visual diff, its
  * hints and a broken story's last 5 console errors and warnings; then the snapshots with page errors, each with its
  * first 5 page errors and their severity and its stale expected page errors; then the snapshots with real network
- * requests, each with its first 5 hosts and their severity; then the snapshots that passed on a retry; then the counts
- * and how long the run took.
+ * requests, each with its first 5 hosts and their severity; then the snapshots that passed on a retry; then the run's
+ * hints; then the counts and how long the run took.
  *
  * @public
  */
@@ -215,6 +225,7 @@ export function testEndLinesOf(report: TestReport, context: EndBlockContext): st
     ...testPageErrorsBlockOf(report),
     ...testRealRequestsBlockOf(report),
     ...flakyBlockOf(report),
+    ...runHintLinesOf(report.hints),
     `${testCountsLineOf(report.counts)} · ${durationOf(context.elapsedMs)}`,
   ]
 }

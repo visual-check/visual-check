@@ -8,6 +8,7 @@ import type {
   ReportPageError,
   ReportPixels,
   ReportRealRequest,
+  ReportRunHint,
   ReportSelection,
   TestReport,
   TestReportCounts,
@@ -39,6 +40,7 @@ describe('the report types exported from the package entry', () => {
       | 'excluded'
       | 'counts'
       | 'snapshots'
+      | 'hints'
       | 'warnings'
       | 'error'
     >()
@@ -81,6 +83,7 @@ describe('the report types exported from the package entry', () => {
     expectTypeOf<ReportDiffReason>().toEqualTypeOf<'pixels' | 'size'>()
     expectTypeOf<ReportConsoleLevel>().toEqualTypeOf<'debug' | 'info' | 'log' | 'warn' | 'error'>()
     expectTypeOf<ReportHint['kind']>().toEqualTypeOf<'remote-content' | 'failed-loads'>()
+    expectTypeOf<ReportRunHint['kind']>().toEqualTypeOf<'timeouts'>()
     expectTypeOf<Extract<TestReportEntry, { status: 'differs' }>['reason']>().toEqualTypeOf<ReportDiffReason>()
     expectTypeOf<Extract<TestReportEntry, { status: 'broken' }>['reason']>().toEqualTypeOf<ReportBrokenReason>()
     expectTypeOf<Extract<UpdateReportEntry, { status: 'written' }>['reason']>().toEqualTypeOf<'missing' | 'differs'>()
