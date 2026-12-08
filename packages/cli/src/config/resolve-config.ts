@@ -4,6 +4,7 @@ import type {
   AffectedSettings,
   ColorScheme,
   Config,
+  ExpectedPageError,
   LocalAndCi,
   PageErrorCheck,
   Platform,
@@ -129,7 +130,7 @@ export interface ResolvedConfig {
   /**
    * The page errors every story raises on purpose, which each snapshot expects besides its story's own.
    */
-  expectedPageErrors: (string | RegExp)[]
+  expectedPageErrors: ExpectedPageError[]
   /**
    * What a real network request to a host `silenceHosts` doesn't match does to a snapshot in `test`, unless the story's
    * options say otherwise.

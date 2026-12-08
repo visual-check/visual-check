@@ -29,6 +29,29 @@ export type ColorScheme = 'light' | 'dark'
 export type PageErrorCheck = 'fail' | 'warn' | 'off'
 
 /**
+ * One expected page error. A string matches a page error whose text or printed line contains it, and a regular
+ * expression one whose text or line it matches. `{ match, intermittent: true }` is for an error a story raises only
+ * some of the time, such as `ResizeObserver loop completed`: it matches like `match` alone, and never goes stale when
+ * a snapshot doesn't raise it.
+ *
+ * @public
+ */
+export type ExpectedPageError =
+  | string
+  | RegExp
+  | {
+      /**
+       * What the entry matches: a string or a regular expression, as a plain entry does.
+       */
+      match: string | RegExp
+      /**
+       * Whether the story raises the error only some of the time, so a snapshot that didn't raise it isn't warned
+       * about. Defaults to `false`.
+       */
+      intermittent?: boolean
+    }
+
+/**
  * What a real network request to a host `silenceHosts` doesn't match does to a snapshot in `test`: `'fail'` lists it
  * and fails `test`, `'warn'` lists it without failing, and `'off'` doesn't watch the snapshot's requests.
  *
@@ -227,9 +250,10 @@ export interface Config {
    * text or printed line contains it, and a regular expression one whose text or line it matches. The text is the
    * message, or the URL for a load; an error's message is its stack, whose first line is `Name: message`. The line is
    * how `update` and `test` print it, such as `failed load http://localhost:6006/api · HTTP 404`: the kind in words,
-   * the text's first line and a load's status or network error. Defaults to `[]`.
+   * the text's first line and a load's status or network error. `{ match, intermittent: true }` takes either, and
+   * changes nothing here, since the config's entries never go stale. Defaults to `[]`.
    */
-  expectedPageErrors?: (string | RegExp)[]
+  expectedPageErrors?: ExpectedPageError[]
   /**
    * What a real network request to a host `silenceHosts` doesn't match does to a snapshot in `test`, which `preview`, a
    * meta or a story can override: `'fail'` lists it and fails `test`, `'warn'` lists it without failing, and `'off'`

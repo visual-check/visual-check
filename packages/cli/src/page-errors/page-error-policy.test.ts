@@ -42,6 +42,28 @@ describe('pageErrorPolicyOf', () => {
     })
   })
 
+  it("matches an object entry by its match, and leaves an intermittent one out of the story's entries that can go stale", () => {
+    const pattern = /ResizeObserver loop/
+    const policy = pageErrorPolicyOf(
+      { ...config, expectedPageErrors: [{ match: 'Failed to fetch', intermittent: true }] },
+      {
+        expectedPageErrors: [
+          { match: pattern, intermittent: true },
+          { match: 'an error the story always raises' },
+          { match: 'another one', intermittent: false },
+          'a plain entry',
+        ],
+      },
+    )
+
+    expect(policy).toStrictEqual({
+      check: 'fail',
+      expected: ['Failed to fetch', pattern, 'an error the story always raises', 'another one', 'a plain entry'],
+      storyExpected: ['an error the story always raises', 'another one', 'a plain entry'],
+    })
+    expect(policy.expected[1]).toBe(pattern)
+  })
+
   it('copies the lists, so the policy never changes them', () => {
     const configExpected = ['ResizeObserver']
     const storyExpected = ['Failed to fetch']

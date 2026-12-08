@@ -757,14 +757,43 @@ describe('expectedPageErrors', () => {
 
   it('says what an entry takes', () => {
     expect(issuesOf(withRoot({ expectedPageErrors: [1] }))).toEqual([
-      'expectedPageErrors[0]: must be a non-empty string or a regular expression. Got 1.',
+      "expectedPageErrors[0]: must be a non-empty string, a regular expression or an object such as { match: 'ResizeObserver loop', intermittent: true }. Got 1.",
+    ])
+  })
+
+  it('accepts an object entry with a match and an intermittent flag, or a match alone', () => {
+    expectValid(
+      withRoot({
+        expectedPageErrors: [
+          { match: 'ResizeObserver loop', intermittent: true },
+          { match: /timeout/i, intermittent: false },
+          { match: 'Failed to fetch' },
+        ],
+      }),
+    )
+  })
+
+  it("checks an object entry's keys", () => {
+    expect(
+      issuesOf(
+        withRoot({
+          expectedPageErrors: [
+            { match: '', intermittent: 'yes' },
+            { match: /timeout/, sometimes: true },
+          ],
+        }),
+      ),
+    ).toEqual([
+      'expectedPageErrors[0].match: must be a non-empty string or a regular expression. Got "".',
+      'expectedPageErrors[0].intermittent: must be true or false. Got "yes".',
+      'expectedPageErrors[1].sometimes: unknown key. Known keys: match, intermittent.',
     ])
   })
 
   it.each(['Failed to fetch', /Failed/])('rejects expectedPageErrors %j that is not an array', (expectedPageErrors) => {
     expect(issuesOf(withRoot({ expectedPageErrors }))).toEqual([
       expect.stringMatching(
-        /^expectedPageErrors: must be an array of strings or regular expressions, such as \['Failed to fetch', \/ResizeObserver\/\]\. Got /,
+        /^expectedPageErrors: must be an array of strings, regular expressions or objects, such as \['Failed to fetch', \{ match: 'ResizeObserver loop', intermittent: true \}\]\. Got /,
       ),
     ])
   })
