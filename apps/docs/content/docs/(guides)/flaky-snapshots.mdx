@@ -15,7 +15,13 @@ If a retry comes back broken, the retries stop and the snapshot fails with its f
 
 A story whose `play` function throws, such as an interaction test whose assertion ran before the page updated, is retried the same way, from the same `retries`. If a retry captures the snapshot and it matches the baseline, the snapshot passes and is flaky. The report keeps the error `play` threw, so you can still fix it, and the page errors of the captures where `play` threw don't fail the run. If no retry gets past `play`, the story is [broken](/docs/broken-stories), `play-threw`, with the first error.
 
-Other broken stories, such as one that times out or crashes its page, aren't retried, since their cause usually needs a fix rather than another try.
+### When a story times out
+
+A story that isn't ready within its `readyTimeout` is retried the same way, from the same `retries`, but each retry has the browser to itself. visual-check lets the captures already running finish, and starts no new one until the retry is done. A story that ran out of time only because the machine was busy then gets a fair try. If the retry passes, the snapshot is flaky, and the report keeps the first timeout's message. If the story times out even on its own, it's [broken](/docs/broken-stories), `timeout`.
+
+A timeout that passes on a retry still means the machine was too busy for that story. When many stories time out in one run, run fewer [`workers`](/docs/config) or give the slow stories files a longer `readyTimeout`.
+
+Other broken stories, such as one that crashes its page, aren't retried, since their cause usually needs a fix rather than another try.
 
 ## The `retries` setting
 
@@ -30,7 +36,7 @@ export default defineConfig({
 })
 ```
 
-With `retries: 0`, a snapshot that differs, or a story whose `play` throws, fails on its first capture. visual-check looks for [remote content](/docs/remote-content) on a retry, and you lose the remote content hint.
+With `retries: 0`, a snapshot that differs, or a story whose `play` throws or that times out, fails on its first capture. visual-check looks for [remote content](/docs/remote-content) on a retry, and you lose the remote content hint.
 
 ## In update
 
@@ -40,7 +46,7 @@ With `retries: 0`, a snapshot that differs, or a story whose `play` throws, fail
 
 In the terminal, a flaky snapshot's line ends with `· flaky`. At the end of the run, `test` lists them under "Flaky snapshots, which passed on a retry:" and its counts say how many there were, as in `248 passed (2 flaky)`. `update` lists them under "Flaky snapshots, whose loads disagreed:".
 
-In CI, the GitHub step summary lists the first 100 under **Flaky snapshots**, and the [JSON report](/docs/json-reference), `.visual-check/report/report.json`, marks each one with `flaky: true`. A baseline that `update` kept shows as flaky only in the terminal. For a flaky snapshot in `test`, the report keeps the images of its first capture, so you can see what differed, or the error `play` threw. The [GitHub Action](/docs/ci) uploads the report when a run has a flaky snapshot, even one that passes.
+In CI, the GitHub step summary lists the first 100 under **Flaky snapshots**, and the [JSON report](/docs/json-reference), `.visual-check/report/report.json`, marks each one with `flaky: true`. A baseline that `update` kept shows as flaky only in the terminal. For a flaky snapshot in `test`, the report keeps the images of its first capture, so you can see what differed, the error `play` threw, or what the story was still waiting for when it timed out. The [GitHub Action](/docs/ci) uploads the report when a run has a flaky snapshot, even one that passes.
 
 ## Fix a flaky snapshot
 

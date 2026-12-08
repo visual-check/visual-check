@@ -1,4 +1,5 @@
 import { baselineDecodeErrorOf } from '../baselines/baseline-error.js'
+import type { CaptureGate } from '../capture/capture-gate.js'
 import type { BrokenStory, StoryCapture, StoryHosts, StoryToCapture } from '../capture/capture-session.js'
 import { type ConsoleMessage, eachPageErrorOnce, type PageError } from '../capture/driver/driver.js'
 import type { StoryMask } from '../capture/prepare-capture.js'
@@ -201,10 +202,33 @@ export class SnapshotDecodeError extends Error {
 }
 
 /**
+ * A story to capture, and whether its capture has the browser to itself.
+ */
+export interface StoryToTake extends StoryToCapture {
+  /**
+   * Whether the capture waits for the run's other captures in flight to finish, holds back new ones, and runs with no
+   * other capture beside it. A retry of a story that timed out asks for it.
+   */
+  alone?: boolean
+}
+
+/**
  * Captures a story in the run's browser, on the worker's own session. `started`, when given, is called once the
  * browser is up, just before the capture.
  */
-export type CaptureStory = (story: StoryToCapture, started?: () => void) => Promise<StoryCapture>
+export type CaptureStory = (story: StoryToTake, started?: () => void) => Promise<StoryCapture>
+
+/**
+ * Wraps `capture` so each capture goes through `gate`: alone when the story asks for it, and beside the run's other
+ * captures otherwise.
+ */
+export function gatedCaptureOf(
+  gate: CaptureGate,
+  capture: (story: StoryToCapture, started?: () => void) => Promise<StoryCapture>,
+): CaptureStory {
+  return ({ alone, ...story }, started) =>
+    alone === true ? gate.alone(() => capture(story, started)) : gate.shared(() => capture(story, started))
+}
 
 /**
  * Gives the result of a snapshot that took no capture: no page errors, no expected page error gone stale, and no real

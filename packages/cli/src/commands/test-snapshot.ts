@@ -25,8 +25,8 @@ export interface TestTools {
    */
   visualDiff: VisualDiff
   /**
-   * How many more times a snapshot that differs, or whose story's `play` threw, is captured before it fails: the
-   * config's `retries`.
+   * How many more times a snapshot that differs, or whose story's `play` threw or timed out, is captured before it
+   * fails: the config's `retries`.
    */
   retries: number
   /**
@@ -90,6 +90,11 @@ interface ComparedCapture {
 type Attempt = ComparedCapture | BrokenCapture
 
 /**
+ * The reasons a broken story's capture is retried for: a `play` that threw, and a story that wasn't ready in time.
+ */
+const retriedReasons: readonly BrokenStory['reason'][] = ['play-threw', 'timeout']
+
+/**
  * How a snapshot is captured on one attempt.
  */
 interface AttemptOptions {
@@ -101,6 +106,10 @@ interface AttemptOptions {
    * Whether a broken story comes with an image of its page, when its page still shows something.
    */
   imageWhenBroken: boolean
+  /**
+   * Whether the capture has the browser to itself.
+   */
+  alone: boolean
 }
 
 /**
@@ -135,10 +144,11 @@ async function attemptOf(
   captureStory: CaptureStory,
   visualDiff: VisualDiff,
   baseline: Baseline,
-  { findRemoteContent, imageWhenBroken }: AttemptOptions,
+  { findRemoteContent, imageWhenBroken, alone }: AttemptOptions,
 ): Promise<Attempt> {
   let started = performance.now()
-  const capture = await captureStory({ ...storyToCaptureOf(item), findRemoteContent, imageWhenBroken }, () => {
+  const story = { ...storyToCaptureOf(item), findRemoteContent, imageWhenBroken, ...(alone ? { alone } : {}) }
+  const capture = await captureStory(story, () => {
     started = performance.now()
   })
 
@@ -179,9 +189,9 @@ async function retryOf(retries: number, attempt: () => Promise<Attempt>): Promis
 }
 
 /**
- * Captures a snapshot whose story's `play` threw again, up to `retries` times, by calling `attempt` for each retry. It
- * stops at the first retry that captures the snapshot, giving it with how many retries are left, or at the first that
- * breaks for another reason. Gives `undefined` when no retry captured the snapshot.
+ * Captures a snapshot whose story's `play` threw or timed out again, up to `retries` times, by calling `attempt` for
+ * each retry. It stops at the first retry that captures the snapshot, giving it with how many retries are left, or at
+ * the first that breaks for a reason that isn't retried. Gives `undefined` when no retry captured the snapshot.
  */
 async function recoverOf(
   retries: number,
@@ -194,7 +204,7 @@ async function recoverOf(
       return { recovered: next, retriesLeft: retries - retry - 1 }
     }
 
-    if (next.broken.reason !== 'play-threw') {
+    if (!retriedReasons.includes(next.broken.reason)) {
       return undefined
     }
   }
@@ -341,12 +351,14 @@ async function judgeCaptured(
  * both the first capture and the last retry differ by pixels, and every differing pixel of the last retry lies inside
  * its remote content, give or take the device scale factor rounded up, the result names those hosts, for a hint.
  *
- * A first capture broken because the story's `play` threw is captured again too, from the same `retries`, while each
- * retry's `play` throws. The first retry that captures the snapshot takes its place: a pass makes the snapshot pass,
- * flaky, listed with the first capture's broken story, console messages and image, and one that differs is retried
- * with the retries left, as a first capture that differs is. The page errors of the captures whose `play` threw then
- * don't count. When no retry captures the snapshot, it's broken with the first capture's broken story. A first capture
- * broken for any other reason isn't retried.
+ * A first capture broken because the story's `play` threw or it timed out is captured again too, from the same
+ * `retries`, while each retry breaks for one of those reasons. Once a capture of the snapshot has timed out, each
+ * retry has the browser to itself: it waits for the run's captures in flight and holds back new ones, so a story that
+ * only ran out of time under load gets a fair try. The first retry that captures the snapshot takes its place: a pass
+ * makes the snapshot pass, flaky, listed with the first capture's broken story, console messages and image, and one
+ * that differs is retried with the retries left, as a first capture that differs is. The page errors of the broken
+ * captures before it then don't count. When no retry captures the snapshot, it's broken with the first capture's
+ * broken story. A first capture broken for any other reason isn't retried.
  *
  * The first capture asks for an image of the story's page should it break; retries don't, since a broken retry keeps
  * the first capture's images. A broken first capture that came with an image of its page has it written as its
@@ -374,10 +386,15 @@ export async function testSnapshot(
   }
 
   let attempts = 0
-  const attempt = (options: AttemptOptions): Promise<Attempt> => {
+  let timedOut = false
+  const attempt = async (options: Omit<AttemptOptions, 'alone'>): Promise<Attempt> => {
     attempts += 1
 
-    return attemptOf(item, captureStory, visualDiff, { bytes, path }, options)
+    const next = await attemptOf(item, captureStory, visualDiff, { bytes, path }, { ...options, alone: timedOut })
+
+    timedOut ||= 'broken' in next && next.broken.reason === 'timeout'
+
+    return next
   }
   const retry = (): Promise<Attempt> => attempt({ findRemoteContent: true, imageWhenBroken: false })
   const first = await attempt({ findRemoteContent: false, imageWhenBroken: true })
@@ -393,13 +410,13 @@ export async function testSnapshot(
     )
   }
 
-  const recovery = first.broken.reason === 'play-threw' ? await recoverOf(retries, retry) : undefined
+  const recovery = retriedReasons.includes(first.broken.reason) ? await recoverOf(retries, retry) : undefined
 
   if (recovery === undefined) {
     return { ...(await brokenFirstResultOf(item, first, writeImages)), attempts }
   }
 
-  // The captures whose `play` threw are every capture but the one that recovered, so far.
+  // The broken captures are every capture but the one that recovered, so far.
   const discardedLoads = attempts - 1
   const { recovered, retriesLeft } = recovery
 
