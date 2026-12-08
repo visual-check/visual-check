@@ -40,7 +40,7 @@ With `retries: 0`, a snapshot that differs, or a story whose `play` throws, fail
 
 In the terminal, a flaky snapshot's line ends with `· flaky`. At the end of the run, `test` lists them under "Flaky snapshots, which passed on a retry:" and its counts say how many there were, as in `248 passed (2 flaky)`. `update` lists them under "Flaky snapshots, whose loads disagreed:".
 
-In CI, the GitHub step summary lists the first 100 under **Flaky snapshots**, and the [JSON report](/docs/json-reference), `.visual-check/report/report.json`, marks each one with `flaky: true`. A baseline that `update` kept shows as flaky only in the terminal. For a flaky snapshot in `test`, the report keeps the images of its first capture, so you can see what differed, or the error `play` threw.
+In CI, the GitHub step summary lists the first 100 under **Flaky snapshots**, and the [JSON report](/docs/json-reference), `.visual-check/report/report.json`, marks each one with `flaky: true`. A baseline that `update` kept shows as flaky only in the terminal. For a flaky snapshot in `test`, the report keeps the images of its first capture, so you can see what differed, or the error `play` threw. The [GitHub Action](/docs/ci) uploads the report when a run has a flaky snapshot, even one that passes.
 
 ## Fix a flaky snapshot
 

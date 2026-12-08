@@ -60,6 +60,8 @@ Report: <link> (artifact visual-check-report)
 
 The summary page shows the step summary, with the counts, a table of the failures and how to update the baselines on your machine. The artifact is a zip of [`report.json`](/docs/json-reference) and the images, with a `.baseline.png`, a `.snapshot.png` and a `.diff.png` for each snapshot that differs from its baseline. Use them to [review the changes](/docs/baselines#review-them). After a run error, the report lists no snapshots and holds the error. The `retention-days` input sets how long the artifact is kept.
 
+A run that passes uploads its report too when a snapshot in it is [flaky](/docs/flaky-snapshots), so you can see what differed on the first capture. The step summary and the job log link the artifact in the same way, and the check passes.
+
 ## Baselines in Git LFS
 
 If your baselines are in Git LFS, the job has to fetch them. Fetch every LFS object with `lfs: true`:

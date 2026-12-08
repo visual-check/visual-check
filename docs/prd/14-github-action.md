@@ -2,7 +2,7 @@
 
 Part of the [v1 PRD](README.md). Terms come from the [glossary](../../GLOSSARY.md).
 
-A composite Action and a reusable workflow live in the public repo `visual-check/action`. They run the project's own installed CLI, and on failure they upload the report and link it from the job log and the step summary.
+A composite Action and a reusable workflow live in the public repo `visual-check/action`. They run the project's own installed CLI, and on failure, or when a run has a flaky snapshot, they upload the report and link it from the job log and the step summary.
 
 ## The repo
 
@@ -16,7 +16,7 @@ A composite Action and a reusable workflow live in the public repo `visual-check
 - The project's own `@visual-check/cli`, resolved from the working directory. The lockfile picks the version, and the Action never installs one.
 - Action `v1` accepts every CLI from the first published `0.x` up to, but not including, 2.0.
 - It fails, naming the install command, when the CLI is missing or outside that range.
-- It relies only on the four flags it passes (`--storybook`, `--shard`, `--affected` and `--consistency`), the exit code and the report folder. A CLI change that breaks any of them ships with a new Action major.
+- It relies only on the four flags it passes (`--storybook`, `--shard`, `--affected` and `--consistency`), the exit code, the report folder and `report.json`'s `counts.flaky`. A CLI change that breaks any of them ships with a new Action major.
 - It never runs `update`.
 - It runs on any runner OS. The docs show Linux.
 
@@ -45,6 +45,8 @@ For exit 1 and exit 2 alike, the Action:
 2. appends the artifact's link to the step summary the CLI wrote;
 3. prints the run summary's link and the artifact's link as the job log's last lines, which is where a failed check's Details opens;
 4. exits with the CLI's code.
+
+On exit 0, when `report.json` lists a flaky snapshot (`counts.flaky` above 0), the Action does steps 1 to 3 as well, so the images of its first capture reach CI, and exits 0 ([#339](https://github.com/visual-check/visual-check/issues/339)).
 
 - This needs no permissions and works on fork PRs.
 - The Action writes no summary of its own and no annotations, and caches nothing.
