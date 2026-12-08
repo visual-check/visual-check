@@ -58,6 +58,15 @@ describe('autoWorkerCount', () => {
   ])('gives %s its workers', (_name, host, expected) => {
     expect(autoWorkerCount(host)).toBe(expected)
   })
+
+  it.each([
+    ['OrbStack, 12 CPUs and 12 GiB', { cpus: 12, memoryBytes: 12 * gibibyte }, 5],
+    ["Docker Desktop's default VM, 8 GiB", { cpus: 8, memoryBytes: 8 * gibibyte }, 3],
+    ['a machine with 2 CPUs', { cpus: 2, memoryBytes: 16 * gibibyte }, 1],
+    ['a machine with under 2 GiB', { cpus: 4, memoryBytes: gibibyte / 2 }, 1],
+  ])('halves the workers of %s when the browser runs emulated', (_name, host, expected) => {
+    expect(autoWorkerCount({ ...host, emulated: true })).toBe(expected)
+  })
 })
 
 describe('runWorkerPool', () => {

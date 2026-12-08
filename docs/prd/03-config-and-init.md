@@ -72,11 +72,12 @@ Rules for the keys:
 
 - It's the smaller of the CPU count and the memory in GiB, rounded to the nearest GiB, minus 1. A VM reports a little less than its size, such as 11.73 GiB for OrbStack set to 12 GiB, so a floor would give one worker fewer.
 - Both are read where the browser runs: from `docker info` when it runs in visual-check's container, and from the machine itself for `host` and inside visual-check's image.
+- When the container runs emulated, its platform not being the architecture `docker info` reports (`linux/amd64` under Rosetta on an Arm engine), the count is halved, rounded down, since each page is several times slower. In the twenty trial, 11 workers under Rosetta timed out 73 stories, and 4 workers left only the 26 that time out at any count. visual-check can't tell emulation inside its own image or on the host, so those keep the full count.
 - Expected values:
   - 2 on a private repo's hosted runner (2 vCPU, 7 GB);
   - 4 on a public repo's runner (4 vCPU, 16 GB);
-  - 7 in Docker Desktop's default VM (8 GiB);
-  - 11 on OrbStack with 12 CPUs and 12 GiB.
+  - 7 in Docker Desktop's default VM (8 GiB), and 3 there for `linux/amd64` on an Apple silicon Mac;
+  - 11 on OrbStack with 12 CPUs and 12 GiB running `linux/arm64`, and 5 running the default `linux/amd64` under Rosetta.
 
 ## Monorepos
 

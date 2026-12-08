@@ -118,8 +118,19 @@ describe("placeBrowser in visual-check's container", () => {
 
     expect(await placeBrowser(config, browserPackage, false, linuxOptions)).toEqual({
       place: { in: 'container', platform: 'linux/arm64', route: 'host' },
-      host: engine,
+      host: { cpus: engine.cpus, memoryBytes: engine.memoryBytes, emulated: false },
     })
+  })
+
+  it.each<[string, 'amd64' | 'arm64' | undefined, boolean]>([
+    ['an Arm engine', 'arm64', true],
+    ['an amd64 engine', 'amd64', false],
+    ['an engine of unknown architecture', undefined, false],
+  ])('tells whether a linux/amd64 container runs emulated on %s', async (_name, arch, emulated) => {
+    const probe = async () => ({ ...engine, ...(arch === undefined ? {} : { arch }) })
+    const placement = await placeBrowser(amd64, browserPackage, false, { ...linuxOptions, probeDocker: probe })
+
+    expect(placement).toMatchObject({ host: { emulated } })
   })
 
   it.each<[string, PlaceBrowserOptions, string]>([

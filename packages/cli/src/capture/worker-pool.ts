@@ -18,17 +18,25 @@ export interface BrowserHost {
    * How much memory it has, in bytes.
    */
   memoryBytes: number
+  /**
+   * Whether the browser runs emulated there, as a `linux/amd64` container under Rosetta or QEMU on an Arm engine.
+   * `false` when unknown.
+   */
+  emulated?: boolean
 }
 
 /**
  * Gives how many workers `workers: 'auto'` runs for a machine: the smaller of its CPU count and its memory beyond
- * the first GiB, and never fewer than one. The memory is rounded to the nearest GiB first, because a VM reports a
- * little less than its size: OrbStack set to 12 GiB reports 11.73 GiB.
+ * the first GiB, halved and rounded down when the browser runs emulated, since each page is then several times
+ * slower, and never fewer than one. The memory is rounded to the nearest GiB first, because a VM reports a little
+ * less than its size: OrbStack set to 12 GiB reports 11.73 GiB.
  *
  * @public
  */
 export function autoWorkerCount(host: BrowserHost): number {
-  return Math.max(1, Math.min(host.cpus, Math.round(host.memoryBytes / gibibyte) - 1))
+  const native = Math.min(host.cpus, Math.round(host.memoryBytes / gibibyte) - 1)
+
+  return Math.max(1, host.emulated === true ? Math.floor(native / 2) : native)
 }
 
 /**

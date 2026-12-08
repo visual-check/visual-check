@@ -55,7 +55,7 @@ On an Intel Mac, Colima runs amd64 with no emulation, and a nightly job in visua
 
 ### Memory and the number of workers
 
-Docker Desktop and OrbStack run containers in a virtual machine, which often gets less memory than the Mac has. With `workers: 'auto'`, visual-check sizes the number of workers from that virtual machine's CPUs and memory, as [Speed](/docs/config#speed) explains, and each worker needs about 1 GiB.
+Docker Desktop and OrbStack run containers in a virtual machine, which often gets less memory than the Mac has. With `workers: 'auto'`, visual-check sizes the number of workers from that virtual machine's CPUs and memory, as [Speed](/docs/config#speed) explains, and each worker needs about 1 GiB. On an Apple silicon Mac, the default `linux/amd64` runs under Rosetta, where each page is several times slower, so `'auto'` uses half as many workers.
 
 If stories break with the reason [`crashed`](/docs/broken-stories#reasons-and-fixes), give the virtual machine more memory in the runtime's settings, or set fewer workers.
 
