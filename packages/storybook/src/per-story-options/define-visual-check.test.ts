@@ -147,6 +147,11 @@ describe('defineVisualCheck', () => {
     visualCheck({ expectedPageErrors: [404] })
     // @ts-expect-error expectedPageErrors is a list.
     visualCheck({ expectedPageErrors: 'Failed to fetch' })
+    visualCheck({ expectedPageErrors: [{ match: /ResizeObserver loop/, intermittent: true }, { match: 'x' }] })
+    // @ts-expect-error An object entry needs a match.
+    visualCheck({ expectedPageErrors: [{ intermittent: true }] })
+    // @ts-expect-error intermittent is a boolean.
+    visualCheck({ expectedPageErrors: [{ match: 'x', intermittent: 'sometimes' }] })
   })
 
   it('types realRequests', () => {
