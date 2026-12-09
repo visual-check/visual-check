@@ -89,6 +89,17 @@ A package that builds itself with `tsc` can't compile that import, because the c
 }
 ```
 
+Some packages build with `tsc --build` on a solution-style `tsconfig.json`. You can recognise one by its package's `build` script, such as `tsc --build tsconfig.json`, and by a `tsconfig.json` that lists the package's real projects in `references` and has no `files` or `include` of its own. Such a config compiles every file in the package that none of its references includes, so the stories you left out of a referenced project end up compiled by it, and the build fails with the same errors. A stories file that imports a file with `?raw`, which only the bundler understands, fails there too, with `error TS2307`. Give that `tsconfig.json` an empty `files` list, so that it builds only its references:
+
+```json title="packages/invoices/tsconfig.json"
+{
+  "files": [],
+  "references": [{ "path": "./tsconfig.lib.json" }]
+}
+```
+
+Whichever way a package builds, check the change with a clean build, after removing its `dist` folder and every `*.tsbuildinfo` file. tsc's incremental build can skip the project that would compile the stories, so a build that passes on your machine can still fail in CI, which starts from clean.
+
 If the monorepo also rejects an import that leaves its package, as `turbo boundaries` does, move `visual-check.ts` into a workspace package of its own, which lists `@visual-check/storybook` in its `devDependencies` at the version the rest of the project uses:
 
 ```json title="packages/storybook-config/package.json"
