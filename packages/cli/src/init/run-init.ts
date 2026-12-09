@@ -16,6 +16,7 @@ import {
 } from './closing-message.js'
 import { type DetectedProject, type DetectedStorybook, detectProject } from './detect-project.js'
 import { type ExistingConfig, existingConfigOf, existingStorybooksOf } from './existing-config.js'
+import { configFileNameOf, holdsTsconfig, isJavaScriptStorybook, modesFileIn } from './file-language.js'
 import { type ListFiles, relativePathOf } from './find-storybooks.js'
 import { type FindIgnoredPaths, ignoredSkillWarningOf } from './ignored-skill.js'
 import { blockingProblemsOf, dockerWarningOf, versionNotesOf } from './init-checks.js'
@@ -223,11 +224,6 @@ interface Setup {
 }
 
 /**
- * The name of the config `init` writes.
- */
-const configFileName = 'visual-check.config.ts'
-
-/**
  * The title of the step that writes the files and the scripts.
  */
 const writeFilesTitle = 'Write the files and scripts'
@@ -319,8 +315,10 @@ async function noteBeforeQuestions(
 
 /**
  * Builds what to set up from the answers: the config to write when there was none, listing each Storybook chosen with
- * the folder it runs in as `dir` and its baselines in its package folder, the Storybooks, the ones answered or the config's own, and when the person chose the
- * agent skill, its `setup.json` for those Storybooks.
+ * the folder it runs in as `dir` and its baselines in its package folder, the Storybooks, the ones answered or the
+ * config's own, each with its modes file, and when the person chose the agent skill, its `setup.json` for those
+ * Storybooks. The config to write is `visual-check.config.js` when the root has no `tsconfig.json` and every
+ * Storybook chosen is JavaScript, with at least one chosen, else `visual-check.config.ts`.
  */
 function setupOf(
   project: DetectedProject,
@@ -343,16 +341,25 @@ function setupOf(
   }
 
   const { root } = project
-  // Each Storybook answered, with the folder it runs in as `dir`, its config folder made absolute and its baselines in
-  // its package folder.
-  const placed = answers.storybooks.map(({ name, url, configDir, packageDir, runDir, startCommand }) => ({
-    name,
-    url,
-    dir: runDir,
-    packageDir,
-    configDir: join(root, configDir),
-    startCommand,
-  }))
+  // Each Storybook answered, with the folder it runs in as `dir`, its config folder made absolute, whether it is
+  // JavaScript, and its baselines in its package folder.
+  const placed = answers.storybooks.map(({ name, url, configDir, packageDir, runDir, startCommand }) => {
+    const absoluteConfigDir = join(root, configDir)
+
+    return {
+      name,
+      url,
+      dir: runDir,
+      packageDir,
+      configDir: absoluteConfigDir,
+      javaScript: isJavaScriptStorybook({ root, packageDir, configDir: absoluteConfigDir }),
+      startCommand,
+    }
+  })
+  const configFileName = configFileNameOf({
+    rootHasTsconfig: holdsTsconfig(root),
+    storybooksJavaScript: placed.map(({ javaScript }) => javaScript),
+  })
 
   return {
     answers,
@@ -362,10 +369,11 @@ function setupOf(
         configStorybookOf({ name, url, configFolder: root, packageDir, runDir: dir, configDir }),
       ),
     ),
-    storybooks: placed.map(({ name, dir, packageDir, configDir, startCommand }) => ({
+    storybooks: placed.map(({ name, dir, packageDir, configDir, javaScript, startCommand }) => ({
       name,
       dir,
       configDir,
+      modesFile: modesFileIn(configDir, javaScript),
       baselines: defaultBaselinesIn(packageDir),
       startCommand,
     })),
@@ -548,7 +556,7 @@ async function dockerNotesOf(probeDocker: ProbeDocker, os: NodeJS.Platform): Pro
 }
 
 /**
- * Writes each file that's missing: the config when there was none, each Storybook's `visual-check.ts` and
+ * Writes each file that's missing: the config when there was none, each Storybook's modes file and
  * `.visual-check/.gitignore`, and the config folder's `.visual-check/.gitignore`. Then sets the root's scripts and each
  * package's own. Gives the scripts it replaced, by `package.json`. An existing file is never touched, except the agent
  * skill's: when the person chose to install it, its files are written over for the CLI version, and linked, or copied
@@ -563,8 +571,8 @@ function writeSetupFiles(
   const { answers, configPath, configSource, storybooks } = setup
   const contents: (readonly [string, string])[] = [
     ...(configSource === undefined ? [] : [[configPath, configSource] as const]),
-    ...storybooks.flatMap(({ dir, configDir }) => [
-      [join(configDir, 'visual-check.ts'), modesFileSource] as const,
+    ...storybooks.flatMap(({ dir, modesFile }) => [
+      [modesFile, modesFileSource] as const,
       [join(dir, '.visual-check', '.gitignore'), visualCheckGitignore] as const,
     ]),
     [join(dirname(configPath), '.visual-check', '.gitignore'), visualCheckGitignore],

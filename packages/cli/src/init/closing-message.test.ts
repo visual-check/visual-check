@@ -19,6 +19,7 @@ const webApp: SetUpStorybook = {
   name: 'web-app',
   dir: '/project',
   configDir: '/project/.storybook',
+  modesFile: '/project/.storybook/visual-check.ts',
   baselines: '/project/.visual-check/baselines',
   startCommand: 'pnpm run storybook',
 }
@@ -30,6 +31,7 @@ const docs: SetUpStorybook = {
   name: 'docs',
   dir: '/project/docs',
   configDir: '/project/docs/.storybook',
+  modesFile: '/project/docs/.storybook/visual-check.ts',
   baselines: '/project/docs/.visual-check/baselines',
   startCommand: 'pnpm run storybook:docs',
 }
@@ -139,8 +141,17 @@ describe('nextStepsOf', () => {
     expect(nextSteps.modesFiles).toEqual(['.storybook/visual-check.ts', 'docs/.storybook/visual-check.ts'])
   })
 
+  it('names each modes file as it is, a JavaScript one included', () => {
+    const jsDocs = { ...docs, modesFile: '/project/docs/.storybook/visual-check.js' }
+
+    expect(nextStepsOf(inputOf({ storybooks: [webApp, jsDocs] })).modesFiles).toEqual([
+      '.storybook/visual-check.ts',
+      'docs/.storybook/visual-check.js',
+    ])
+  })
+
   it('names a modes file two Storybooks share once', () => {
-    const shared = { ...docs, dir: '/project', configDir: '/project/.storybook' }
+    const shared = { ...docs, dir: '/project', configDir: '/project/.storybook', modesFile: webApp.modesFile }
 
     expect(nextStepsOf(inputOf({ storybooks: [webApp, shared] })).modesFiles).toEqual(['.storybook/visual-check.ts'])
   })
@@ -394,6 +405,7 @@ To run visual-check in CI, see https://visual-check.vercel.app/docs/ci.
       ...docs,
       dir: '/project/packages/ui',
       configDir: '/project/packages/ui/.storybook',
+      modesFile: '/project/packages/ui/.storybook/visual-check.ts',
       startCommand: 'pnpm --filter ui run storybook',
     }
 

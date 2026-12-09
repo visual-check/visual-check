@@ -1117,6 +1117,44 @@ To run visual-check in CI, see https://visual-check.vercel.app/docs/ci.
   })
 })
 
+describe('runInit in a JavaScript project', () => {
+  it('writes visual-check.config.js and .storybook/visual-check.js, and names the .js modes file', async () => {
+    const root = pnpmProject({ mainFile: 'main.js' })
+    const result = await runInit(root, toolsOf().tools)
+
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout).toBe(pnpmClosingMessage.replace('.storybook/visual-check.ts', '.storybook/visual-check.js'))
+    expect(readText(root, 'visual-check.config.js')).toBe(webAppConfig)
+    expect(readText(root, '.storybook/visual-check.js')).toBe(modesFile)
+    expect(existsSync(join(root, 'visual-check.config.ts'))).toBe(false)
+    expect(existsSync(join(root, '.storybook/visual-check.ts'))).toBe(false)
+  })
+
+  it.each(['tsconfig.json', '.storybook/tsconfig.json'])(
+    'keeps writing the .ts files when there is a %s',
+    async (tsconfig) => {
+      const root = pnpmProject({ mainFile: 'main.mjs', files: { [tsconfig]: '{}\n' } })
+      const result = await runInit(root, toolsOf().tools)
+
+      expect(result.stdout).toBe(pnpmClosingMessage)
+      expect(readText(root, 'visual-check.config.ts')).toBe(webAppConfig)
+      expect(readText(root, '.storybook/visual-check.ts')).toBe(modesFile)
+      expect(existsSync(join(root, '.storybook/visual-check.js'))).toBe(false)
+    },
+  )
+
+  it('keeps a visual-check.ts already there, writes no .js one beside it, and names it', async () => {
+    const own = 'export const visualCheck = {}\n'
+    const root = pnpmProject({ mainFile: 'main.cjs', files: { '.storybook/visual-check.ts': own } })
+    const result = await runInit(root, toolsOf().tools)
+
+    expect(result.stdout).toBe(pnpmClosingMessage)
+    expect(readText(root, '.storybook/visual-check.ts')).toBe(own)
+    expect(existsSync(join(root, '.storybook/visual-check.js'))).toBe(false)
+    expect(readText(root, 'visual-check.config.js')).toBe(webAppConfig)
+  })
+})
+
 describe('runInit in a workspace', () => {
   /**
    * Makes a pnpm workspace with two packages, `packages/ui` and `packages/web`, each with a `.storybook` its

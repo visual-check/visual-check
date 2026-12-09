@@ -335,7 +335,7 @@ const commandTimeoutMilliseconds = 600_000
 const tailLineCount = 15
 
 /**
- * The `visual-check.ts` `init` writes in the config folder.
+ * The `visual-check.js` `init` writes in the config folder of each fixture's Storybook, which is JavaScript.
  */
 const expectedModesFile = `import { defineVisualCheck } from '@visual-check/storybook'
 
@@ -1098,15 +1098,15 @@ function noDockerWarningProblems(others: readonly string[]): string[] {
 
 /**
  * Lists each file `init` writes that isn't what it should be: the config and the root `.visual-check/.gitignore`,
- * and each Storybook's `visual-check.ts` and `.visual-check/.gitignore`. Lists the fixture's `.gitignore` too when
+ * and each Storybook's `visual-check.js` and `.visual-check/.gitignore`. Lists the fixture's `.gitignore` too when
  * init changed it.
  */
 function writtenFileProblems(check: Check): string[] {
   const expected: [path: string, content: string][] = [
-    ['visual-check.config.ts', check.fixture.expectedConfig],
+    ['visual-check.config.js', check.fixture.expectedConfig],
     ['.visual-check/.gitignore', expectedGitignore],
     ...check.fixture.storybookDirs.flatMap((dir): [string, string][] => [
-      [pathIn(dir, '.storybook/visual-check.ts'), expectedModesFile],
+      [pathIn(dir, '.storybook/visual-check.js'), expectedModesFile],
       [pathIn(dir, '.visual-check/.gitignore'), expectedGitignore],
     ]),
     ['.gitignore', readFileSync(join(check.fixtureDir, '.gitignore'), 'utf8')],
@@ -1326,13 +1326,13 @@ async function checkSkillCli(check: Check): Promise<string[]> {
  * package names a published image.
  */
 async function addImage(check: Check): Promise<string[]> {
-  const path = join(check.project, 'visual-check.config.ts')
+  const path = join(check.project, 'visual-check.config.js')
   const config = readFileSync(path, 'utf8')
   const withImage = configWithImage(config, image ?? '')
 
   if (withImage === undefined) {
     return [
-      `visual-check.config.ts doesn't end as init writes it, so the image has no place: ${JSON.stringify(config)}`,
+      `visual-check.config.js doesn't end as init writes it, so the image has no place: ${JSON.stringify(config)}`,
     ]
   }
 
@@ -1825,7 +1825,7 @@ function stepsOf(check: Check): Step[] {
     {
       name:
         `init: ${commandLineOf(packageManager.dlx('@visual-check/cli', ['init', '--yes']))} exits 0 ` +
-        `${initWarningsDescriptionOf(check)}, writes the config, visual-check.ts, .visual-check/.gitignore${where} ` +
+        `${initWarningsDescriptionOf(check)}, writes the config, visual-check.js, .visual-check/.gitignore${where} ` +
         'and the agent skill with its .claude link, adds the scripts, the packages and the addon, leaves .gitignore ' +
         'alone, and ends with the CI line',
       run: () => checkInit(check),

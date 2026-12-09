@@ -410,11 +410,21 @@ function sayPackageImage(path: string, reference: string): void {
 }
 
 /**
+ * Returns the path of the config `init` wrote in `project`: `visual-check.config.js` in a JavaScript project, else
+ * `visual-check.config.ts`.
+ */
+function initConfigPathIn(project: string): string {
+  const javaScript = join(project, 'visual-check.config.js')
+
+  return existsSync(javaScript) ? javaScript : join(project, 'visual-check.config.ts')
+}
+
+/**
  * Leaves the image to the browser package, or adds the plan's image to the config `init` wrote and says how Docker gets
  * it when Docker doesn't have it.
  */
 function useImage(project: string, plan: ImagePlan): void {
-  const path = join(project, 'visual-check.config.ts')
+  const path = initConfigPathIn(project)
 
   if (plan.kind === 'package') {
     sayPackageImage(path, plan.reference)
