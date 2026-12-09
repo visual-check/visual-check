@@ -1017,6 +1017,7 @@ describe('growing the viewport to the page', () => {
       snapshot: defaultSnapshot,
       console: [],
       pageErrors: [],
+      resized: 'viewport-grew',
     })
     expect(driver.calls.slice(3, 8)).toEqual([
       { page: 1, method: 'evaluate', args: [assetsReadyExpression(10_000), 11_000] },
@@ -1147,6 +1148,93 @@ describe('growing the viewport to the page', () => {
   })
 })
 
+describe('how the capture resized the page', () => {
+  /**
+   * A `growViewportToContent` answer that gives `grown[n]` on its n-th call, and false after them.
+   */
+  const growing = (...grown: boolean[]): (() => Promise<boolean>) => {
+    let calls = 0
+
+    return async () => {
+      calls += 1
+
+      return grown[calls - 1] ?? false
+    }
+  }
+
+  it('says neither when the viewport kept its height and the capture stayed inside it', async () => {
+    const capture = await openCaptureSession(new FakeDriver(), settings).capture(primary)
+
+    expect(capture).not.toHaveProperty('resized')
+  })
+
+  it('says the viewport grew when it grew before the wait hook and no hook ran', async () => {
+    const driver = new FakeDriver({ pages: [{ growViewportToContent: growing(true) }] })
+
+    expect(await openCaptureSession(driver, settings).capture(primary)).toHaveProperty('resized', 'viewport-grew')
+  })
+
+  it('says the viewport grew when it grew again once the wait hook ran', async () => {
+    const driver = new FakeDriver({
+      pages: [{ waitHook: async () => ran, growViewportToContent: growing(false, true) }],
+    })
+
+    expect(await openCaptureSession(driver, settings).capture(primary)).toHaveProperty('resized', 'viewport-grew')
+  })
+
+  it("says nothing of a growth before the wait hook once the page fits the story's viewport again after it", async () => {
+    const driver = new FakeDriver({
+      pages: [{ waitHook: async () => ran, growViewportToContent: growing(true, false) }],
+    })
+
+    expect(await openCaptureSession(driver, settings).capture(primary)).not.toHaveProperty('resized')
+  })
+
+  it('says the capture went beyond the viewport when the viewport kept its height', async () => {
+    const driver = new FakeDriver({ pages: [{ capturesBeyondViewport: () => true }] })
+
+    expect(await openCaptureSession(driver, settings).capture({ ...primary, growViewport: false })).toHaveProperty(
+      'resized',
+      'beyond-viewport',
+    )
+  })
+
+  it("says the capture went beyond the viewport for an element's box that reaches past it", async () => {
+    const box = { x: 0, y: 2000, width: 320, height: 48 }
+    const driver = new FakeDriver({
+      pages: [
+        {
+          capturePrep: async () => ({ outcome: 'ready', box }),
+          capturesBeyondViewport: (area) => area !== 'full-page',
+        },
+      ],
+    })
+
+    expect(await openCaptureSession(driver, settings).capture({ ...primary, element: '#card' })).toHaveProperty(
+      'resized',
+      'beyond-viewport',
+    )
+  })
+
+  it('says the viewport grew, not that the capture went beyond it, when both happened', async () => {
+    const driver = new FakeDriver({
+      pages: [{ growViewportToContent: growing(true), capturesBeyondViewport: () => true }],
+    })
+
+    expect(await openCaptureSession(driver, settings).capture(primary)).toHaveProperty('resized', 'viewport-grew')
+  })
+
+  it('says how the first capture resized the page when the same page is captured again', async () => {
+    const driver = new FakeDriver({ pages: [{ capturesBeyondViewport: () => true }] })
+    const story = { ...primary, growViewport: false, captureAgainIf: async () => true }
+
+    expect(await openCaptureSession(driver, settings).capture(story)).toMatchObject({
+      resized: 'beyond-viewport',
+      capturedAgain: defaultSnapshot,
+    })
+  })
+})
+
 describe('measuring the page again after the wait hook', () => {
   /**
    * A `growViewportToContent` answer that gives `grown[n]` on its n-th call, and false after them.
@@ -1200,6 +1288,7 @@ describe('measuring the page again after the wait hook', () => {
       snapshot: defaultSnapshot,
       console: [],
       pageErrors: [],
+      resized: 'viewport-grew',
     })
     expect(driver.calls.slice(3)).toEqual([
       { page: 1, method: 'evaluate', args: [assetsReadyExpression(10_000), 11_000] },
@@ -1224,6 +1313,7 @@ describe('measuring the page again after the wait hook', () => {
       snapshot: defaultSnapshot,
       console: [],
       pageErrors: [],
+      resized: 'viewport-grew',
     })
     expect(driver.calls.slice(3)).toEqual([
       { page: 1, method: 'evaluate', args: [assetsReadyExpression(10_000), 11_000] },

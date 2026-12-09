@@ -181,6 +181,24 @@ export interface CaptureBox {
 export type CaptureArea = 'full-page' | CaptureBox
 
 /**
+ * What a capture gave: the image, and whether it was taken beyond the viewport, which resizes the page while it runs.
+ *
+ * @public
+ */
+export interface PageCapture {
+  /**
+   * The capture, as PNG bytes exactly as the browser made them.
+   */
+  png: Uint8Array
+  /**
+   * Whether the area reached past the viewport, so it was captured beyond it: the page saw `resize` events while it
+   * was captured, and one that reacts to its size may have changed. `false` for an area inside the viewport, which
+   * leaves the page alone.
+   */
+  beyondViewport: boolean
+}
+
+/**
  * The name of the function every driver provides in each document of a page's main frame and its same-process frames,
  * before the page's init script runs there. The init script calls it with one JSON string per console message or error
  * it records, `{ kind, text }`, as `ConsoleMessage` describes, and deletes it from the page before the page's own scripts
@@ -441,12 +459,12 @@ export interface Page {
    * width, beyond the viewport's height too. A box is that rectangle of the document, wherever it lies. An area inside
    * the viewport leaves the page alone; one that reaches past it may resize the page while it's captured, which the
    * page sees as `resize` events. Resolves with
-   * the PNG bytes exactly as the browser made them. A touch viewport's emulation holds in the capture, with no hover
+   * the PNG bytes exactly as the browser made them, and whether it captured beyond the viewport. A touch viewport's emulation holds in the capture, with no hover
    * and a coarse pointer, and is still on afterwards. Fails with a `CaptureTooLargeError`, without capturing, when the
    * capture would be over 32,767 device pixels on a side. Fails with a `PageTimeoutError` when the browser doesn't
    * answer within the driver's own fixed limit.
    */
-  capture: (area: CaptureArea) => Promise<Uint8Array>
+  capture: (area: CaptureArea) => Promise<PageCapture>
   /**
    * Clears every cookie of the page's browser context, and `localStorage`, `sessionStorage` and IndexedDB of the origin
    * of the document the last `goto` loaded, wherever a server redirect took it. Only that origin's: a cross-origin

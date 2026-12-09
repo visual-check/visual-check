@@ -129,7 +129,7 @@ function pageOf(fake: FakeDriver, behaviour: FakeBehaviour): Page {
       }
     },
     evaluate: async () => undefined,
-    capture: async () => new Uint8Array(),
+    capture: async () => ({ png: new Uint8Array(), beyondViewport: false }),
     clearStorage: async () => undefined,
     close: async () => {
       fake.pageCloses += 1

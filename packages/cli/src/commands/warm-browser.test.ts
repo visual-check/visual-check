@@ -125,7 +125,7 @@ function fakeBrowserOf(version = '157.0.8103.78'): FakeBrowser {
       capture: async () => {
         await failIfGone()
 
-        return new Uint8Array([0x89, 0x50, 0x4e, 0x47])
+        return { png: new Uint8Array([0x89, 0x50, 0x4e, 0x47]), beyondViewport: false }
       },
       clearStorage: failIfGone,
       close: () => {

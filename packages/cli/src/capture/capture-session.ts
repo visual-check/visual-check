@@ -590,6 +590,13 @@ export type StoryCapture =
        * the snapshot, as PNG bytes exactly as the browser made them. Present exactly when it resolved true.
        */
       capturedAgain?: Uint8Array
+      /**
+       * How the capture itself resized the story's page, which a page that reacts to its size may have changed with:
+       * `viewport-grew` when the viewport was grown to the page's height when it was captured, and `beyond-viewport`
+       * when it wasn't but the snapshot was captured beyond the viewport, which resizes the page while it runs. Left out
+       * when the capture left the page's size alone.
+       */
+      resized?: CaptureResize
     }
   | {
       /**
@@ -621,6 +628,14 @@ export type StoryCapture =
        */
       image?: Uint8Array
     }
+
+/**
+ * How a capture resized the story's page: the viewport grew to the page's height for it, or the snapshot was captured
+ * beyond the viewport.
+ *
+ * @public
+ */
+export type CaptureResize = 'viewport-grew' | 'beyond-viewport'
 
 /**
  * Captures stories one at a time on one page of a running browser.
@@ -1437,9 +1452,10 @@ async function captureOnPage(
   const growsViewport = story.element === undefined && story.growViewport !== false
 
   /**
-   * Whether the viewport grew before the wait hook, so it's taller than the story's own until it's set again.
+   * Whether the viewport is grown, so it's taller than the story's own: it grew before the wait hook, or grew again
+   * once the hook ran. It's grown when the snapshot is captured exactly when the last growth that ran grew it.
    */
-  let grewBeforeHook = false
+  let viewportGrown = false
 
   /**
    * Lets the page react to its viewport once it grew, was set again or grew again, as `framesStep` names: two frames
@@ -1471,7 +1487,7 @@ async function captureOnPage(
       return undefined
     }
 
-    grewBeforeHook = true
+    viewportGrown = true
 
     return (await letPageReact('frames-after-grow')) ?? (await checkAssets('assets-after-grow'))
   }
@@ -1493,8 +1509,9 @@ async function captureOnPage(
 
     step = 'regrow-viewport'
 
-    if (grewBeforeHook) {
+    if (viewportGrown) {
       await page.setViewport(story.viewport)
+      viewportGrown = false
 
       const unsettled = await letPageReact('settle-after-reset')
 
@@ -1505,7 +1522,9 @@ async function captureOnPage(
       step = 'regrow-viewport'
     }
 
-    const unreacted = (await page.growViewportToContent()) ? await letPageReact('frames-after-regrow') : undefined
+    viewportGrown = await page.growViewportToContent()
+
+    const unreacted = viewportGrown ? await letPageReact('frames-after-regrow') : undefined
 
     return unreacted ?? (await checkAssets('assets-after-regrow'))
   }
@@ -1622,7 +1641,7 @@ async function captureOnPage(
 
     step = 'capture'
 
-    const snapshot = await page.capture(prepared.area)
+    const { png: snapshot, beyondViewport } = await page.capture(prepared.area)
 
     return {
       result: {
@@ -1630,6 +1649,7 @@ async function captureOnPage(
         completingMs: wait.completingMs,
         console: page.consoleMessages(),
         ...capturedExtrasOf(page, story, settings, prepared),
+        ...resizeOf(viewportGrown, beyondViewport),
       },
       area: prepared.area,
     }
@@ -1640,6 +1660,19 @@ async function captureOnPage(
 
     return brokenBy(describeFailure(error, step, story, readyTimeout))
   }
+}
+
+/**
+ * Gives how a capture resized the story's page, as the snapshot carries it: `viewport-grew` when the viewport was
+ * grown when it was captured, which comes first because a grown viewport covers the page, else `beyond-viewport` when
+ * it was captured beyond the viewport. Gives nothing when it did neither.
+ */
+function resizeOf(viewportGrown: boolean, beyondViewport: boolean): { resized?: CaptureResize } {
+  if (viewportGrown) {
+    return { resized: 'viewport-grew' }
+  }
+
+  return beyondViewport ? { resized: 'beyond-viewport' } : {}
 }
 
 /**
@@ -1669,7 +1702,7 @@ async function brokenImageOf(page: Page, limitMs: number): Promise<Uint8Array | 
   })
 
   try {
-    return await Promise.race([page.capture('full-page'), timeUp])
+    return await Promise.race([page.capture('full-page').then(({ png }) => png), timeUp])
   } catch (error) {
     if (error instanceof BrowserExitedError) {
       throw error
@@ -1723,7 +1756,7 @@ async function captureAgainIfAsked(
   }
 
   try {
-    const capturedAgain = await page.capture(captured.area)
+    const { png: capturedAgain } = await page.capture(captured.area)
 
     return { ...captured.result, ...loadsReadOf(page, story), capturedAgain }
   } catch (error) {

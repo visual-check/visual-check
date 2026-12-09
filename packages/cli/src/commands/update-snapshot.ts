@@ -1,6 +1,13 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { baselinePathOf, readBaseline, writeBaseline } from '../baselines/baseline-files.js'
-import type { BrokenStory, ImageBox, StoryCapture, StoryHosts, StoryToCapture } from '../capture/capture-session.js'
+import type {
+  BrokenStory,
+  CaptureResize,
+  ImageBox,
+  StoryCapture,
+  StoryHosts,
+  StoryToCapture,
+} from '../capture/capture-session.js'
 import { docsUrlOf } from '../docs-site/docs-url.js'
 import type { ReportImages } from '../report/report-document.js'
 import type { ReportImageBytes } from '../report/report-folder.js'
@@ -241,6 +248,26 @@ const videoMaskAdvice =
   `Mask it by selector, such as { selector: 'video' }. See ${endlessMotionDocsUrl}`
 
 /**
+ * The sentence that keeps the wait hook as the fix for a page the capture's own resize didn't change.
+ */
+const waitHookFallback = "If the page doesn't react to its size, use its wait hook to wait until it settles."
+
+/**
+ * Says how the capture's own resize may have changed the page, which no wait hook can settle, and how to avoid it,
+ * with the docs section about that fix, for each way a capture resizes the page.
+ */
+const resizeAdvice: Record<CaptureResize, string> = {
+  'viewport-grew':
+    "Its viewport grew to the page's height for the capture, and a page sized by its viewport's height changes with " +
+    "it, which no wait hook can settle. Set growViewport: false to keep the viewport's height. " +
+    `${waitHookFallback} See ${docsUrlOf('full-page-and-element#keep-the-viewports-height')}`,
+  'beyond-viewport':
+    'Its page was captured beyond its viewport, which resizes the page while the capture runs, and a page that ' +
+    'reacts to its size changes with it, which no wait hook can settle. Capture an element that fits the viewport ' +
+    `instead. ${waitHookFallback} See ${docsUrlOf('full-page-and-element#an-element')}`,
+}
+
+/**
  * Whether two boxes are the same, as a remote video's box and its remote content box are.
  */
 function sameBox(a: ImageBox, b: ImageBox): boolean {
@@ -251,7 +278,9 @@ function sameBox(a: ImageBox, b: ImageBox): boolean {
  * Gives the broken story of a first load whose page changed after its capture, with the visual diff of the page
  * captured again against the snapshot, when the two disagree. Gives `undefined` when they agree. When every differing
  * pixel lies inside the remote content and the videos the first capture shows, the message names the hosts and their
- * masks, and a selector mask for a video that isn't remote content, instead of the wait hook.
+ * masks, and a selector mask for a video that isn't remote content, instead of the wait hook. Otherwise, when the
+ * capture itself resized the page, it says so, with how to avoid that, and keeps the wait hook as the fix for a page
+ * that doesn't react to its size.
  *
  * @throws {SnapshotDecodeError} When either capture can't be decoded, which the browser's PNG files rule out.
  * @throws {VisualDiffError} When sharp can't be loaded, or a visual diff thread stops mid-comparison.
@@ -276,17 +305,23 @@ async function changedAfterCaptureOf(
   const regionsHit = result.reason === 'pixels' ? result.regionsHit : undefined
   const hosts = regionsHit === undefined ? [] : hostsHitOf(boxes, regionsHit)
   const videoHit = regionsHit?.some((index) => index >= boxes.length) === true
-  const message = changedAfterCaptureMessageOf(result.message, hosts, videoHit)
+  const message = changedAfterCaptureMessageOf(result.message, hosts, videoHit, capture.resized)
 
   return { broken: { reason: 'changed-after-capture', message }, diff: result.diff }
 }
 
 /**
  * Says that a story changed in the second after its capture, by `differs`: inside remote content from `hosts` and
- * inside a video that isn't remote content when every differing pixel lies there, with their masks, or else anywhere,
- * with the wait hook.
+ * inside a video that isn't remote content when every differing pixel lies there, with their masks, or else anywhere.
+ * Anywhere, it says how the capture resized the page when `resized` says it did, with how to avoid that and the wait
+ * hook after it, or else names the wait hook alone.
  */
-function changedAfterCaptureMessageOf(differs: string, hosts: readonly string[], videoHit: boolean): string {
+function changedAfterCaptureMessageOf(
+  differs: string,
+  hosts: readonly string[],
+  videoHit: boolean,
+  resized: CaptureResize | undefined,
+): string {
   const remote =
     hosts.length === 0
       ? []
@@ -294,7 +329,9 @@ function changedAfterCaptureMessageOf(differs: string, hosts: readonly string[],
   const parts = [...remote, ...(videoHit ? [{ inside: 'inside a video', advice: videoMaskAdvice }] : [])]
 
   if (parts.length === 0) {
-    return `The story changed in the second after its capture: ${differs}. Use its wait hook to wait until it settles.`
+    const advice = resized === undefined ? 'Use its wait hook to wait until it settles.' : resizeAdvice[resized]
+
+    return `The story changed in the second after its capture: ${differs}. ${advice}`
   }
 
   return (
@@ -469,7 +506,9 @@ function writtenReasonOf(
  * - The same page, a second later: the first load's page is captured again `recaptureDelayMs` after the capture session
  *   asks, right after the first capture and the reading of its hosts. When the two captures disagree, the story is
  *   broken, `changed-after-capture`, pointing to its wait hook, or to host masks when every differing pixel lies
- *   inside the remote content the first capture shows.
+ *   inside the remote content the first capture shows, and to a video's selector mask when it lies inside a video.
+ *   When the capture itself resized the page, by growing the viewport or capturing beyond it, the message says so
+ *   and how to avoid it, before the wait hook.
  * - A second load: when it's within tolerance of a baseline the first load differed from, the baseline stays
  *   untouched, `kept · flaky`, whether or not it agrees with the first load. When it agrees with the first load, its
  *   snapshot is written. When it doesn't, a third load decides: the snapshot written is the third's, when it agrees

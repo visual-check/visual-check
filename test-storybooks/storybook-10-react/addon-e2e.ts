@@ -267,9 +267,9 @@ interface Page {
    */
   evaluate: (expression: string, timeoutMs: number) => Promise<unknown>
   /**
-   * Takes a screenshot of the page.
+   * Takes a screenshot of the page, as its PNG bytes and whether it went beyond the viewport.
    */
-  capture: (area: 'full-page') => Promise<Uint8Array>
+  capture: (area: 'full-page') => Promise<{ png: Uint8Array; beyondViewport: boolean }>
 }
 
 /**
@@ -2221,7 +2221,7 @@ function withScreenshot(testCase: Case, index: number): Case {
  */
 async function takeScreenshot(path: string): Promise<void> {
   try {
-    writeFileSync(path, await managerPage().capture('full-page'))
+    writeFileSync(path, (await managerPage().capture('full-page')).png)
   } catch (error) {
     console.error(`No screenshot: ${error}`)
   }

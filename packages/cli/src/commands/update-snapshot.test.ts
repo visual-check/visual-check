@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import type {
   BrokenStory,
+  CaptureResize,
   ImageBox,
   RemoteContentBox,
   StoryCapture,
@@ -195,6 +196,10 @@ type FakeLoad =
        */
       videos?: ImageBox[]
       /**
+       * How the capture resized the page. It left the page's size alone when not given.
+       */
+      resized?: CaptureResize
+      /**
        * The console messages of the load's page. None when not given.
        */
       console?: ConsoleMessage[]
@@ -293,9 +298,9 @@ function fakeCapturesOf(loads: readonly FakeLoad[]): FakeCaptures {
         await ask(earlier)
       }
 
-      const { snapshot, later = snapshot, completingMs, hosts, remoteContent, videos, console = [] } = load
+      const { snapshot, later = snapshot, completingMs, hosts, remoteContent, videos, resized, console = [] } = load
       const extras = Object.fromEntries(
-        Object.entries({ hosts, remoteContent, videos }).filter(([, value]) => value !== undefined),
+        Object.entries({ hosts, remoteContent, videos, resized }).filter(([, value]) => value !== undefined),
       )
       const capture: StoryCapture = { snapshot, completingMs, console, pageErrors: [], ...extras }
 
@@ -740,6 +745,63 @@ describe('updateSnapshot', () => {
     const fake = fakeCapturesOf([{ snapshot: black, later: white, remoteContent: [corner] }])
 
     expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual(changedResult)
+  })
+
+  describe('a story whose page the capture itself resized', () => {
+    const waitHookFallback = "If the page doesn't react to its size, use its wait hook to wait until it settles."
+
+    it('says the viewport grew for the capture, pointing to growViewport: false before the wait hook', async () => {
+      const { item } = snapshotOf()
+      const fake = fakeCapturesOf([{ snapshot: black, later: white, resized: 'viewport-grew' }])
+
+      const message =
+        'The story changed in the second after its capture: 100 differ, 20 allowed. ' +
+        "Its viewport grew to the page's height for the capture, and a page sized by its viewport's height changes " +
+        "with it, which no wait hook can settle. Set growViewport: false to keep the viewport's height. " +
+        `${waitHookFallback} See https://visual-check.vercel.app/docs/full-page-and-element#keep-the-viewports-height`
+
+      expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual({
+        ...changedResult,
+        detail: `broken: ${message}`,
+        broken: { reason: 'changed-after-capture', message },
+      })
+    })
+
+    it('says the page was captured beyond its viewport, pointing to an element that fits it before the wait hook', async () => {
+      const { item } = snapshotOf()
+      const fake = fakeCapturesOf([{ snapshot: black, later: white, resized: 'beyond-viewport' }])
+
+      const message =
+        'The story changed in the second after its capture: 100 differ, 20 allowed. ' +
+        'Its page was captured beyond its viewport, which resizes the page while the capture runs, and a page that ' +
+        'reacts to its size changes with it, which no wait hook can settle. Capture an element that fits the ' +
+        `viewport instead. ${waitHookFallback} See https://visual-check.vercel.app/docs/full-page-and-element#an-element`
+
+      expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual({
+        ...changedResult,
+        detail: `broken: ${message}`,
+        broken: { reason: 'changed-after-capture', message },
+      })
+    })
+
+    it('names the remote content alone when every differing pixel lies inside it', async () => {
+      const { item } = snapshotOf()
+      const youtube: RemoteContentBox = { host: 'www.youtube.com', x: 0, y: 0, width: 10, height: 10 }
+      const fake = fakeCapturesOf([
+        { snapshot: black, later: white, remoteContent: [youtube], resized: 'viewport-grew' },
+      ])
+
+      const message =
+        'The story changed inside remote content from www.youtube.com in the second after its capture: 100 differ, ' +
+        "20 allowed. Mask it by host: { host: 'www.youtube.com' }. " +
+        'See https://visual-check.vercel.app/docs/remote-content'
+
+      expect(await updateSnapshot(item, fake.captureStory, tools)).toStrictEqual({
+        ...changedResult,
+        detail: `broken: ${message}`,
+        broken: { reason: 'changed-after-capture', message },
+      })
+    })
   })
 
   describe('a story that changed inside a video after its first capture', () => {
