@@ -3,7 +3,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { failureLineOf, findReachedFilesWithFallow, readFallowGraph } from './fallow-graph.js'
-import { ignoredFile, keepFallowOffSystemCertificates, makeFallowProject } from './fallow-project.fixture.js'
+import {
+  ignoredFile,
+  keepFallowOffSystemCertificates,
+  makeFallowProject,
+  makeSveltePackageWorkspace,
+} from './fallow-project.fixture.js'
 
 // The tests run the real Fallow or a fake one in Node, which a machine busy with the other test files can slow to
 // seconds.
@@ -82,6 +87,28 @@ describe('findReachedFilesWithFallow', () => {
       new Set(['src/nested/deep/deep.ts', 'src/with space/ünïcode file.ts', 'src/button.stories.ts']),
     )
     expect(result.reachedFromFolders([])).toEqual(new Set())
+  })
+
+  it('reaches the stories that import a svelte-package library from a change in its src/lib, which its dist maps to', async () => {
+    const workspace = makeSveltePackageWorkspace()
+
+    try {
+      const result = await findReachedFilesWithFallow(workspace, [
+        'packages/ui/src/lib/index.ts',
+        'packages/ui/src/lib/checkbox/Checkbox.svelte',
+      ])
+
+      expect(result).toMatchObject({
+        reached: new Set([
+          'packages/ui/src/lib/index.ts',
+          'packages/ui/src/lib/checkbox/Checkbox.svelte',
+          'storybook/src/button.stories.ts',
+          'storybook/src/checkbox.stories.ts',
+        ]),
+      })
+    } finally {
+      rmSync(workspace, { recursive: true, force: true })
+    }
   })
 
   it("can't answer when the project folder is gone", async () => {
