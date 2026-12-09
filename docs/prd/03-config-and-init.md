@@ -58,7 +58,7 @@ Rules for the keys:
 - **Paths:** a Storybook's `dir` is relative to the config file's folder. Its `configDir`, `baselines` and `exclude` globs are relative to `dir`. Absolute paths work everywhere.
 - **Storybook names** take lowercase letters, digits and `-`. Every entry of `storybooks` runs unless `--storybook` narrows the run.
 - **Project-wide keys:** everything outside `storybooks` applies to the whole project. One Storybook's own tolerance, viewport, `pageErrors` or `realRequests` goes in that Storybook's `preview`.
-- **Modes** are declared per Storybook in `<configDir>/visual-check.ts`, never in the config.
+- **Modes** are declared per Storybook in `<configDir>/visual-check.ts`, or `visual-check.js` in a JavaScript project, never in the config.
 - **No `browser` or `extraBrowsers` key** in v1. They can come back without breaking anyone.
 - **`timezone`, `locale` and `colorScheme`** change pixels, so each is one committed value. A mode can't set them in v1.
 
@@ -167,10 +167,10 @@ Yarn 4 refuses a package version published less than a day ago by default (`npmM
 
 ## `init`: what it writes
 
-- **The config** at the workspace root, holding only what differs from the defaults.
+- **The config** at the workspace root, holding only what differs from the defaults. It is `visual-check.config.js` when the root has no `tsconfig.json` and `init` sets up at least one Storybook, all of them JavaScript, else `visual-check.config.ts`. A Storybook is JavaScript when its `main.*` is `.js`, `.mjs` or `.cjs` and no `tsconfig.json` sits in its config folder, its package folder or the workspace root.
 - **Each Storybook's `dir`** is the folder it runs in, which `index.json`'s `importPath`s are relative to: its package folder, except for an Nx target in `project.json`. A `run-commands` target runs Storybook in its `cwd`, else the workspace root. A `storybook` target with another executor runs it in the workspace root. One run outside its package gets `dir` there, with `configDir` and `baselines` pointing into its project, so its baselines stay there.
 - **For each Storybook:**
-  - `<configDir>/visual-check.ts`, which exports `visualCheck = defineVisualCheck({ modes: {} })` and carries a commented example of a `mobile` mode at 375×667, scale 2, with touch, and a comment that shows how to spread `visualCheck` into the parameters in `preview`, which sets options for every story;
+  - its modes file, `<configDir>/visual-check.js` for a JavaScript Storybook and `<configDir>/visual-check.ts` for any other. A modes file already there, as `visual-check.ts`, `.mts`, `.js` or `.mjs`, is kept, and `init` writes none beside it. The file exports `visualCheck = defineVisualCheck({ modes: {} })` and carries a commented example of a `mobile` mode at 375×667, scale 2, with touch, and a comment that shows how to spread `visualCheck` into the parameters in `preview`, which sets options for every story;
   - `<dir>/.visual-check/.gitignore`.
 - **The root `.visual-check/.gitignore`.**
 - **Dependencies,** as [Packages](01-packages.md) lists them:
@@ -236,7 +236,7 @@ Each step is a command and what it does, the commands in a column of their own. 
 3. `visual:check` checks the stories against them.
 4. Commit the changes, baselines included.
 
-Then a line pointing to each `visual-check.ts` for options for every story (its comment shows how to spread it into `preview`), a line naming the packages whose own scripts check only their Storybook, when there are any (`To check only one Storybook, run the scripts in its package: apps/a and apps/b.`), and a docs link for CI. Before the closing message, a line names any scripts `init` replaced, with the `package.json` of each. It lists no files written and says nothing about remote content.
+Then a line pointing to each Storybook's modes file, `visual-check.ts` or `visual-check.js`, for options for every story (its comment shows how to spread it into `preview`), a line naming the packages whose own scripts check only their Storybook, when there are any (`To check only one Storybook, run the scripts in its package: apps/a and apps/b.`), and a docs link for CI. Before the closing message, a line names any scripts `init` replaced, with the `package.json` of each. It lists no files written and says nothing about remote content.
 
 The commands and paths are the workspace root's. Run below the root, the heading names the root's folder to run them from, as in `Next, from acme-monorepo:`, and so do Rush's printed install steps. When a folder between has the root's name too, the path to the root follows, dim: `acme (../..)`. The terminal UI shows the folder in the accent colour.
 
