@@ -5,7 +5,7 @@ description: Run your Vitest setup file's test-only setup in preview for visual-
 
 If your Storybook runs its stories as tests through `@storybook/addon-vitest`, its `.storybook/vitest.setup.ts` may do more than call `setProjectAnnotations`. Projects use it to turn off animation libraries such as framer-motion and react-spring, to set CSS transitions to zero, to wait until MSW's service worker controls the page, or to import lazy modules ahead of time. Vitest runs that file before your stories, and visual-check never runs it, because visual-check loads each story in Storybook's own preview, which reads only `.storybook/preview`.
 
-Without that setup, a `play` function that relies on it fails, and the story is broken with the reason `play-threw`. A story that keeps moving can also be broken with the reason `changed-after-capture` in `update`. This page shows how to run the same setup in `preview` when visual-check loads the story, how to give queries in `play` more time while visual-check captures many stories at once, and which plays only Vitest can run.
+Without that setup, a `play` function that relies on it fails, and the story is broken with the reason `play-threw`. A story that keeps moving can also be broken with the reason `changed-after-capture` in `update`. This page shows how to run the same setup in `preview` when visual-check loads the story, how to give queries in `play` more time while visual-check captures many stories at once, which plays need a development build of Storybook, and which plays only Vitest can run.
 
 ## Run the setup in preview
 
@@ -81,6 +81,22 @@ export default preview
 ```
 
 The limit applies to every query in every `play` function that visual-check runs, and Vitest keeps its own. The time `play` takes counts toward the story's `readyTimeout`, 10 seconds by default, so keep the limit below it. A query that never finds its element then fails with its own message instead of running the story out of time.
+
+## Plays that need a development build
+
+Vitest serves your stories from Vite's dev server, which makes a development build, while `storybook build` makes a production build. A `play` function that reaches into a component's internals can pass in the first and fail in the second. Vue Test Utils is one example. A play that calls `wrapper.findComponent(Chart).vm.$.setupState.toggleFullscreen()` reads the bindings of a `<script setup>` component through `setupState`, which holds them in a development build. In a production build, `@vitejs/plugin-vue` compiles the template inline, `setupState` holds none of the component's bindings, and the story is broken with `play-threw` and a message such as `toggleFullscreen is not a function`.
+
+These plays don't need Vitest, only a development build. Build the Storybook that visual-check checks with `NODE_ENV=development`, in a script that CI runs in place of `storybook build`:
+
+```json title="package.json"
+{
+  "scripts": {
+    "build-storybook:visual-check": "NODE_ENV=development storybook build"
+  }
+}
+```
+
+Serve its output as you would the usual [static build](/docs/ci#serve-the-static-build). On your own machine you can also point the Storybook's [`url`](/docs/config#local-runs-and-ci) at `storybook dev`, which serves a development build too.
 
 ## Plays that only Vitest can run
 
