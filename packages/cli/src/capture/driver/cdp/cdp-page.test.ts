@@ -1203,7 +1203,7 @@ describe('Page.capture', () => {
         'Page.captureScreenshot': (command: ReceivedCommand, fake: FakeBrowser) => fake.reply(command, { data }),
       },
     })
-    const bytes = new WeakRef(await page.capture('full-page'))
+    const bytes = new WeakRef((await page.capture('full-page')).png)
 
     await flush()
     collectGarbage()
@@ -1213,7 +1213,7 @@ describe('Page.capture', () => {
   it("captures the full page as PNG at the layout viewport's width and the content's height, rounded up", async () => {
     const { browser, page } = await openPage({ handlers: { 'Page.getLayoutMetrics': layoutOf(1280.2, 2400.5) } })
 
-    await page.capture('full-page')
+    expect(await page.capture('full-page')).toMatchObject({ beyondViewport: true })
     expect(sentOf(browser, 'Page.captureScreenshot')).toEqual([
       captureCommand({ x: 0, y: 0, width: 1281, height: 2401 }),
     ])
@@ -1222,7 +1222,7 @@ describe('Page.capture', () => {
   it('captures a box below the viewport as given, beyond the viewport', async () => {
     const { browser, page } = await openPage()
 
-    await page.capture({ x: 16, y: 2000, width: 320, height: 48 })
+    expect(await page.capture({ x: 16, y: 2000, width: 320, height: 48 })).toMatchObject({ beyondViewport: true })
     expect(sentOf(browser, 'Page.captureScreenshot')).toEqual([
       captureCommand({ x: 16, y: 2000, width: 320, height: 48 }),
     ])
@@ -1234,7 +1234,7 @@ describe('Page.capture', () => {
   ])('captures a box %s without going beyond it, so the page is not resized', async (_case, box) => {
     const { browser, page } = await openPage({ handlers: { 'Page.getLayoutMetrics': layoutOf(375, 3000) } })
 
-    await page.capture(box)
+    expect(await page.capture(box)).toMatchObject({ beyondViewport: false })
     expect(sentOf(browser, 'Page.captureScreenshot')).toEqual([captureCommand(box, false)])
   })
 
@@ -1248,14 +1248,14 @@ describe('Page.capture', () => {
       handlers: { 'Page.getLayoutMetrics': layoutOf(375, 3000, 375, 900) },
     })
 
-    await page.capture(box)
+    expect(await page.capture(box)).toMatchObject({ beyondViewport })
     expect(sentOf(browser, 'Page.captureScreenshot')).toEqual([captureCommand(box, beyondViewport)])
   })
 
   it('captures a full page that fits the viewport, as a grown one does, without going beyond it', async () => {
     const { browser, page } = await openPage({ handlers: { 'Page.getLayoutMetrics': layoutOf(375, 720) } })
 
-    await page.capture('full-page')
+    expect(await page.capture('full-page')).toMatchObject({ beyondViewport: false })
     expect(sentOf(browser, 'Page.captureScreenshot')).toEqual([
       captureCommand({ x: 0, y: 0, width: 375, height: 720 }, false),
     ])
@@ -1280,9 +1280,9 @@ describe('Page.capture', () => {
 
   it('resolves with the exact bytes the browser sent', async () => {
     const { page } = await openPage()
-    const bytes = await page.capture('full-page')
+    const { png } = await page.capture('full-page')
 
-    expect([...bytes]).toEqual([...Buffer.from(defaultCaptureData, 'base64')])
+    expect([...png]).toEqual([...Buffer.from(defaultCaptureData, 'base64')])
   })
 
   it('turns touch emulation back on behind the screenshot and after it when the content is taller than a touch viewport', async () => {

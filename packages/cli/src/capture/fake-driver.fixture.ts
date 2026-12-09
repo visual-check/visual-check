@@ -122,9 +122,14 @@ export interface FakePageBehaviour extends FakeEvaluation {
    */
   growViewportToContent?: () => Promise<boolean>
   /**
-   * Answers `capture`.
+   * Answers `capture` with the PNG bytes it gives.
    */
   capture?: (area: CaptureArea) => Promise<Uint8Array>
+  /**
+   * Says whether `capture` went beyond the viewport for the area. Every capture stays inside the viewport when it is
+   * left out.
+   */
+  capturesBeyondViewport?: (area: CaptureArea) => boolean
   /**
    * Answers `close`.
    */
@@ -260,7 +265,9 @@ export class FakeDriver implements Driver {
       capture: async (area) => {
         record('capture', [area])
 
-        return answers.capture === undefined ? defaultSnapshot : await answers.capture(area)
+        const png = answers.capture === undefined ? defaultSnapshot : await answers.capture(area)
+
+        return { png, beyondViewport: answers.capturesBeyondViewport?.(area) ?? false }
       },
       close: async () => {
         record('close', [])

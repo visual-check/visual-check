@@ -75,7 +75,7 @@ function fakeDriverOf(proxyPort: () => number, behaviour: FakeBehaviour = {}): F
       }
     },
     evaluate: async () => undefined,
-    capture: async () => new Uint8Array(),
+    capture: async () => ({ png: new Uint8Array(), beyondViewport: false }),
     clearStorage: async () => undefined,
     close: async () => undefined,
     requestHosts: () => [],

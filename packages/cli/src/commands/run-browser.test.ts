@@ -104,7 +104,7 @@ function fakeBrowserOf(version: string = browserPackage.chromium): FakeBrowser {
         failIfGone()
         fake.captured.push(id)
 
-        return snapshot
+        return { png: snapshot, beyondViewport: false }
       },
       clearStorage: async () => {
         failIfGone()

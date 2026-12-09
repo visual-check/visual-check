@@ -10,6 +10,7 @@ import {
   keptPageErrors,
   maxCaptureSide,
   type Page,
+  type PageCapture,
   PageCrashedError,
   type PageError,
   type PageSetup,
@@ -664,11 +665,11 @@ class CdpPage implements Page {
 
   /**
    * Captures the area as PNG, beyond the viewport only when it reaches past the visual viewport, and resolves with the
-   * bytes as the browser sent them. The full page is the layout viewport's width by the content's height. A touch
+   * bytes as the browser sent them and whether it went beyond the viewport. The full page is the layout viewport's width by the content's height. A touch
    * viewport's emulation holds in the capture and is still on afterwards. A capture over 32,767 device pixels on a side fails with a `CaptureTooLargeError` before the
    * browser is asked for it.
    */
-  async capture(area: CaptureArea): Promise<Uint8Array> {
+  async capture(area: CaptureArea): Promise<PageCapture> {
     this.throwIfFailed()
 
     return this.guarded(
@@ -918,7 +919,8 @@ class CdpPage implements Page {
 
   /**
    * Captures the area: a box as given, or, for the full page, the box the layout gives. Checks its size in device
-   * pixels, with the last viewport's device scale factor, or 1 before any, before sending the capture.
+   * pixels, with the last viewport's device scale factor, or 1 before any, before sending the capture. Gives the bytes
+   * and whether it went beyond the viewport.
    *
    * A box inside the visual viewport is captured from what the viewport shows, which leaves the page alone. Only a box
    * that reaches past it is captured beyond the viewport, because that resizes the page while it runs: the page gets
@@ -933,7 +935,7 @@ class CdpPage implements Page {
    * once the capture is done. A next `setViewport` with touch leaves touch emulation alone, so this keeps the page's
    * contract: a touch viewport's emulation is still on after a capture, for later calls on the same page.
    */
-  private async captureBox(area: CaptureArea): Promise<Uint8Array> {
+  private async captureBox(area: CaptureArea): Promise<PageCapture> {
     const metrics = await this.send('Page.getLayoutMetrics')
     const box = area === 'full-page' ? readFullPageBox(metrics) : area
     const beyondViewport = !fitsVisualViewport(box, metrics)
@@ -956,7 +958,7 @@ class CdpPage implements Page {
       await this.setTouchEmulation(true)
     }
 
-    return Buffer.from(readString(reply, 'data', 'Page.captureScreenshot'), 'base64')
+    return { png: Buffer.from(readString(reply, 'data', 'Page.captureScreenshot'), 'base64'), beyondViewport }
   }
 
   /**

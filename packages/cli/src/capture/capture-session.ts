@@ -1622,7 +1622,7 @@ async function captureOnPage(
 
     step = 'capture'
 
-    const snapshot = await page.capture(prepared.area)
+    const { png: snapshot } = await page.capture(prepared.area)
 
     return {
       result: {
@@ -1669,7 +1669,7 @@ async function brokenImageOf(page: Page, limitMs: number): Promise<Uint8Array | 
   })
 
   try {
-    return await Promise.race([page.capture('full-page'), timeUp])
+    return await Promise.race([page.capture('full-page').then(({ png }) => png), timeUp])
   } catch (error) {
     if (error instanceof BrowserExitedError) {
       throw error
@@ -1723,7 +1723,7 @@ async function captureAgainIfAsked(
   }
 
   try {
-    const capturedAgain = await page.capture(captured.area)
+    const { png: capturedAgain } = await page.capture(captured.area)
 
     return { ...captured.result, ...loadsReadOf(page, story), capturedAgain }
   } catch (error) {

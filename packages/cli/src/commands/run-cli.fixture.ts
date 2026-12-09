@@ -575,7 +575,7 @@ export function fakeDriverOf({
 
             const snapshot = story.snapshot ?? defaultRunSnapshot
 
-            return onLoad === 1 ? snapshot : (story.snapshotLater ?? snapshot)
+            return { png: onLoad === 1 ? snapshot : (story.snapshotLater ?? snapshot), beyondViewport: false }
           } finally {
             record.events.push(onLoad === 1 ? `${id} on ${browser}` : `${id} again on ${browser}`)
             record.captures.push({ id, onLoad, at: performance.now() })
