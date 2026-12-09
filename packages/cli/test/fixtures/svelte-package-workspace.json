@@ -1,0 +1,11 @@
+{
+  "package.json": "{ \"name\": \"workspace\", \"private\": true }\n",
+  "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n  - 'storybook'\n",
+  ".gitignore": "dist\nnode_modules\n",
+  "packages/ui/package.json": "{\n  \"name\": \"@acme/ui\",\n  \"version\": \"1.0.0\",\n  \"type\": \"module\",\n  \"exports\": {\n    \".\": { \"types\": \"./dist/index.d.ts\", \"svelte\": \"./dist/index.js\" },\n    \"./Checkbox\": { \"types\": \"./dist/checkbox/Checkbox.svelte.d.ts\", \"svelte\": \"./dist/checkbox/Checkbox.svelte\" }\n  }\n}\n",
+  "packages/ui/src/lib/index.ts": "export const Button = 1\n",
+  "packages/ui/src/lib/checkbox/Checkbox.svelte": "<script lang=\"ts\">\n  let { checked = false } = $props()\n</script>\n\n<input type=\"checkbox\" {checked} />\n",
+  "storybook/package.json": "{ \"name\": \"storybook\", \"version\": \"1.0.0\", \"dependencies\": { \"@acme/ui\": \"workspace:*\" } }\n",
+  "storybook/src/button.stories.ts": "import { Button } from '@acme/ui'\n\nexport default { component: Button }\n",
+  "storybook/src/checkbox.stories.ts": "import Checkbox from '@acme/ui/Checkbox'\n\nexport default { component: Checkbox }\n"
+}
