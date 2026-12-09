@@ -41,7 +41,7 @@
     "test:unit": "vitest run"
   },
   "dependencies": {
-    "fallow": "3.56.0",
+    "fallow": "3.55.0",
     "ink": "^8.0.0",
     "jiti": "^2.7.0",
     "pixelmatch": "^8.0.0",
