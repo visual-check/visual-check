@@ -26,7 +26,7 @@ Add `--yes` to the command to take every default without being asked. A run with
 
 `init` then sets up your project for its first run:
 
-- It writes [`visual-check.config.ts`](/docs/config) at the root of your workspace, and a `visual-check.ts` in each Storybook's config folder, where you declare its [modes](/docs/modes).
+- It writes [`visual-check.config.ts`](/docs/config) at the root of your workspace, and a `visual-check.ts` in each Storybook's config folder, where you declare its [modes](/docs/modes). In a JavaScript project, with no `tsconfig.json` and a `main.js` in `.storybook`, both files end in `.js` instead.
 - It adds a `.visual-check` folder beside each Storybook, where its baselines go.
 - It installs visual-check's packages and adds two scripts, `visual:update` and `visual:check`.
 
@@ -159,6 +159,8 @@ For Fallow, `supportEntry` tells Fallow that `visual-check.config.ts` is used, s
   "ignorePatterns": [".agents/skills/visual-check/**", ".claude/skills/visual-check/**"]
 }
 ```
+
+In a JavaScript project, put `visual-check.config.js` in `supportEntry` instead.
 
 ESLint with typed linting, which typescript-eslint's `projectService` turns on, can parse a TypeScript file only when a `tsconfig.json` includes it. When you lint the files at the root of your repo and the root `tsconfig.json` leaves `visual-check.config.ts` out, ESLint fails with `visual-check.config.ts was not found by the project service`. Add the file to that `tsconfig.json`'s `include`, which also lets `tsc` check it:
 

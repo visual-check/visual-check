@@ -5,6 +5,7 @@ import { loadConfig } from '../config/load-config.js'
 import { defaultBaselinesIn, type ResolvedConfig, type ResolvedStorybook } from '../config/resolve-config.js'
 import type { SetUpStorybook } from './closing-message.js'
 import type { DetectedProject, DetectedStorybook } from './detect-project.js'
+import { isJavaScriptStorybook, modesFileIn } from './file-language.js'
 import { isInsideRoot, mainFileOnDiskIn, relativePathOf, storybookFolderOf, takeUniqueName } from './find-storybooks.js'
 import type { PackageManager } from './package-manager.js'
 import { defaultStorybookPort } from './questions.js'
@@ -216,20 +217,29 @@ function unloadableConfigOf(cwd: string, project: DetectedProject, path: string,
 
 /**
  * Lists the Storybooks of a config that was already there that `init` sets up, named as the config names them, each
- * started the way detection found.
+ * started the way detection found, with the modes file already in its config folder, else the one for its language.
+ * A Storybook detection didn't find counts its run folder as its package folder.
  */
 export function existingStorybooksOf(
   project: DetectedProject,
   existing: ExistingConfig,
   packageManager: PackageManager,
 ): SetUpStorybook[] {
-  return existing.storybooks.map(({ name, dir, configDir, baselines, url }) => ({
-    name,
-    dir,
-    configDir,
-    baselines,
-    startCommand: detectedStartCommandOf(project, packageManager, relativePathOf(project.root, configDir), url),
-  }))
+  const { root } = project
+
+  return existing.storybooks.map(({ name, dir, configDir, baselines, url }) => {
+    const relativeConfigDir = relativePathOf(root, configDir)
+    const packageDir = project.storybooks.find((storybook) => storybook.configDir === relativeConfigDir)?.packageDir
+
+    return {
+      name,
+      dir,
+      configDir,
+      modesFile: modesFileIn(configDir, isJavaScriptStorybook({ root, packageDir: packageDir ?? dir, configDir })),
+      baselines,
+      startCommand: detectedStartCommandOf(project, packageManager, relativeConfigDir, url),
+    }
+  })
 }
 
 /**

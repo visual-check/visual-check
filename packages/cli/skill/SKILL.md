@@ -79,7 +79,7 @@ While you troubleshoot a broken story, read its entry's console messages (`conso
 5. **The remote-content hint** (a `hints` entry of kind `remote-content`), **or `update`'s remote-content warning:** serve the image from Storybook, then mock it with MSW, then mask it by host.
 6. **A flaky snapshot, or a story that moves:** a fixed `clock` or `randomSeed` for today's date or random data, a mask by selector for timers, spinners and skeletons, or a `wait` hook.
 
-Options go in `parameters` through the `visualCheck` helper the project exports from `visual-check.ts` in each Storybook's config folder: on a story, on a stories file's meta, or in `preview` for every story.
+Options go in `parameters` through the `visualCheck` helper the project exports from `visual-check.ts`, or `visual-check.js` in a JavaScript project, in each Storybook's config folder: on a story, on a stories file's meta, or in `preview` for every story.
 
 ```ts
 import { visualCheck } from '../.storybook/visual-check'

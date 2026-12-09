@@ -1,4 +1,3 @@
-import { join } from 'node:path'
 import { docsUrlOf } from '../docs-site/docs-url.js'
 import { relativePathOf, workspaceFolderOf } from './find-storybooks.js'
 import { listOf } from './list-of.js'
@@ -19,9 +18,14 @@ export interface SetUpStorybook {
    */
   dir: string
   /**
-   * The absolute path of Storybook's config folder, which holds `visual-check.ts`.
+   * The absolute path of Storybook's config folder, which holds the modes file.
    */
   configDir: string
+  /**
+   * The absolute path of the Storybook's modes file, where options for every story go: the one already in its config
+   * folder, else `visual-check.js` for a JavaScript Storybook and `visual-check.ts` for any other.
+   */
+  modesFile: string
   /**
    * The absolute path of the folder that holds the Storybook's baselines: the config's `baselines`, or the default.
    */
@@ -64,7 +68,7 @@ export interface NextSteps {
    */
   runFrom: Segment[] | undefined
   /**
-   * Each set-up Storybook's `visual-check.ts`, where options for every story go, relative to the workspace root, once
+   * Each set-up Storybook's modes file, where options for every story go, relative to the workspace root, once
    * each, in the order of the Storybooks.
    */
   modesFiles: string[]
@@ -239,7 +243,7 @@ export function nextHeadingOf(runFrom: readonly Segment[] | undefined): Segment[
 }
 
 /**
- * Returns the line that points to where options for every story go: each Storybook's `visual-check.ts`.
+ * Returns the line that points to where options for every story go: each Storybook's modes file.
  *
  * @public
  */
@@ -266,7 +270,7 @@ export function ciLineOf(url: string): Segment[] {
 }
 
 /**
- * Returns what the closing message tells: the steps to a first passing run, each `visual-check.ts` where options for
+ * Returns what the closing message tells: the steps to a first passing run, each modes file where options for
  * every story go, the packages whose own scripts check only their Storybooks, and the docs page that tells how to run
  * visual-check in CI. The step that writes the first baselines is left out when no Storybook needs them. The commands
  * and paths are the workspace root's, so below the root it's named to run them from. Paths and URLs in the text are
@@ -274,7 +278,7 @@ export function ciLineOf(url: string): Segment[] {
  */
 export function nextStepsOf(input: ClosingMessageInput): NextSteps {
   const { cwd, root, packageManager, storybooks, scripts, packageDirs, needsBaselines } = input
-  const modesFiles = storybooks.map(({ configDir }) => relativePathOf(root, join(configDir, 'visual-check.ts')))
+  const modesFiles = storybooks.map(({ modesFile }) => relativePathOf(root, modesFile))
 
   return {
     steps: [

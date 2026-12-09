@@ -125,6 +125,7 @@ describe('existingStorybooksOf', () => {
         name: 'web',
         dir: '/project',
         configDir: '/project/.storybook',
+        modesFile: '/project/.storybook/visual-check.ts',
         baselines: '/project/shots',
         startCommand: 'npm run storybook',
       },
@@ -268,6 +269,31 @@ describe('init run again with a config there', () => {
     expect(readText(root, 'visual-check.config.ts')).toBe(config)
     expect(readText(root, '.storybook/visual-check.ts')).toBe(modesFile)
     expect(record.commands).toEqual(commandsIn(root, pnpmAdd, pnpmAddBrowser, pnpmAddon))
+  })
+
+  it("adds a JavaScript Storybook's missing visual-check.js and names it", async () => {
+    const config = "export default { storybooks: { web: { url: 'http://127.0.0.1:6006' } } }\n"
+    const root = pnpmProject({ mainFile: 'main.js', files: { 'visual-check.config.js': config } })
+    const result = await runInit(root, toolsOf().tools)
+
+    expect(result.stdout).toBe(pnpmClosingMessage.replace('.storybook/visual-check.ts', '.storybook/visual-check.js'))
+    expect(readText(root, '.storybook/visual-check.js')).toBe(modesFile)
+    expect(existsSync(join(root, '.storybook/visual-check.ts'))).toBe(false)
+    expect(readText(root, 'visual-check.config.js')).toBe(config)
+  })
+
+  it('keeps the visual-check.ts of a JavaScript Storybook, writes no .js one beside it, and names it', async () => {
+    const config = "export default { storybooks: { web: { url: 'http://127.0.0.1:6006' } } }\n"
+    const own = 'export const visualCheck = {}\n'
+    const root = pnpmProject({
+      mainFile: 'main.js',
+      files: { 'visual-check.config.js': config, '.storybook/visual-check.ts': own },
+    })
+    const result = await runInit(root, toolsOf().tools)
+
+    expect(result.stdout).toBe(pnpmClosingMessage)
+    expect(readText(root, '.storybook/visual-check.ts')).toBe(own)
+    expect(existsSync(join(root, '.storybook/visual-check.js'))).toBe(false)
   })
 
   it('hints at each detected Storybook the config leaves out, and sets up only the ones it holds', async () => {

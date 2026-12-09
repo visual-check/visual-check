@@ -111,13 +111,19 @@ export function snapshotFiles(root: string): Record<string, string> {
 }
 
 /**
- * Makes a pnpm project with one Storybook in `.storybook`, started by `storybook dev -p 6006`, and storybook 10.6.7
- * installed. `manifest` is merged into its `package.json`, and `files` added to its files.
+ * Makes a pnpm project with one Storybook in `.storybook`, whose main file is `main.ts` unless `mainFile` names
+ * another, started by `storybook dev -p 6006`, and storybook 10.6.7 installed. `manifest` is merged into its
+ * `package.json`, and `files` added to its files.
  *
  * @public
  */
 export function pnpmProject(
-  options: { manifest?: Record<string, unknown>; files?: Record<string, string>; storybookVersion?: string } = {},
+  options: {
+    manifest?: Record<string, unknown>
+    files?: Record<string, string>
+    storybookVersion?: string
+    mainFile?: string
+  } = {},
 ): string {
   return makeProject({
     manifest: {
@@ -127,7 +133,7 @@ export function pnpmProject(
       scripts: { storybook: 'storybook dev -p 6006' },
       ...options.manifest,
     },
-    files: { '.storybook/main.ts': 'export default {}\n', ...options.files },
+    files: { [`.storybook/${options.mainFile ?? 'main.ts'}`]: 'export default {}\n', ...options.files },
     storybookVersion: options.storybookVersion ?? '10.6.7',
   })
 }
