@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.6](https://github.com/visual-check/visual-check/compare/storybook-v0.2.5...storybook-v0.2.6) (2026-12-09)
+
+
+### Features
+
+* mark an expected page error intermittent so it never goes stale ([#343](https://github.com/visual-check/visual-check/issues/343)) ([66ff0ed](https://github.com/visual-check/visual-check/commit/66ff0edc6fc5418fd2a5c9ad7a3b117eb8f1d009)), closes [#335](https://github.com/visual-check/visual-check/issues/335)
+
 ## [0.2.5](https://github.com/visual-check/visual-check/compare/storybook-v0.2.4...storybook-v0.2.5) (2026-12-07)
 
 

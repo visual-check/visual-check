@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.6](https://github.com/visual-check/visual-check/compare/cli-v0.2.5...cli-v0.2.6) (2026-12-09)
+
+
+### Features
+
+* **cli:** hint at fewer workers when many snapshots time out, and halve 'auto' under emulation ([#344](https://github.com/visual-check/visual-check/issues/344)) ([b5e1231](https://github.com/visual-check/visual-check/commit/b5e1231a76dd2db826a4e581c9fdc3f91867746b))
+* **cli:** test retries a story that timed out, with the browser to itself ([#342](https://github.com/visual-check/visual-check/issues/342)) ([88241dd](https://github.com/visual-check/visual-check/commit/88241dd3f9062c308629a30d31e0d0ce127cf18d))
+* **cli:** write JavaScript config and modes files in a JavaScript project ([#352](https://github.com/visual-check/visual-check/issues/352)) ([e4eae8c](https://github.com/visual-check/visual-check/commit/e4eae8c1f287220b675aaa29aa89b9e83cec2954)), closes [#349](https://github.com/visual-check/visual-check/issues/349)
+* mark an expected page error intermittent so it never goes stale ([#343](https://github.com/visual-check/visual-check/issues/343)) ([66ff0ed](https://github.com/visual-check/visual-check/commit/66ff0edc6fc5418fd2a5c9ad7a3b117eb8f1d009)), closes [#335](https://github.com/visual-check/visual-check/issues/335)
+
+
+### Bug Fixes
+
+* **cli:** count a video's source as remote content and point video changes at a selector mask ([#345](https://github.com/visual-check/visual-check/issues/345)) ([485b4ad](https://github.com/visual-check/visual-check/commit/485b4ad903f77c6e92a28e09f52e7ee8e6637610))
+* **cli:** follow a svelte-package library's dist back to src/lib in affected stories ([#354](https://github.com/visual-check/visual-check/issues/354)) ([3393990](https://github.com/visual-check/visual-check/commit/33939904ac475b7e687885577d06fbc0d8eaa6b0)), closes [#280](https://github.com/visual-check/visual-check/issues/280)
+* **cli:** init points an installed package the graph can't enter to affected.selectAll ([#341](https://github.com/visual-check/visual-check/issues/341)) ([3fe1031](https://github.com/visual-check/visual-check/commit/3fe10315ceb8d222232d4c1472fad9fe61197851))
+* **cli:** say when the capture's own resize changed a story's page ([#353](https://github.com/visual-check/visual-check/issues/353)) ([df0ab38](https://github.com/visual-check/visual-check/commit/df0ab381d307c1697960ca76b0db6bc9ec0eecf3)), closes [#350](https://github.com/visual-check/visual-check/issues/350)
+
 ## [0.2.5](https://github.com/visual-check/visual-check/compare/cli-v0.2.4...cli-v0.2.5) (2026-12-07)
 
 

@@ -1,5 +1,5 @@
 {
-  "packages/cli": "0.2.5",
-  "packages/storybook": "0.2.5",
-  "packages/storybook-addon": "0.2.5"
+  "packages/cli": "0.2.6",
+  "packages/storybook": "0.2.6",
+  "packages/storybook-addon": "0.2.6"
 }
