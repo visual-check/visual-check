@@ -1,0 +1,16 @@
+name: Question
+description: Ask how to do something with visual-check when the docs don't answer it.
+labels: [question, needs-triage]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you're trying to do, what you've tried, and which docs pages you've read.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: visual-check and Storybook versions
+      placeholder: visual-check 0.2.6, Storybook 10.1 with React and Vite
