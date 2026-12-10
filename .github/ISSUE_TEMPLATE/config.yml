@@ -3,6 +3,3 @@ contact_links:
   - name: Documentation
     url: https://visual-check.vercel.app/docs
     about: Guides for setting up and running visual-check, and a reference for every option.
-  - name: Report a security vulnerability
-    url: https://github.com/visual-check/visual-check/security/advisories/new
-    about: Report it privately, as SECURITY.md describes, rather than in a public issue.
