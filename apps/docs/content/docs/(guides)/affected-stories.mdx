@@ -3,7 +3,7 @@ title: Affected stories
 description: How a run picks the stories your changes can affect, why a preview that imports a library's barrel selects every story, and how to narrow or widen it.
 ---
 
-On your machine, `test` and `update` check only the stories that your changes can affect. In CI they check every story, unless you pass `--affected` or turn on the GitHub Action's [`affected` input](/docs/ci#check-only-the-affected-stories). A [sharded run](/docs/ci#split-the-stories-across-shards) always checks every story, because the shards have to agree on how they split the stories files. A selected story is checked in every mode, and whenever visual-check can't work out which stories a change reaches, it checks them all.
+On your machine, `test` and `update` check only the stories that your changes can affect. In CI they check every story. A [sharded run](/docs/ci#split-the-stories-across-shards) always checks every story, because the shards have to agree on how they split the stories files. A selected story is checked in every mode, and whenever visual-check can't work out which stories a change reaches, it checks them all.
 
 ## How a run picks the stories
 
