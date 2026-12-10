@@ -101,6 +101,7 @@ Declare a mode for each width in `visual-check.ts`. A phone's width needs its he
 import { defineVisualCheck } from '@visual-check/storybook'
 
 export const visualCheck = defineVisualCheck({
+  // One mode per width, named as you like.
   modes: {
     w375: { viewport: { width: 375, height: 667, deviceScaleFactor: 2, touch: true } },
     w1200: { viewport: { width: 1200 } },
