@@ -16,7 +16,26 @@ components-button--primary.dark.png
 
 visual-check treats every `.png` in the folder as a baseline and ignores other files. A baseline that nothing in your stories and config would capture any more is an orphan.
 
-Commit the baselines with your code. You can store them in plain git or in Git LFS. With LFS, CI has to [fetch the LFS objects](/docs/ci#baselines-in-git-lfs) before it runs `test`.
+Commit the baselines with your code. You can store them in plain git or in [Git LFS](#store-them-in-git-lfs), which keeps the repository small.
+
+## Store them in Git LFS
+
+Every `update` that changes a story rewrites its PNG files, and Git keeps each version of each file. A repository with plain baselines therefore grows with every visual change. Git LFS keeps only a small pointer file in Git and downloads the images of the commit you check out. visual-check reads baselines the same way from either, so using LFS is optional.
+
+Set it up once per repository. Install LFS, track the baselines and commit the `.gitattributes` file that this writes:
+
+```bash
+git lfs install
+git lfs track "**/.visual-check/baselines/*.png"
+git add .gitattributes
+git commit -m "chore: store baselines in git lfs"
+```
+
+The pattern matches the baselines beside any Storybook, so one line covers a monorepo with several of them. Track the patterns before you add new baselines, so Git stores them in LFS from the start.
+
+If the baselines are already committed, run `git add --renormalize .` and commit the result. Git then stores their current versions in LFS. Their older versions stay in the history, so the repository doesn't shrink. To move those too, run `git lfs migrate import --everything --include="**/.visual-check/baselines/*.png"`. That rewrites the history, which changes every commit hash. It needs a force push, and everyone has to clone the repository again.
+
+Each person who clones the repository runs `git lfs install` once. CI needs a step that [fetches the LFS objects](/docs/ci#baselines-in-git-lfs) before it runs `test`.
 
 ## Who writes them
 
