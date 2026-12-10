@@ -96,7 +96,7 @@ To set up the latest release, let visual-check's packages through. `init` instal
 - **pnpm** has `minimumReleaseAge`, which recent versions set to a day when your config doesn't. List visual-check's packages in `minimumReleaseAgeExclude`, in `pnpm-workspace.yaml`.
 - **Yarn** has `npmMinimalAgeGate`, which recent versions set to a week when your config doesn't. List visual-check's packages in `npmPreapprovedPackages`, in `.yarnrc.yml`.
 
-visual-check's packages are `@visual-check/cli`, `@visual-check/storybook`, `@visual-check/storybook-addon` and `@visual-check/chromium`. For pnpm:
+visual-check's packages are `@visual-check/cli`, `@visual-check/storybook`, `@visual-check/storybook-addon` and `@visual-check/chromium`. The CLI also pins an exact release of Fallow, which finds the stories a change affects, and that release can be as new as visual-check's own. List `fallow` and its binaries, `@fallow-cli/*`, with them. For pnpm:
 
 ```yaml title="pnpm-workspace.yaml"
 minimumReleaseAgeExclude:
@@ -104,6 +104,20 @@ minimumReleaseAgeExclude:
   - '@visual-check/storybook'
   - '@visual-check/storybook-addon'
   - '@visual-check/chromium'
+  - 'fallow'
+  - '@fallow-cli/*'
+```
+
+For Yarn:
+
+```yaml title=".yarnrc.yml"
+npmPreapprovedPackages:
+  - '@visual-check/cli'
+  - '@visual-check/storybook'
+  - '@visual-check/storybook-addon'
+  - '@visual-check/chromium'
+  - 'fallow'
+  - '@fallow-cli/*'
 ```
 
 An install from a lockfile, such as `npm ci` in CI, installs the versions the lockfile names, so it needs no change.

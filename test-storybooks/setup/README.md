@@ -18,7 +18,7 @@ Into the copy, the check writes:
 - the registry for the `@visual-check` scope, with a store and cache of the project's own, so nothing from an earlier run is reused:
   - npm and pnpm: `.npmrc`;
   - Yarn 1: `.npmrc`, which Yarn 1 and `npx` read, and `.yarnrc` for Yarn's cache folder;
-  - Yarn 4: `.yarnrc.yml`, with `nodeLinker: node-modules`, its own cache and global folder (Yarn keeps registry metadata there by host, without the port), `127.0.0.1` in `unsafeHttpWhitelist`, and `@visual-check/*` in `npmPreapprovedPackages`, since Yarn 4 refuses versions published less than a day ago.
+  - Yarn 4: `.yarnrc.yml`, with `nodeLinker: node-modules`, its own cache and global folder (Yarn keeps registry metadata there by host, without the port), `127.0.0.1` in `unsafeHttpWhitelist`, and `@visual-check/*`, `fallow` and `@fallow-cli/*` in `npmPreapprovedPackages`, since Yarn 4 refuses versions published less than a day ago and the CLI pins an exact Fallow release.
 
 Yarn runs through Corepack, which Node 24 ships: the check makes Corepack's `yarn` shim in its temporary folder and puts it first on every command's `PATH`, `init`'s included, so `yarn` is the version the `packageManager` field names. Corepack's home, where it downloads that Yarn, is in the temporary folder too, so nothing outside it changes. Node 25 and later don't ship Corepack: there, run `npm i -g corepack` first; the check says so when it can't run `corepack`.
 
