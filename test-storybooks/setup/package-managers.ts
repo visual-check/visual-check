@@ -211,8 +211,9 @@ export const packageManagers: Record<PackageManagerName, PackageManager> = {
     rootBinScript: (bin, args) => `yarn run -T ${binLineOf(bin, args)}`,
     execBin: (bin, args) => ({ command: 'yarn', args: ['exec', bin, ...args] }),
     // Yarn 4 reads no `.npmrc`. It refuses a registry over plain HTTP unless its host is whitelisted, and a version
-    // published less than a day ago unless the package is preapproved: the packed ones are new on every run. It keeps
-    // registry metadata in its global folder by host, without the port, so that folder is the project's own too.
+    // published less than a day ago unless the package is preapproved: the packed ones are new on every run, and the
+    // CLI's exact Fallow pin can be less than a day old too. It keeps registry metadata in its global folder by host,
+    // without the port, so that folder is the project's own too.
     registryFiles: (registryUrl, folder) => ({
       '.yarnrc.yml': linesOf([
         'nodeLinker: node-modules',
@@ -221,7 +222,7 @@ export const packageManagers: Record<PackageManagerName, PackageManager> = {
         `cacheFolder: ${JSON.stringify(join(folder, 'yarn-cache'))}`,
         'enableTelemetry: false',
         `unsafeHttpWhitelist: [${JSON.stringify(new URL(registryUrl).hostname)}]`,
-        'npmPreapprovedPackages: ["@visual-check/*"]',
+        'npmPreapprovedPackages: ["@visual-check/*", "fallow", "@fallow-cli/*"]',
         'npmScopes:',
         '  visual-check:',
         `    npmRegistryServer: ${JSON.stringify(registryUrl)}`,
