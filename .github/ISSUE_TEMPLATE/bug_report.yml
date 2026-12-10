@@ -1,0 +1,61 @@
+name: Bug report
+description: visual-check does something the docs say it shouldn't, or fails to do what they say it does.
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before you report, upgrade to the latest version of `@visual-check/cli`, in case the bug is already fixed. To report a security vulnerability, follow [SECURITY.md](https://github.com/visual-check/visual-check/blob/main/SECURITY.md) instead, so the details stay private.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you ran, what visual-check printed or wrote, and what you expected instead. Paste output as text rather than a screenshot, so it can be searched.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How to reproduce it
+      description: The smallest project or story that shows the bug, as a link to a repo if you can, and the commands that run it.
+    validations:
+      required: true
+  - type: input
+    id: cli-version
+    attributes:
+      label: visual-check version
+      description: What `npx --no-install visual-check --version` prints in your project.
+      placeholder: 0.2.6
+    validations:
+      required: true
+  - type: input
+    id: storybook
+    attributes:
+      label: Storybook version and framework
+      placeholder: Storybook 10.1 with React and Vite
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where the browser runs
+      description: The `platform` key in `visual-check.config.ts`. Leave it at the default if the config doesn't set it.
+      options:
+        - In a Linux container, linux/amd64 (the default)
+        - In a Linux container, linux/arm64
+        - On the host, without Docker
+        - I don't know
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system, Docker runtime, Node.js and package manager
+      placeholder: macOS 26 on Apple silicon, Docker Desktop 4.50, Node.js 22.17, pnpm 10
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: The part of `.visual-check/report/report.json` that shows the problem, a diff image, a link to a failed CI run, or anything else that helps.

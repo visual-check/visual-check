@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest something visual-check could do, or do differently.
+labels: [enhancement, needs-triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you're trying to do, and what gets in the way today. Describe the problem before any solution, so we can look for the best fix together.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you'd like
+      description: How you'd like visual-check to handle it, if you have an idea.
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today
+      description: The workaround you use now, or another tool that handles this well.

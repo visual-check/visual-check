@@ -85,20 +85,6 @@ Without either, `test` stops with exit code 2:
 visual-check couldn't decode the baseline .visual-check/baselines/components-button--primary.png: it's a Git LFS pointer, not a PNG file. Fetch the LFS objects with git lfs pull, or only the baselines by adding --include and their folder's path from the repository root, then run visual-check again.
 ```
 
-## Check only the affected stories
-
-In CI, visual-check checks every story. On a pull request, the Action can check only the [affected stories](/docs/affected-stories), the ones the pull request's changes can alter:
-
-```yaml
-- uses: visual-check/action@v1
-  with:
-    affected: true
-```
-
-The Action then fetches the base branch's history until it finds the merge base, so `actions/checkout` can keep its default depth. On other events, such as a push to main, the input is ignored with a note, and every story is checked.
-
-The input works in a single job. A [sharded run](#split-the-stories-across-shards) checks every story, also on a pull request.
-
 ## Split the stories across shards
 
 A large Storybook can take a long time to check in one CI job, because a GitHub-hosted runner gives visual-check only a few workers, as [Local runs and CI](/docs/config#local-runs-and-ci) explains. Sharding splits the stories files across several jobs that run side by side. The Action's `shard` input passes `--shard k/n`, and job k of n checks its share of the files. Each shard is a complete run with its own browser, workers, log and report. With n shards, n shares of the stories are captured at the same time, so the check finishes sooner.
@@ -106,14 +92,6 @@ A large Storybook can take a long time to check in one CI job, because a GitHub-
 Sharding helps when the Storybook is large and the visual-check job is the slow part of CI. Every shard has a fixed cost before it captures anything, because it installs your dependencies, builds and serves Storybook and starts the browser. The shards also wait for the consistency job, which does the same setup and loads every stories file. On a Storybook of a few dozen stories, that cost outweighs the time saved, and the run uses more runner minutes. [Building Storybook once](#build-once-and-pass-the-build-along) takes the build out of each shard's cost.
 
 Start with 2 to 4 shards and add more while the run keeps getting faster. Each shard gets whole stories files, dealt out by their number of baselines, so the shares are only roughly even, and a single very large stories file always stays in one shard.
-
-A sharded run checks every story, also on a pull request, so the reusable workflow has no `affected` input. Each shard works out the split on its own machine, and the shards only cover every story once between them when they all deal out the same list of files. The affected stories depend on the changes and the Git history each machine sees, so visual-check doesn't let them decide the split. A shard that gets `--affected`, such as from the Action's `shard` and `affected` inputs together, stops with exit code 2:
-
-```text
---shard takes its share of every story, so it takes no --affected: the affected stories differ between machines.
-```
-
-If your pull requests only need to check the affected stories, run them in one job with the `affected` input and keep the shards for pushes to main, where every story is checked anyway.
 
 The consistency check runs once, in a job of its own, and the shard jobs wait for it, so a missing baseline or an orphan fails the run before any shard starts capturing. With `fail-fast: false`, one failing shard doesn't cancel the others.
 
