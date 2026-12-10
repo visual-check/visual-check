@@ -62,6 +62,8 @@
   "masks-merging--all-dropped": "passed",
   "masks-merging--merged-by-name": "passed",
   "merged-options--default": "passed",
+  "modes--crossed-mode": "passed",
+  "modes--crossed-mode.dark-mobile": "passed",
   "modes--dark-and-mobile": "passed",
   "modes--dark-and-mobile.dark": "passed",
   "modes--dark-and-mobile.mobile": "passed",
