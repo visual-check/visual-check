@@ -4,6 +4,6 @@ visual-check follows the [Contributor Covenant, version 3.0](https://www.contrib
 
 ## Reporting a problem
 
-If someone's behaviour breaks the code of conduct, report it to the maintainers at TODO-CONTACT-ADDRESS. Say what happened, where and when, and link to it if you can. Only the maintainers read a report, and they won't share who sent it without asking first.
+If a comment, an issue or a pull request breaks the code of conduct, open its ··· menu and choose **Report content**. The report is private.
 
-The maintainers decide what to do as the Contributor Covenant's section on addressing and repairing harm describes, from a warning to a permanent ban.
+The maintainers moderate the repo's issues and pull requests. As the Contributor Covenant's section on addressing and repairing harm describes, they can hide a comment, lock a conversation or block an account from the visual-check organization.
