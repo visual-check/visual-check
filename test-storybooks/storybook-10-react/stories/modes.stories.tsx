@@ -131,6 +131,16 @@ export const DarkAndMobile: Story = {
 }
 
 /**
+ * Lists `dark-mobile`, the mode crossed from `dark` and `mobile`, so it has two snapshots: its default capture, and
+ * `.dark-mobile` on the dark surface at 375 × 667 and scale 2, with no hover, a coarse pointer and 5 touch points.
+ * It sets `layout: 'fullscreen'` to drop Storybook's 16 px padding: with that and the dark surface's own 16 px, the
+ * panel would reach 11 px past the viewport, and the capture would break as `overflows`.
+ */
+export const CrossedMode: Story = {
+  parameters: { layout: 'fullscreen', ...visualCheck({ modes: ['dark-mobile'] }) },
+}
+
+/**
  * Sets no modes, so it inherits the meta's `dark`: its default capture and `.dark`.
  */
 export const InheritsMetaModes: Story = {}

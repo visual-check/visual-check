@@ -71,7 +71,13 @@ Every story's merged options are checked before any capture. Each of these exits
   - `defaultCapture: false` captures the listed modes only, for a story that exists to show them, such as a theme gallery. Its modes keep their keys, `<story-id>.<mode>`, and their viewport still merges over the story's `viewport`, though no capture is taken at it. Only `<story-id>` goes missing.
   - It's a per-story option only, set in `preview`, a meta or a story, and the most specific level wins.
   - The default capture's baseline then becomes an orphan: the consistency check fails until `update` deletes it, as for `disable`.
-- There's no matrix. A combination such as `dark-mobile` is declared by hand.
+- **Crossed modes:** `crossModes(...axes)` from `@visual-check/storybook` takes two or more axes, each an object of modes shaped like the declaration's `modes`, and returns one mode for every combination that takes one mode from each axis, to spread into `modes`.
+  - A crossed mode's name is its modes' names joined with `-`, in axis order, such as `dark-mobile`, so its key is `<story-id>.dark-mobile`. The names are typed as template literals, so `visualCheck(...)` checks them.
+  - Each later axis merges over the earlier ones key by key, for `globals` and `viewport` alike, so a later axis can override a key on purpose.
+  - `crossModes` returns no modes when an axis is empty, and throws when it's given fewer than two axes.
+  - When two combinations make the same name, such as `a` with `b-c` and `a-b` with `c`, it throws when `visual-check.ts` loads, naming both combinations.
+  - Crossed modes are ordinary declared modes: picking them, validation, keys, the report and the addon don't change.
+  - It sees only its axes, so when a mode declared by hand has a crossed mode's name, whichever comes later in `modes` wins, without a warning.
 - **Names** take lowercase letters, digits and `-`. `chromium`, `webkit` and `firefox` are reserved.
 - A mode's globals go into the story's URL.
 
@@ -254,7 +260,6 @@ export const LoadFailed = {
 
 Each can be added later without breaking anyone:
 
-- a matrix of modes;
 - snapshots at steps of `play`;
 - an option that ignores anti-aliased pixels;
 - ready-made wait helpers beyond `waitForRequests` and `waitForQuietDom` ([Readiness and stability](06-readiness-and-stability.md#the-wait-hook)), and typing for CSF Next;
@@ -264,7 +269,7 @@ Combined snapshots aren't deferred: they're removed from the design. Stories lay
 
 ## Sources
 
-- [Per-story options][37], [Reading per-story options][46], [Remote content that differs between machines][35], [Late network requests after storyFinished][25], [Combined snapshots and network paths in v1][47], [Storybook 9 floor and Storybook 11][48], [Config file shape and init wizard][38], [Feature and config landscape][6], [Page errors][177].
+- [Per-story options][37], [Reading per-story options][46], [Remote content that differs between machines][35], [Late network requests after storyFinished][25], [Combined snapshots and network paths in v1][47], [Storybook 9 floor and Storybook 11][48], [Config file shape and init wizard][38], [Feature and config landscape][6], [Page errors][177], [A matrix of modes][195].
 - [ADR 0001](../adr/0001-baseline-key-excludes-platform.md), [ADR 0004](../adr/0004-per-story-options-in-storybook-parameters.md), [ADR 0013](../adr/0013-page-errors-fail-test-without-breaking-the-story.md).
 - Decided while writing this PRD: what the helper writes for modes, that a mode name means one thing inside a Storybook, and that a mode can't set the timezone, locale or colour scheme.
 
@@ -277,3 +282,4 @@ Combined snapshots aren't deferred: they're removed from the design. Stories lay
 [47]: https://github.com/visual-check/visual-check/issues/47
 [48]: https://github.com/visual-check/visual-check/issues/48
 [177]: https://github.com/visual-check/visual-check/issues/177
+[195]: https://github.com/visual-check/visual-check/issues/195

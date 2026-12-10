@@ -15,6 +15,7 @@ import {
   type PropValues,
 } from './grid-story/grid-layout.js'
 import { type WaitForRequestsOptions, waitForRequests, watchRequests } from './open-requests/open-requests.js'
+import { crossModes } from './per-story-options/cross-modes.js'
 import {
   defineVisualCheck,
   type ExpectedPageError,
@@ -59,6 +60,7 @@ export type {
 }
 export {
   combinations,
+  crossModes,
   defineVisualCheck,
   forceStates,
   gridAttribute,
