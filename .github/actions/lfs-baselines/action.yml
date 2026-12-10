@@ -20,7 +20,10 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         INCLUDE: ${{ inputs.include }}
+      # A command that fails inside `$(...)` in echo's arguments doesn't stop the step, so outside a repository the cache
+      # would be keyed by nothing. This stops first with git's own reason, such as a checkout git doesn't trust.
       run: |
+        git rev-parse --git-dir > /dev/null
         echo "prefix=lfs-baselines-$(printf '%s' "$INCLUDE" | git hash-object --stdin)-" >> "$GITHUB_OUTPUT"
         echo "hash=$(git lfs ls-files --long --include "$INCLUDE" | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
     - name: Restore the LFS objects

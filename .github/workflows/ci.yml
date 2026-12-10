@@ -602,6 +602,9 @@ jobs:
             > /etc/apt/sources.list.d/docker.list
           apt-get -o Acquire::Retries=5 update
           apt-get -o Acquire::Retries=5 install --yes --no-install-recommends docker-ce-cli docker-buildx-plugin git-lfs jq
+          # The workspace belongs to the runner's user and the container runs as root, and actions/checkout marks it
+          # safe only in a temporary HOME. Without this, git and git-lfs refuse the checkout as not a repository.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Baselines
         uses: ./.github/actions/lfs-baselines
         with:
