@@ -148,7 +148,7 @@ Rules:
 - It never writes `platform: 'host'`.
 - `init --yes` takes every default, the addon included.
 
-Yarn 4 refuses a package version published less than a day ago by default (`npmMinimalAgeGate`, 1440 minutes in Yarn 4.18, which the Setup check runs), so `yarn dlx @visual-check/cli init` can fail on a release day. Wait a day, or list `@visual-check/*` under `npmPreapprovedPackages` in `.yarnrc.yml`, as the Setup check does.
+Yarn 4 refuses a package version published less than a day ago by default (`npmMinimalAgeGate`, 1440 minutes in Yarn 4.18, which the Setup check runs), so `yarn dlx @visual-check/cli init` can fail on a release day. Wait a day, or list `@visual-check/*` under `npmPreapprovedPackages` in `.yarnrc.yml`, as the Setup check does. The list needs `fallow` and `@fallow-cli/*` too: the CLI pins an exact Fallow release, which can be as new as the CLI's.
 
 ## `init`: terminal UI
 
