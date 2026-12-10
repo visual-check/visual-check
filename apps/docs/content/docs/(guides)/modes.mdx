@@ -46,7 +46,7 @@ With only this `preview`, each story has three snapshots: its default capture at
 
 A mode sets `globals`, a `viewport`, or both, and nothing else. Tolerance, masks, `element` and args stay as the story sets them. [`timezone`, `locale` and `colorScheme`](/docs/config#timezone-locale-and-colorscheme) come from the config and are the same for every story.
 
-visual-check doesn't combine modes for you. To capture a story in the dark theme on a phone, declare a mode that sets both, such as `dark-mobile`.
+Each mode a story lists adds a snapshot of its own, so listing `dark` and `mobile` doesn't capture the story in the dark theme on a phone. For that, declare a mode that sets both, such as `dark-mobile`. [Cross modes](#cross-modes) shows how to build such a mode from the modes it combines, without copying their settings.
 
 ## Pick modes
 
@@ -103,6 +103,81 @@ A whole-number `pixels` tolerance counts CSS pixels, so you don't need to raise 
 
 Add `touch: true` to a phone mode as well, as [Viewport](#viewport) describes.
 
+## Cross modes
+
+A Storybook that captures each story at several widths, in each of its themes, needs a mode for every combination of a width and a theme. This declaration has three widths, each in the Storybook's usual theme and in its dark theme, so it needs six modes:
+
+```ts title=".storybook/visual-check.ts"
+import { defineVisualCheck } from '@visual-check/storybook'
+
+export const visualCheck = defineVisualCheck({
+  // Three widths, then the same three in the dark theme, named as you like.
+  modes: {
+    w375: { viewport: { width: 375, height: 667, deviceScaleFactor: 2, touch: true } },
+    w800: { viewport: { width: 800 } },
+    w1200: { viewport: { width: 1200 } },
+    'dark-w375': {
+      globals: { theme: 'dark' },
+      viewport: { width: 375, height: 667, deviceScaleFactor: 2, touch: true },
+    },
+    'dark-w800': { globals: { theme: 'dark' }, viewport: { width: 800 } },
+    'dark-w1200': { globals: { theme: 'dark' }, viewport: { width: 1200 } },
+  },
+})
+```
+
+The number of modes is the number of widths times the number of themes, and each dark mode repeats its width's viewport, so changing the phone's height means editing it once for each theme. Building the modes in a loop avoids the copies, but then [their names aren't type-checked](#mode-names).
+
+`crossModes` builds the combinations for you. You give it two or more objects of modes, one for each axis, such as your themes and your widths, and it returns a mode for every combination that takes one mode from each axis. Spread the axes and what `crossModes` returns into `modes`:
+
+```ts title=".storybook/visual-check.ts"
+import { crossModes, defineVisualCheck } from '@visual-check/storybook'
+
+// Each object is one axis of your project's own modes. `themes`, `widths`
+// and the modes in them are examples, so rename them, change what they
+// set, and give each axis the modes your stories need.
+const themes = {
+  // A dark theme.
+  dark: { globals: { theme: 'dark' } },
+}
+const widths = {
+  // Three widths, from a phone's screen to a desktop's.
+  w375: { viewport: { width: 375, height: 667, deviceScaleFactor: 2, touch: true } },
+  w800: { viewport: { width: 800 } },
+  w1200: { viewport: { width: 1200 } },
+}
+
+export const visualCheck = defineVisualCheck({
+  // Declares dark, w375, w800, w1200, dark-w375, dark-w800 and dark-w1200.
+  modes: { ...themes, ...widths, ...crossModes(themes, widths) },
+})
+```
+
+Spreading the axes declares `dark`, `w375`, `w800` and `w1200`, so a story can still list each of them on its own. `crossModes` adds the crossed modes `dark-w375`, `dark-w800` and `dark-w1200`, named by joining their modes' names with `-` in the order you pass the axes. The phone's viewport is written once, in `widths`, so a change to its height reaches `w375` and `dark-w375` together, and a theme you add to `themes` is crossed with every width.
+
+Once it's declared, a crossed mode is a mode like any other. A story picks it in its `modes` list, and the [most specific list still wins](#pick-modes). Its name is type-checked like a name you declare by hand, so a misspelt one in a story, such as `dark-w357`, is a type error. This stories file captures its stories on a phone in both themes, and on a desktop in the dark theme:
+
+```ts title="src/card.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default {
+  title: 'Components/Card',
+  parameters: { ...visualCheck({ modes: ['w375', 'dark-w375', 'dark-w1200'] }) },
+}
+
+export const Default = {}
+```
+
+Besides its default capture, `Default` is captured in the three modes it lists, so it gets the baselines `components-card--default.png`, `components-card--default.w375.png`, `components-card--default.dark-w375.png` and `components-card--default.dark-w1200.png`.
+
+A crossed mode sets what each of its modes sets. Its `globals` and its `viewport` merge key by key, as a mode's viewport merges over a story's, and when two of its modes set the same key, the one from the later axis wins. So `dark-w375` takes `theme` from `dark` and its viewport from `w375`, and an axis that should override another's keys goes after it in the call.
+
+Because the names are joined with `-`, two combinations can make the same name when mode names contain hyphens. When one axis has modes named `a` and `a-b`, and the next has `b-c` and `c`, the combinations `a` with `b-c` and `a-b` with `c` both make `a-b-c`. `crossModes` then throws an error when `visual-check.ts` loads, and the message names the mode and both combinations, so you know which mode to rename.
+
+`crossModes` sees only the axes you pass it, so it can't tell when a mode you declare by hand has the same name as a crossed one. Whichever of the two comes later in `modes` replaces the other without a warning, so don't give a mode you declare by hand a name that `crossModes` makes.
+
+If you type your globals, declare each axis as [Type the globals](#type-the-globals) shows.
+
 ## Moving from a list of breakpoint widths
 
 Some tools take a list of widths for each story, such as `[375, 800, 1200]`, and capture the story once at each width. Lost Pixel's `breakpoints` work this way, and [Coming from Lost Pixel](/docs/lost-pixel#breakpoints) carries them over with the tool's other settings. In visual-check, each width becomes a mode that you declare once, and each story lists the modes for the widths it had.
@@ -150,6 +225,8 @@ export const Default = {}
 
 You can also build the modes in code from a list of widths, but then [their names aren't type-checked](#mode-names).
 
+To capture each width in each of your themes as well, keep the widths in an object of their own and cross it with your themes, as [Cross modes](#cross-modes) shows. Each width is then written once, however many themes you have.
+
 ## Reference
 
 ### Mode names
@@ -158,7 +235,7 @@ You can also build the modes in code from a list of widths, but then [their name
 - `chromium`, `webkit` and `firefox` are reserved for browser names, so no mode can use them.
 - Two Storybooks can each declare a mode of the same name, with different settings.
 
-`visualCheck(...)` accepts only the names its file declares, so your editor and the type check catch a misspelt mode. The type check can't see a name in a `preview.js` file, or any name when you build the declaration in code from a list. When a story lists a mode the file doesn't declare, the run stops with a [run error](/docs/getting-started#check-the-stories) before it captures anything. The message names the story and the mode.
+`visualCheck(...)` accepts only the names its file declares, including the names of [crossed modes](#cross-modes), so your editor and the type check catch a misspelt mode. The type check can't see a name in a `preview.js` file, or any name when you build the declaration in code from a list. When a story lists a mode the file doesn't declare, the run stops with a [run error](/docs/getting-started#check-the-stories) before it captures anything. The message names the story and the mode.
 
 ### Type the globals
 
@@ -177,6 +254,34 @@ export const visualCheck = defineVisualCheck<Globals>()({
   modes: {
     dark: { globals: { theme: 'dark' } },
   },
+})
+```
+
+When you [cross modes](#cross-modes), declare each axis with `satisfies Record<string, ModeDefinition<Globals>>`. Without it, TypeScript types the value in `theme: 'dark'` as `string`, which `Globals` doesn't allow, so `defineVisualCheck<Globals>()` rejects the axis. With it, the axis keeps `'dark'`, and a misspelt global name in the axis is a type error. The declaration can't catch that name on its own, because TypeScript looks for misspelt keys only in modes written out in it, and the axes and the crossed modes are spread into it.
+
+Declared this way, the axes from the Cross modes example are checked against `Globals`:
+
+```ts title=".storybook/visual-check.ts"
+import { crossModes, defineVisualCheck, type ModeDefinition } from '@visual-check/storybook'
+
+// The globals your Storybook declares, with the values your modes may set.
+// `theme` is an example.
+interface Globals {
+  theme: 'light' | 'dark'
+}
+
+// Your project's own axes, each checked against `Globals`.
+const themes = {
+  dark: { globals: { theme: 'dark' } },
+} satisfies Record<string, ModeDefinition<Globals>>
+const widths = {
+  w375: { viewport: { width: 375, height: 667, deviceScaleFactor: 2, touch: true } },
+  w800: { viewport: { width: 800 } },
+  w1200: { viewport: { width: 1200 } },
+} satisfies Record<string, ModeDefinition<Globals>>
+
+export const visualCheck = defineVisualCheck<Globals>()({
+  modes: { ...themes, ...widths, ...crossModes(themes, widths) },
 })
 ```
 

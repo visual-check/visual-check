@@ -60,6 +60,10 @@ _Avoid_: Frozen frame, final frame, paused animation
 A named set of globals and viewport, declared once per Storybook, that a story can be captured in besides its default capture, which has no mode. A story that sets `defaultCapture: false` is captured in its modes only.
 _Avoid_: Variant, configuration, breakpoint, extra shot
 
+**Crossed mode**:
+A mode that `crossModes` declares for one combination of modes, taking one from each of two or more axes, such as `dark` from a theme axis and `mobile` from a device axis. Its name joins theirs with `-`, as in `dark-mobile`, and once declared it's an ordinary mode.
+_Avoid_: Matrix, combined mode
+
 **Per-story options**:
 What a project sets for a Storybook, a stories file or a story in `parameters.visualCheck`: modes, `defaultCapture`, viewport, capture element, `growViewport`, masks, tolerance, `pageErrors`, `expectedPageErrors`, `realRequests`, `readyTimeout`, `wait` and `disable`. Storybook merges the levels, and visual-check reads the result before it captures.
 _Avoid_: Story config, story settings, visual-check parameters
