@@ -1,5 +1,5 @@
 import { access } from 'node:fs/promises'
-import { join, posix } from 'node:path'
+import { isAbsolute, join, posix, relative, sep } from 'node:path'
 
 /**
  * Tells whether a file is there.
@@ -50,4 +50,31 @@ export function packageFolderFinder(root: string): (file: string) => Promise<str
 
     return folder
   }
+}
+
+/**
+ * Gives the folder of the project the config file belongs to, which Fallow reads the graph from: the outermost folder,
+ * from the config file's folder up to the root, that holds a `package.json`, relative to the root, `/`-separated, and
+ * `.` for the root itself. It's the root when no such folder holds one, or the config file's folder is outside the
+ * root. A project whose workspace sits below git's top level, such as `frontend/`, gets its own folder, where Fallow
+ * finds the workspace's packages.
+ */
+export async function projectFolderOf(root: string, configFolder: string): Promise<string> {
+  let folder = relative(root, configFolder).split(sep).join('/') || '.'
+
+  if (folder === '..' || folder.startsWith('../') || isAbsolute(folder) || (await exists(join(root, 'package.json')))) {
+    return '.'
+  }
+
+  let outermost = '.'
+
+  while (folder !== '.') {
+    if (await exists(join(root, folder, 'package.json'))) {
+      outermost = folder
+    }
+
+    folder = posix.dirname(folder)
+  }
+
+  return outermost
 }

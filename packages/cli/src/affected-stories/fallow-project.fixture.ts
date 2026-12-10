@@ -84,16 +84,17 @@ export function makeFallowProject(): string {
  * Makes a temporary pnpm workspace for Fallow to read and returns its real path. Its `@acme/ui` library is built with
  * `svelte-package`: the sources live in `packages/ui/src/lib/`, and the `exports` of its `package.json` point at
  * `dist/`, which isn't built. The stories in `storybook/src/` import the library's root and its `./Checkbox` subpath.
- * The files live in `test/fixtures/svelte-package-workspace.json`. The caller removes the folder.
+ * The files live in `test/fixtures/svelte-package-workspace.json`, written into `folder` below the root, or the root
+ * itself when not given. The caller removes the root.
  */
-export function makeSveltePackageWorkspace(): string {
+export function makeSveltePackageWorkspace(folder = '.'): string {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'visual-check-svelte-package-')))
   const files = JSON.parse(
     readFileSync(new URL('../../test/fixtures/svelte-package-workspace.json', import.meta.url), 'utf8'),
   ) as Record<string, string>
 
   for (const [path, content] of Object.entries(files)) {
-    writeFile(join(root, path), content)
+    writeFile(join(root, folder, path), content)
   }
 
   return root
