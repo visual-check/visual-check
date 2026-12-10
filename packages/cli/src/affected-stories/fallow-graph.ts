@@ -1,6 +1,7 @@
 import { type ChildProcessByStdio, spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { constants } from 'node:os'
+import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
@@ -257,5 +258,60 @@ export const findReachedFilesWithFallow: FindReachedFiles = async (root, files) 
   return {
     reached: filesReachedFrom(graph, files),
     reachedFromFolders: (folders) => filesReachedFromFolders(graph, folders),
+  }
+}
+
+/**
+ * Gives the path relative to the project folder of a root-relative path inside it, or `undefined` for a path outside.
+ */
+function insideFolder(path: string, folder: string): string | undefined {
+  if (path === folder) {
+    return '.'
+  }
+
+  return path.startsWith(`${folder}/`) ? path.slice(folder.length + 1) : undefined
+}
+
+/**
+ * Gives the root-relative folders as folders of the project: a folder inside it relative to it, and a folder that
+ * holds the project as `.`, which covers every graph file. Folders outside it cover no graph file and are dropped.
+ */
+function foldersInside(folders: readonly string[], folder: string): string[] {
+  const inside = folders.map((path) =>
+    path === '.' || folder.startsWith(`${path}/`) ? '.' : insideFolder(path, folder),
+  )
+
+  return [...new Set(inside.filter((path): path is string => path !== undefined))]
+}
+
+/**
+ * Gives a `FindReachedFiles` for the root that asks `findReachedFiles` from the project folder below it, as Fallow must
+ * run where the project's workspace is. Files are handed over relative to that folder, and the answer comes back
+ * relative to the root. Changed files outside the folder can't be in its graph and aren't asked about. The folder is
+ * relative to the root, and `.` asks from the root itself.
+ */
+export function findReachedFilesFrom(folder: string, findReachedFiles: FindReachedFiles): FindReachedFiles {
+  if (folder === '.') {
+    return findReachedFiles
+  }
+
+  return async (root, files) => {
+    const inside = files.map((file) => insideFolder(file, folder)).filter((file): file is string => file !== undefined)
+    const reached = await findReachedFiles(join(root, folder), inside)
+
+    if ('cantAnswer' in reached) {
+      return reached
+    }
+
+    const toRoot = (paths: ReadonlySet<string>) => new Set([...paths].map((path) => `${folder}/${path}`))
+
+    return {
+      reached: toRoot(reached.reached),
+      reachedFromFolders: (folders) => {
+        const inProject = foldersInside(folders, folder)
+
+        return inProject.length === 0 ? new Set() : toRoot(reached.reachedFromFolders(inProject))
+      },
+    }
   }
 }

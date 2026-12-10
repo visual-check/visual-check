@@ -850,3 +850,115 @@ describe('traceChanges and affectedStorybooksIn in a monorepo', () => {
     })
   })
 })
+
+describe('traceChanges and affectedStorybooksIn in a project below git’s top level', () => {
+  /**
+   * A repository on branch `work`, one commit after `main`, with no `package.json` at its top level: a tool script in
+   * `scripts/`, and in `app/` a workspace whose Storybook in `app/storybook` imports `app/packages/ui`.
+   */
+  let repo: string
+
+  /**
+   * The Storybook of `app/storybook`.
+   */
+  let storybook: AffectedStorybookInput
+
+  /**
+   * The graph, as the files that import each file, relative to `app/`, where Fallow runs.
+   */
+  const importers: Record<string, string[]> = {
+    'packages/ui/src/checkbox.svelte': ['packages/ui/src/index.ts'],
+    'packages/ui/src/index.ts': ['storybook/src/checkbox.stories.svelte'],
+    'storybook/src/checkbox.stories.svelte': [],
+    'storybook/src/card.stories.svelte': [],
+    'storybook/.storybook/main.ts': [],
+  }
+
+  beforeEach(() => {
+    isolateGit()
+    repo = makeRepo()
+    commit(repo, {
+      'scripts/tool.ts': '\n',
+      'app/package.json': '{}\n',
+      'app/pnpm-workspace.yaml': 'packages: []\n',
+      'app/visual-check.config.ts': 'export default {}\n',
+      'app/packages/ui/package.json': '{}\n',
+      'app/storybook/package.json': '{}\n',
+      ...Object.fromEntries(Object.keys(importers).map((file) => [`app/${file}`, '\n'])),
+    })
+    git(repo, 'checkout', '-q', '-b', 'work')
+    storybook = {
+      dir: join(repo, 'app/storybook'),
+      configDir: join(repo, 'app/storybook/.storybook'),
+      storiesFiles: ['./src/checkbox.stories.svelte', './src/card.stories.svelte'],
+      baselines: join(repo, 'app/storybook/.visual-check/baselines'),
+      storyIds: ['checkbox--basic', 'card--basic'],
+    }
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    removeRepos()
+  })
+
+  /**
+   * Writes the changes, then works out the affected stories from `app/`, with a graph of `importers` that records the
+   * root and files of each call, and the folders it was asked about, if any.
+   */
+  async function affectedBy(changes: Record<string, string>) {
+    writeFiles(repo, changes)
+
+    const calls: { root: string; files: readonly string[]; folders: readonly string[] }[] = []
+    const graph: ImportGraph = {
+      files: new Set(Object.keys(importers)),
+      importersOf: new Map(Object.entries(importers)),
+    }
+    const findReachedFiles: FindReachedFiles = async (root, files) => {
+      const call = { root, files, folders: [] as readonly string[] }
+
+      calls.push(call)
+
+      return {
+        reached: filesReachedFrom(graph, files),
+        reachedFromFolders: (folders) => {
+          call.folders = folders
+
+          return filesReachedFromFolders(graph, folders)
+        },
+      }
+    }
+    const result = await affectedStoriesOf({
+      baseRef: undefined,
+      environment: {},
+      cwd: join(repo, 'app'),
+      storybooks: [storybook],
+      baselinesFolders: [storybook.baselines],
+      configPath: join(repo, 'app/visual-check.config.ts'),
+      affected: { selectAll: [], ignore: [] },
+      findReachedFiles,
+    })
+
+    return { ...result, calls }
+  }
+
+  it('asks the graph from the project’s folder, with the changed files relative to it', async () => {
+    const result = await affectedBy({
+      'app/packages/ui/src/checkbox.svelte': 'changed\n',
+      'scripts/tool.ts': 'changed\n',
+    })
+
+    expect(result.storybooks).toEqual([some('./src/checkbox.stories.svelte')])
+    expect(result.calls).toEqual([
+      { root: realpathSync(join(repo, 'app')), files: ['packages/ui/src/checkbox.svelte'], folders: [] },
+    ])
+  })
+
+  it('asks the graph about a changed package’s folder relative to the project’s folder', async () => {
+    const result = await affectedBy({ 'app/packages/ui/package.json': '{ "version": "2" }\n' })
+
+    expect(result.storybooks).toEqual([{ all: true }])
+    expect(result.calls).toEqual([
+      { root: realpathSync(join(repo, 'app')), files: ['packages/ui/package.json'], folders: ['packages/ui'] },
+    ])
+  })
+})

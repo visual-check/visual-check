@@ -32,6 +32,7 @@ Locally, `test` and `update` cover only the stories that the changed files can a
 - Fallow is called once per run, as `fallow viz --viz-format dot`, and the graph is walked backwards in memory from each changed file.
   - Fallow is pinned to one exact version.
   - visual-check passes its own Fallow config, so a project's `.fallowrc` can't drop stories.
+  - Fallow runs from the project's folder: the outermost folder with a `package.json`, from the config file's folder up to git's top level, or git's top level when none has one. A workspace below git's top level, such as `frontend/`, is read as a workspace there, so its packages resolve (#358). Changed files outside that folder aren't in its graph.
   - The output is read as a stream, because it passes Node's default 1 MiB buffer.
 - The unit is the stories file. An affected file selects all its stories in every mode. Over-selection through barrel files and type-only imports is accepted.
 
@@ -119,6 +120,7 @@ On a repo with 12,116 files in the graph, the Fallow call took 1.6 s warm and 2.
 
 - [Fallow as a dependency graph source][3], [Affected stories rules][14], [Sharding across CI jobs][27], [Config file shape and init wizard][38], [Reading per-story options][46], [Storybook 9 floor and Storybook 11][48], [GitHub Action design][40].
 - Decided while writing this PRD: exclusive selection flags, the config file selecting every story, and the run-level `selection` field.
+- Decided while adding podman-desktop as a test app (#356) and fixing #358: Fallow runs from the project's folder, not always from git's top level.
 - [Start only the Storybooks a local affected run needs][137]: required Storybooks.
 
 [3]: https://github.com/visual-check/visual-check/issues/3

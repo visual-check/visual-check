@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from '
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { failureLineOf, findReachedFilesWithFallow, readFallowGraph } from './fallow-graph.js'
+import { failureLineOf, findReachedFilesFrom, findReachedFilesWithFallow, readFallowGraph } from './fallow-graph.js'
 import {
   ignoredFile,
   keepFallowOffSystemCertificates,
@@ -108,6 +108,35 @@ describe('findReachedFilesWithFallow', () => {
       })
     } finally {
       rmSync(workspace, { recursive: true, force: true })
+    }
+  })
+
+  it('reaches the same stories from the folder of a workspace below the root, relative to the root', async () => {
+    const root = makeSveltePackageWorkspace('apps/podman')
+
+    try {
+      const result = await findReachedFilesFrom('apps/podman', findReachedFilesWithFallow)(root, [
+        'apps/podman/packages/ui/src/lib/index.ts',
+        'apps/podman/packages/ui/src/lib/checkbox/Checkbox.svelte',
+        'scripts/tool.ts',
+      ])
+
+      if ('cantAnswer' in result) {
+        throw new Error(`Fallow couldn't answer: ${result.cantAnswer}`)
+      }
+
+      expect(result.reached).toEqual(
+        new Set([
+          'apps/podman/packages/ui/src/lib/checkbox/Checkbox.svelte',
+          'apps/podman/packages/ui/src/lib/index.ts',
+          'apps/podman/storybook/src/button.stories.ts',
+          'apps/podman/storybook/src/checkbox.stories.ts',
+        ]),
+      )
+      expect(result.reachedFromFolders(['scripts'])).toEqual(new Set())
+      expect(result.reachedFromFolders(['.'])).toContain('apps/podman/storybook/src/checkbox.stories.ts')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
     }
   })
 

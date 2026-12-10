@@ -1,12 +1,13 @@
 import { realpath } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
+import { dirname } from 'node:path'
 import { type BuilderFiles, readBuilderFiles } from './angular-builder.js'
 import { changedFileRuleOf, rootRelative } from './changed-file-rules.js'
-import type { FindReachedFiles } from './fallow-graph.js'
+import { type FindReachedFiles, findReachedFilesFrom } from './fallow-graph.js'
 import { changedFilesOf } from './git-changes.js'
 import { changedPackagesOf, groupChanges } from './group-changes.js'
 import { mapWithLimit } from './limited-map.js'
-import { packageFolderFinder } from './package-folder.js'
+import { packageFolderFinder, projectFolderOf } from './package-folder.js'
 import {
   type AffectedStorybook,
   type AffectedStorybookInput,
@@ -239,7 +240,8 @@ export async function traceChanges(options: TraceChangesOptions): Promise<Traced
     return traced(beforeGraph)
   }
 
-  const reached = await findReachedFiles(root, graphFiles)
+  const projectFolder = await projectFolderOf(root, dirname(context.configPath))
+  const reached = await findReachedFilesFrom(projectFolder, findReachedFiles)(root, graphFiles)
 
   if ('cantAnswer' in reached) {
     return traced('everything', reached.cantAnswer)
