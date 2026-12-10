@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.7](https://github.com/visual-check/visual-check/compare/cli-v0.2.6...cli-v0.2.7) (2026-12-10)
+
+
+### Bug Fixes
+
+* **cli:** run Fallow from the project's folder when it sits below git's top level ([#360](https://github.com/visual-check/visual-check/issues/360)) ([272076c](https://github.com/visual-check/visual-check/commit/272076c2ce16bc369a8cc25ffca5a1092b52b51f))
+
 ## [0.2.6](https://github.com/visual-check/visual-check/compare/cli-v0.2.5...cli-v0.2.6) (2026-12-09)
 
 
