@@ -6,7 +6,7 @@ visual-check hasn't reached 1.0, so security fixes go into the latest release of
 
 ## Reporting a vulnerability
 
-Please don't report a vulnerability in a public issue or pull request. Report it privately through GitHub instead: on the repo's Security tab, choose [Report a vulnerability](https://github.com/visual-check/visual-check/security/advisories/new).
+Please don't report a vulnerability in a public issue, pull request or discussion. Report it privately through GitHub instead: on the repo's Security tab, choose [Report a vulnerability](https://github.com/visual-check/visual-check/security/advisories/new).
 
 Say which package and version you found it in, how to reproduce it, and what an attacker could do with it. A small project or a story that shows the problem helps most.
 

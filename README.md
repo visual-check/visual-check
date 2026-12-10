@@ -89,7 +89,7 @@ visual-check hasn't reached 1.0 yet. Until it does, a release with a breaking ch
 
 ## Getting help
 
-The [docs](https://visual-check.vercel.app/docs) answer most questions. To ask one they don't, report a bug or suggest a feature, [open an issue](https://github.com/visual-check/visual-check/issues/new/choose). To report a security vulnerability, follow [SECURITY.md](SECURITY.md) instead, so the details stay private until there's a fix.
+The [docs](https://visual-check.vercel.app/docs) answer most questions. To ask one they don't, start a discussion in [Q&A](https://github.com/visual-check/visual-check/discussions/categories/q-a). To report a bug or suggest a feature, [open an issue](https://github.com/visual-check/visual-check/issues/new/choose). To report a security vulnerability, follow [SECURITY.md](SECURITY.md) instead, so the details stay private until there's a fix.
 
 ## Contributing
 

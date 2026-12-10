@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Ask a question
+    url: https://github.com/visual-check/visual-check/discussions/categories/q-a
+    about: Ask how to do something with visual-check in Q&A, when the docs don't answer it.
   - name: Documentation
     url: https://visual-check.vercel.app/docs
     about: Guides for setting up and running visual-check, and a reference for every option.
-  - name: Report a security vulnerability
-    url: https://github.com/visual-check/visual-check/security/advisories/new
-    about: Report it privately, as SECURITY.md describes, rather than in a public issue.
