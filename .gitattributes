@@ -1,0 +1,4 @@
+# Baselines are stored in Git LFS. The docs' CI example keeps its baselines in plain git, since its workflows are copies
+# of the ones the CI guide shows.
+**/.visual-check/baselines/*.png filter=lfs diff=lfs merge=lfs -text
+apps/docs/examples/** !filter !diff !merge

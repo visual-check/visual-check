@@ -72,14 +72,30 @@ If your baselines are in Git LFS, the job has to fetch them. Fetch every LFS obj
           lfs: true
 ```
 
-Or fetch only the baselines, with their folder's path from the repository root:
+Or fetch only the baselines. The pattern `**/.visual-check/baselines` matches the baselines folder in any Storybook, monorepos included:
 
 ```yaml
       - uses: actions/checkout@v7
-      - run: git lfs pull --include ".visual-check/baselines"
+      - run: git lfs pull --include "**/.visual-check/baselines"
 ```
 
-Without either, `test` stops with exit code 2:
+To fetch one Storybook's baselines only, give their folder's path from the repository root instead, as in `--include "packages/design-system/.visual-check/baselines"`.
+
+The job downloads the baselines on every run, which counts against your LFS bandwidth. Caching `.git/lfs/objects` with `actions/cache`, under a key made from the pointers of the files to fetch, downloads only the baselines that changed:
+
+```yaml
+      - uses: actions/checkout@v7
+      - id: lfs
+        run: echo "hash=$(git lfs ls-files -l -I '**/.visual-check/baselines' | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: .git/lfs/objects
+          key: lfs-${{ steps.lfs.outputs.hash }}
+          restore-keys: lfs-
+      - run: git lfs pull --include "**/.visual-check/baselines"
+```
+
+Without a fetch step, `test` stops with exit code 2:
 
 ```text
 visual-check couldn't decode the baseline .visual-check/baselines/components-button--primary.png: it's a Git LFS pointer, not a PNG file. Fetch the LFS objects with git lfs pull, or only the baselines by adding --include and their folder's path from the repository root, then run visual-check again.

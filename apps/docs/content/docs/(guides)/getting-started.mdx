@@ -81,6 +81,10 @@ npm run visual:check -- --all
 
 Commit the new and changed files, including the [baselines](/docs/baselines).
 
+<Callout type="info">
+Before you commit them, consider storing the baselines in [Git LFS](/docs/baselines#store-them-in-git-lfs). Each `update` that changes a story rewrites its images, and Git keeps every version, so a repository with plain baselines grows with each visual change. visual-check works the same with either, so this is optional.
+</Callout>
+
 </Step>
 </Steps>
 

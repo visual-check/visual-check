@@ -1,0 +1,44 @@
+# Fetches the baselines a job reads from Git LFS, restoring the LFS objects from a cache keyed by what those baselines
+# are. A checkout leaves pointer files in their place, which the CLI refuses to compare against.
+name: LFS baselines
+description: Fetch the Git LFS baselines of the given folders, caching the LFS objects.
+
+inputs:
+  include:
+    description: The folders to fetch, as comma-separated gitignore patterns, such as `packages/design-system/.visual-check/baselines`.
+    required: true
+  working-directory:
+    description: The checkout's folder.
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - name: Key the cache by the baselines
+      id: key
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        INCLUDE: ${{ inputs.include }}
+      # A command that fails inside `$(...)` in echo's arguments doesn't stop the step, so outside a repository the cache
+      # would be keyed by nothing. This stops first with git's own reason, such as a checkout git doesn't trust.
+      run: |
+        git rev-parse --git-dir > /dev/null
+        echo "prefix=lfs-baselines-$(printf '%s' "$INCLUDE" | git hash-object --stdin)-" >> "$GITHUB_OUTPUT"
+        echo "hash=$(git lfs ls-files --long --include "$INCLUDE" | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
+    - name: Restore the LFS objects
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ inputs.working-directory }}/.git/lfs/objects
+        key: ${{ steps.key.outputs.prefix }}${{ steps.key.outputs.hash }}
+        restore-keys: ${{ steps.key.outputs.prefix }}
+    - name: Pull the baselines
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        INCLUDE: ${{ inputs.include }}
+      # Sets up the smudge filter in this clone, as actions/checkout does with `lfs: true`. Without it, a runner with no
+      # filter in its git config fetches the objects and leaves pointer files. --skip-repo leaves the repo's hooks alone.
+      run: |
+        git lfs install --local --skip-repo
+        git lfs pull --include "$INCLUDE"

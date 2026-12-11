@@ -12,9 +12,10 @@ To report a security vulnerability, follow [SECURITY.md](SECURITY.md) instead of
 
 ## Set up the repo
 
-The repo is a pnpm workspace built with Turborepo. Use the Node.js version in `.nvmrc`. Corepack provides the pnpm version that `package.json` names:
+The repo is a pnpm workspace built with Turborepo, and it stores its baselines in [Git LFS](https://git-lfs.com). Install Git LFS and run `git lfs install` once per machine, before you clone or before `pnpm install`. A clone made without it holds pointer files in place of the baseline images, and `git lfs pull` fetches the images. Inside a clone where `pnpm install` already ran, `git lfs install` may print `Hook already exists: pre-push`. That warning is harmless, because Lefthook runs the LFS hooks itself. Use the Node.js version in `.nvmrc`. Corepack provides the pnpm version that `package.json` names:
 
 ```sh
+git lfs install
 corepack enable
 pnpm install
 pnpm build

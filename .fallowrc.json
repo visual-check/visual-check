@@ -125,6 +125,7 @@
       { "name": "repo-checks/docs-links", "patterns": ["packages/repo-checks/src/docs-links/**"] },
       { "name": "repo-checks/docs-workflows", "patterns": ["packages/repo-checks/src/docs-workflows/**"] },
       { "name": "repo-checks/docs-report-fields", "patterns": ["packages/repo-checks/src/docs-report-fields/**"] },
+      { "name": "repo-checks/lfs-baselines", "patterns": ["packages/repo-checks/src/lfs-baselines/**"] },
       { "name": "design-system/button", "patterns": ["packages/design-system/src/button/**"] },
       { "name": "design-system/class-names", "patterns": ["packages/design-system/src/class-names/**"] },
       { "name": "design-system/code-block", "patterns": ["packages/design-system/src/code-block/**"] },
@@ -250,6 +251,7 @@
       { "from": "repo-checks/docs-links", "allow": ["repo-checks/workspace"] },
       { "from": "repo-checks/docs-workflows", "allow": ["repo-checks/workspace"] },
       { "from": "repo-checks/docs-report-fields", "allow": ["repo-checks/workspace"] },
+      { "from": "repo-checks/lfs-baselines", "allow": ["repo-checks/workspace"] },
       { "from": "design-system/button", "allow": ["design-system/class-names", "design-system/icons"] },
       { "from": "design-system/class-names", "allow": [] },
       {
