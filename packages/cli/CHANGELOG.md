@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.8](https://github.com/visual-check/visual-check/compare/cli-v0.2.7...cli-v0.2.8) (2026-12-11)
+
+
+### Miscellaneous Chores
+
+* **cli:** Synchronize visual-check versions
+
 ## [0.2.7](https://github.com/visual-check/visual-check/compare/cli-v0.2.6...cli-v0.2.7) (2026-12-10)
 
 

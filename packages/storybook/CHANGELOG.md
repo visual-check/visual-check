@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.8](https://github.com/visual-check/visual-check/compare/storybook-v0.2.7...storybook-v0.2.8) (2026-12-11)
+
+
+### Features
+
+* **storybook:** cross modes from axes with crossModes ([#364](https://github.com/visual-check/visual-check/issues/364)) ([12af55e](https://github.com/visual-check/visual-check/commit/12af55efa3edfc36fb0497bb6008ade03ed1c1ec))
+
 ## [0.2.7](https://github.com/visual-check/visual-check/compare/storybook-v0.2.6...storybook-v0.2.7) (2026-12-10)
 
 
