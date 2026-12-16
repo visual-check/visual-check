@@ -1,6 +1,18 @@
 {
   "name": "@visual-check/storybook-addon",
   "version": "0.2.7",
+  "description": "Visual regression testing inside Storybook: check the story you're looking at against its baselines, or update them.",
+  "keywords": [
+    "storybook-addon",
+    "test",
+    "storybook",
+    "visual-regression-testing",
+    "visual-testing",
+    "visual-regression",
+    "screenshot-testing"
+  ],
+  "homepage": "https://visual-check.vercel.app",
+  "bugs": "https://github.com/visual-check/visual-check/issues",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -36,5 +48,18 @@
     "storybook": "10.6.10",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
+  },
+  "storybook": {
+    "displayName": "visual-check",
+    "icon": "https://visual-check.vercel.app/apple-icon.png",
+    "supportedFrameworks": [
+      "react",
+      "vue",
+      "angular",
+      "web-components",
+      "html",
+      "svelte",
+      "preact"
+    ]
   }
 }
