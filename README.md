@@ -14,6 +14,8 @@
 
 visual-check is free, open-source visual regression testing for Storybook. A one-line change to a shared component can change how dozens of screens in your app look, and code review shows only the code. visual-check snapshots every story in your Storybook, compares each snapshot with the image you approved, and shows you exactly what changed.
 
+It runs on your computer and in your own CI, and you can use it without signing up for a service or paying for each snapshot. The images you approve are files in your repository, so a pull request shows a changed image next to the code that changed it. If your stories are already set up for Chromatic, Loki or Lost Pixel, [the migration guides](#coming-from-another-tool) show how to bring those settings with you.
+
 <table>
   <tr>
     <th>Baseline</th>
