@@ -163,6 +163,8 @@ export default {
 
 Lost Pixel stops with an error when the selector matches more than one element. visual-check captures the first element that matches. [An element](/docs/full-page-and-element#an-element) describes what the capture includes.
 
+An `elementLocator` in `storybookShots` applies to every story, so set `element` in `preview`, as in `...visualCheck({ element: '#storybook-root' })`. A story that should still be captured whole sets `element: null`, which returns it to the full page.
+
 ## Wait for network requests
 
 Lost Pixel waits for the page's network requests to finish before every screenshot, even when your config doesn't set `waitForFirstRequest` or `waitForLastRequest`. visual-check doesn't wait for the network. A story that loads its data after it renders, such as one whose mocked request returns a list of orders, would be captured before the data arrives. visual-check then reports it as a broken story, because it changed after the capture.
@@ -329,3 +331,28 @@ The new story also shows in Storybook, so the state that only Lost Pixel capture
 visual-check doesn't reuse Lost Pixel's baselines. Lost Pixel captured them in Playwright's Chromium, and visual-check captures in a newer build of Chromium in a Linux container, so text and edges come out with different pixels. Its baselines are also named after each story's ID, such as `components-card--default.w375.png`, where Lost Pixel named them after the story's title and name.
 
 Once the options are in place, `npm run visual:update` captures every story and writes its baselines in `.visual-check/baselines`. The Storybook's `baselines` key in the config moves that folder, as `imagePathBaseline` did. Delete the `.lostpixel` folder and commit the new baselines. [Baselines](/docs/baselines) explains how to review them, and [CI](/docs/ci) how to replace Lost Pixel's step in your workflow.
+
+## Page errors
+
+Lost Pixel didn't check a story's page for errors. visual-check's `test` fails a story on a page error, such as a `console.error`, an uncaught exception or a file that fails to load, even when its snapshot matches its baseline. `update` lists these errors and still writes the baselines, so the first `npm run visual:check` after the move is the first run they fail. A React warning that Lost Pixel let through for years is a common case:
+
+```text
+page error (fail): console.error You provided a `value` prop to a form field without an `onChange` handler. This will render a read-only field.
+```
+
+Fix the error where you can. When a story raises it on purpose, add a string that its message contains to the story's `expectedPageErrors`:
+
+```ts title="src/text-area.stories.ts"
+import { visualCheck } from '../.storybook/visual-check'
+
+export default { title: 'Components/TextArea' }
+
+export const ReadOnly = {
+  args: { value: 'Some text' },
+  parameters: {
+    ...visualCheck({ expectedPageErrors: ['without an `onChange` handler'] }),
+  },
+}
+```
+
+An error that every story raises goes in the config's `expectedPageErrors`, which every story's list adds to. While you fix the errors, the config's `pageErrors: 'warn'` lists them without failing the run. [Page errors and real network requests](/docs/config#page-errors-and-real-network-requests) explains how an entry matches.
