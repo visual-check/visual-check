@@ -1,6 +1,6 @@
 {
   "name": "@visual-check/cli",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Visual regression testing for Storybook: snapshot every story, compare it with its baseline, and see what changed.",
   "keywords": [
     "storybook",

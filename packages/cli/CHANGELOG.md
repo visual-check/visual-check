@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.8](https://github.com/visual-check/visual-check/compare/cli-v0.2.7...cli-v0.2.8) (2026-12-16)
+
+
+### Bug Fixes
+
+* the published packages can be found on npm and in storybook's addon catalog ([#371](https://github.com/visual-check/visual-check/issues/371)) ([fc98462](https://github.com/visual-check/visual-check/commit/fc98462bda54d5e1d4b805059ae3100ccdce078d))
+
 ## [0.2.7](https://github.com/visual-check/visual-check/compare/cli-v0.2.6...cli-v0.2.7) (2026-12-10)
 
 
