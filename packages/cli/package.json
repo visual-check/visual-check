@@ -1,6 +1,19 @@
 {
   "name": "@visual-check/cli",
   "version": "0.2.7",
+  "description": "Visual regression testing for Storybook: snapshot every story, compare it with its baseline, and see what changed.",
+  "keywords": [
+    "storybook",
+    "visual-regression-testing",
+    "visual-testing",
+    "visual-regression",
+    "screenshot-testing",
+    "snapshot-testing",
+    "ui-testing",
+    "cli"
+  ],
+  "homepage": "https://visual-check.vercel.app",
+  "bugs": "https://github.com/visual-check/visual-check/issues",
   "type": "module",
   "license": "MIT",
   "repository": {

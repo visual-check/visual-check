@@ -1,6 +1,16 @@
 {
   "name": "@visual-check/storybook",
   "version": "0.2.7",
+  "description": "Set visual-check's visual regression testing options on Storybook stories.",
+  "keywords": [
+    "storybook",
+    "visual-regression-testing",
+    "visual-testing",
+    "visual-regression",
+    "screenshot-testing"
+  ],
+  "homepage": "https://visual-check.vercel.app",
+  "bugs": "https://github.com/visual-check/visual-check/issues",
   "type": "module",
   "license": "MIT",
   "repository": {
