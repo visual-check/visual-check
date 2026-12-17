@@ -51,6 +51,7 @@
   "hazards--download": "passed",
   "hazards--navigates-away": "broken",
   "hazards--permissions": "passed",
+  "hazards--picker-icons.mobile": "passed",
   "hazards--popup": "passed",
   "hazards--prompt": "passed",
   "hazards--srcdoc-iframe": "passed",
