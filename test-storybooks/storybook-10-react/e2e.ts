@@ -495,7 +495,8 @@ const storybook10Baselines = resolvePath(packageDir, '..', 'storybook-10-react',
  * The hazard stories, by the pattern their IDs match, and what the hazards case checks beyond their outcomes: where the
  * one that navigates away goes and how many times its page loads, once and then on each of its 2 retries, what the one
  * that crashes says, the stories whose next story must pass, because they leave their page held or crashed, the story
- * that must run right after the crash, as the first story on a fresh page, and what the report's entries of the two
+ * that must run right after the crash, as the first story on a fresh page, the snapshot that must run right after
+ * that, as the first on its page with the date and time inputs' picker icons, and what the report's entries of the two
  * broken ones hold. The one that crashes has no image, and neither has the one that navigates away, whose entry gives
  * where it went and keeps the warning its `play` logs before it follows the link, which shows console messages survive
  * the navigation.
@@ -510,6 +511,7 @@ const hazards = {
   crashes: { storyId: 'hazards--crashes', says: 'The page crashed' },
   followedByPass: ['hazards--before-unload', 'hazards--crashes'],
   firstOnFreshPage: { after: 'hazards--crashes', storyId: 'hazards--corner-hover' },
+  firstWithPickerIcons: { after: 'hazards--corner-hover', key: 'hazards--picker-icons.mobile' },
   entries: [
     { storyId: 'hazards--crashes', reason: 'crashed', pageImage: false },
     {
@@ -2719,8 +2721,10 @@ function passedAfterProblems(storyId: string, next: SnapshotLine | undefined): s
  * loaded 3 times. The story that crashes is broken saying its page crashed. The stories after `BeforeUnload` and
  * `Crashes` pass, so a page that a `beforeunload` dialog holds, or a crashed page that isn't replaced, shows. The story
  * after `Crashes` is `CornerHover`, the first story on its fresh page, and it passes in that first load, not flaky, so
- * no pointer entered the page's top-left corner on a page's first load. The report beside the config counts and lists
- * the expected outcomes, and the two broken stories' entries hold what `hazards.entries` gives.
+ * no pointer entered the page's top-left corner on a page's first load. The snapshot after `CornerHover` is
+ * `PickerIcons` in `mobile`, the first on its page whose date and time inputs show their picker icons, and it passes in
+ * its first load, not flaky, so the first load of those icons at scale 2 moved no text. The report beside the config
+ * counts and lists the expected outcomes, and the two broken stories' entries hold what `hazards.entries` gives.
  */
 async function checkHazards(expected: Outcomes): Promise<string[]> {
   return await withStorybookServer({}, (server) =>
@@ -2735,6 +2739,8 @@ async function checkHazards(expected: Outcomes): Promise<string[]> {
         ...hazards.followedByPass.flatMap((storyId) => followedByPassProblems(run, storyId)),
         ...followedByProblems(run, hazards.firstOnFreshPage.after, hazards.firstOnFreshPage.storyId),
         ...flakySnapshotProblems(run, hazards.firstOnFreshPage.storyId),
+        ...followedByProblems(run, hazards.firstWithPickerIcons.after, hazards.firstWithPickerIcons.key),
+        ...flakySnapshotProblems(run, hazards.firstWithPickerIcons.key),
         ...reportProblems(folder, (report) => [
           ...reportOutcomeProblems(report, outcomesMatching(expected, hazards.filter), folder),
           ...brokenEntryProblems(report, hazards.entries),
@@ -5488,7 +5494,7 @@ if (setupProblems.length > 0) {
       run: () => checkStorageClearing(expected),
     },
     {
-      name: 'hazards: with 1 worker, test gives the expected outcomes, a story navigates away after 3 loads, a crash is reported, the stories after BeforeUnload and Crashes pass, CornerHover passes first on a fresh page, not flaky',
+      name: 'hazards: with 1 worker, test gives the expected outcomes, a story navigates away after 3 loads, a crash is reported, the stories after BeforeUnload and Crashes pass, CornerHover passes first on a fresh page, not flaky, and PickerIcons passes next, first with the picker icons, not flaky',
       run: () => checkHazards(expected),
     },
     {

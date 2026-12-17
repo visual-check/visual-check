@@ -43,15 +43,26 @@ const disposeTimeLimitMs = 5_000
 const maxTouchPoints = 5
 
 /**
- * The path of the blank document a page loads from an origin before its first `goto` there, which the driver serves
- * itself.
+ * The path of the document a page loads from an origin before its first `goto` there, which the driver serves itself.
  */
 const warmUpPath = '/__visual-check-warm-up'
 
 /**
- * The blank document the warm-up serves, as base64 for `Fetch.fulfillRequest`.
+ * The document the warm-up serves, as base64 for `Fetch.fulfillRequest`: a date and a time input in a light and a dark
+ * color scheme, so it loads the four picker icons Chromium's own stylesheet gives those inputs, `calendar_icon.svg`,
+ * `time_icon.svg` and their white variants. They're hidden but laid out: a script forces layout as the document is
+ * parsed, so the icons load before its load event, which `goto` waits for.
  */
-const warmUpBody = Buffer.from('<!doctype html>').toString('base64')
+const warmUpBody = Buffer.from(
+  [
+    '<!doctype html>',
+    '<div style="visibility: hidden">',
+    '<input type="date"><input type="time">',
+    '<div style="color-scheme: dark"><input type="date"><input type="time"></div>',
+    '</div>',
+    '<script>document.body.getBoundingClientRect()</script>',
+  ].join(''),
+).toString('base64')
 
 /**
  * How many failed loads a page keeps per `goto`: the first ones.
@@ -602,14 +613,23 @@ class CdpPage implements Page {
    * Forgets the messages the page sent, the loads that failed and the page errors before it, its warm-up's included.
    *
    * Before the page's first `goto` to an http or https origin, and before one to an origin other than the page's last,
-   * it warms the page up there: it loads a blank document from the origin that the driver serves itself, so no request
+   * it warms the page up there: it loads a document from the origin that the driver serves itself, so no request
    * reaches the server. On Linux, Chromium 158 sends a page's first document of a site a mouse move at (0,0) as it
    * shows, and that document gets pointer events there again when a capture resizes it. Later documents of the site
    * get none. Without the warm-up, an element in the story's top-left corner would be hovered in a page's first story
    * and not in later ones ([#254](https://github.com/visual-check/visual-check/issues/254)). A pointer moved with
-   * `Input.dispatchMouseEvent` doesn't hold against it: the browser's own cursor stays at (0,0). The warm-up and the
-   * story share the `goto`'s time limit. It is observed Chromium behaviour the protocol doesn't promise, so check it
-   * again on a Chromium bump: the corner hover story in the e2e Hazards stories guards it.
+   * `Input.dispatchMouseEvent` doesn't hold against it: the browser's own cursor stays at (0,0).
+   *
+   * The warm-up's document also loads the picker icons of date and time inputs, light and dark. At a device scale
+   * factor of 2, Chromium 158 on Linux draws some text 1 CSS px lower in the first document of a renderer that loads
+   * one of those icons: a button's label below a date input in a size container, say. Later documents that load it
+   * draw that text where the first would without the icon. Without the warm-up, such a story would differ in a page's
+   * first load and match in a retry, flaky, every run. An input under `display: none` loads no icon, so the warm-up's
+   * inputs are hidden but laid out.
+   *
+   * The warm-up and the story share the `goto`'s time limit. Both are observed Chromium behaviour the protocol doesn't
+   * promise, so check them again on a Chromium bump: the corner hover and picker icons stories in the e2e Hazards
+   * stories guard them.
    */
   async goto(url: string, timeoutMs: number): Promise<void> {
     this.throwIfFailed()
@@ -979,7 +999,7 @@ class CdpPage implements Page {
   }
 
   /**
-   * Loads the warm-up's blank document from `origin`, serving it through `Fetch` for that one URL alone, and turns
+   * Loads the warm-up's document from `origin`, serving it through `Fetch` for that one URL alone, and turns
    * `Fetch` off again once the load has settled. Its document isn't followed: nothing that happens there counts.
    */
   private async warmUp(origin: string, limit: GotoLimit): Promise<void> {

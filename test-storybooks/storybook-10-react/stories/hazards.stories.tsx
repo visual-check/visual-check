@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { waitFor } from 'storybook/test'
+import { visualCheck } from '../.storybook/visual-check.ts'
 
 /**
  * What a note shows.
@@ -290,6 +291,38 @@ function CornerBox() {
 }
 
 /**
+ * The stylesheet of the picker form: a size container whose form is one column when it's narrow, so the browser styles
+ * the form's inputs and button as it lays the container out.
+ */
+const pickerFormStyle = `
+  .hazards-picker-container { container-type: inline-size; font: 14px/20px sans-serif; }
+  .hazards-picker-form { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 8px; }
+  @container (max-width: 500px) { .hazards-picker-form { grid-template-columns: 1fr; } }
+  .hazards-picker-form button { font: 500 14px/20px sans-serif; height: 32px; padding: 0 12px; }
+`
+
+/**
+ * A form with a date and a time input in a light and a dark color scheme, so it shows the four picker icons of
+ * Chromium's own stylesheet, followed by a button whose label shows where text lands below them.
+ */
+function PickerForm() {
+  return (
+    <div className="hazards-picker-container">
+      <style>{pickerFormStyle}</style>
+      <form className="hazards-picker-form">
+        <input type="date" />
+        <input type="time" />
+        <input type="date" style={{ colorScheme: 'dark' }} />
+        <input type="time" style={{ colorScheme: 'dark' }} />
+        <div>
+          <button type="button">Create</button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+/**
  * A link to a page outside Storybook, which the story's `play` follows.
  */
 function BurgersLink() {
@@ -368,6 +401,17 @@ export const Crashes: Story = {
 export const CornerHover: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => <CornerBox />,
+}
+
+/**
+ * A form whose date and time inputs show the four picker icons of Chromium's own stylesheet, above a button, captured
+ * only in `mobile`, at scale 2. With 1 worker it runs right after `CornerHover`, so it's the first story on its page
+ * with those icons. On Linux, Chromium 158 at scale 2 draws the button's label 1 px lower in the first document of a
+ * renderer that loads one of those icons; visual-check's warm-up loads them all before the story loads.
+ */
+export const PickerIcons: Story = {
+  parameters: { ...visualCheck({ defaultCapture: false, modes: ['mobile'] }) },
+  render: () => <PickerForm />,
 }
 
 /**

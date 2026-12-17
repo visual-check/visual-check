@@ -894,7 +894,20 @@ describe("Page.goto's warm-up", () => {
       .filter((command) => /^(Fetch\.|Page\.navigate$)/.test(command.method))
       .map((command) => command.method)
 
-  it("loads a blank document from the goto's origin, served by the driver, before the page's first goto there", async () => {
+  /**
+   * The warm-up's document: a date and a time input in a light and a dark color scheme, laid out but hidden, and a
+   * script that lays them out as the document is parsed.
+   */
+  const warmUpDocument = [
+    '<!doctype html>',
+    '<div style="visibility: hidden">',
+    '<input type="date"><input type="time">',
+    '<div style="color-scheme: dark"><input type="date"><input type="time"></div>',
+    '</div>',
+    '<script>document.body.getBoundingClientRect()</script>',
+  ].join('')
+
+  it("loads a document from the goto's origin, served by the driver, before the page's first goto there", async () => {
     const { browser, page } = await openPage()
 
     await page.goto(storyUrl, 1000)
@@ -913,7 +926,7 @@ describe("Page.goto's warm-up", () => {
           requestId: 'warm-up-1',
           responseCode: 200,
           responseHeaders: [{ name: 'Content-Type', value: 'text/html' }],
-          body: Buffer.from('<!doctype html>').toString('base64'),
+          body: Buffer.from(warmUpDocument).toString('base64'),
         },
         sessionId,
       },
