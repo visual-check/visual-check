@@ -1,6 +1,6 @@
 {
   "name": "@visual-check/storybook-addon",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Visual regression testing inside Storybook: check the story you're looking at against its baselines, or update them.",
   "keywords": [
     "storybook-addon",
