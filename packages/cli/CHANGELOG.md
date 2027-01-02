@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.9](https://github.com/visual-check/visual-check/compare/cli-v0.2.8...cli-v0.2.9) (2027-01-02)
+
+
+### Features
+
+* **cli:** Chromium 159 in the browser range, with the browser package 159.0.0 ([#378](https://github.com/visual-check/visual-check/issues/378)) ([3e6d082](https://github.com/visual-check/visual-check/commit/3e6d082e2e438b4ff2bd0a65e6e9c8a05294d03e))
+
+
+### Bug Fixes
+
+* **cli:** a story's first load at scale 2 matches its retry when it has date or time inputs ([#376](https://github.com/visual-check/visual-check/issues/376)) ([853ac27](https://github.com/visual-check/visual-check/commit/853ac2762cbf35776a7c58f99a65a6d183bde26a))
+
 ## [0.2.8](https://github.com/visual-check/visual-check/compare/cli-v0.2.7...cli-v0.2.8) (2026-12-16)
 
 
