@@ -1,8 +1,8 @@
-// The Chromium switches and features below are the ones Playwright v1.65.1 launches Chromium with, listed here as data,
+// The Chromium switches and features below are the ones Playwright v1.66.1 launches Chromium with, listed here as data,
 // in Playwright's order, for a headless, non-Android, non-persistent launch with PLAYWRIGHT_LEGACY_SCREENSHOT unset.
 // The notes beside them are visual-check's own summaries of why each one is there. Sources:
-// https://github.com/microsoft/playwright/blob/v1.65.1/packages/playwright-core/src/server/chromium/chromiumSwitches.ts
-// https://github.com/microsoft/playwright/blob/v1.65.1/packages/playwright-core/src/server/chromium/chromium.ts
+// https://github.com/microsoft/playwright/blob/v1.66.1/packages/playwright-core/src/server/chromium/chromiumSwitches.ts
+// https://github.com/microsoft/playwright/blob/v1.66.1/packages/playwright-core/src/server/chromium/chromium.ts
 // (`defaultArgs` and `_innerDefaultArgs`). Playwright is licensed under the Apache License 2.0. Review this list
 // against Playwright's latest release on every Chromium bump.
 
@@ -23,6 +23,8 @@ const disabledFeatures = [
   'MediaRouter',
   // Holding the old page's paint during a navigation: https://github.com/microsoft/playwright/issues/28023
   'PaintHolding',
+  // Keeps fullscreen working in pages that only have emulated focus: https://github.com/microsoft/playwright/issues/44288
+  'SuppressFullscreenFromUnfocusedView',
   // Partitioned third-party storage: https://github.com/microsoft/playwright/issues/32230
   'ThirdPartyStoragePartitioning',
   // From Chromium 155, intercepted cross-origin redirects after a preflight fail with net::ERR_ABORTED:
@@ -86,6 +88,8 @@ const chromiumSwitches = [
   '--disable-updater-scheduler',
   '--force-color-profile=srgb',
   '--metrics-recording-only',
+  // Skips the on-device model performance benchmark: https://github.com/microsoft/playwright/issues/43992
+  '--optimization-guide-performance-class=8',
   '--no-first-run',
   '--password-store=basic',
   '--use-mock-keychain',
